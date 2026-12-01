@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-rA2bVYvnJShGQjI7V6tUk2zK0KsWL4/hgAfXUsf0hNM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1243,7 +1244,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="91";
+const VERSION="92";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -4250,7 +4251,7 @@ function newestAct(){return DATA?[...DATA.activities].filter(a=>a.id&&!/^pv/.tes
 actInfo=(f=>function(a){f.apply(this,arguments);const b=$("iAct");if(b&&/Neu bewerten/.test(b.textContent)){const n=newestAct();if(!(settings.dev&&n&&n.id===a.id))b.remove();else b.textContent="Neu bewerten (Entwickler)"}})(actInfo);
 
 /* Feedback mit Bildschirmfoto */
-openFb=(f=>function(){f.apply(this,arguments);const s=$("fbSend");if(s&&!$("fbImg"))s.insertAdjacentHTML("beforebegin",'<label class="btn wide fbpick" for="fbImg">Bildschirmfoto anhängen (optional)</label><input type="file" id="fbImg" accept="image/*" multiple hidden onchange="$(\'fbImgHint\').textContent=this.files.length?this.files.length+(this.files.length>1?\' Bilder\':\' Bild\')+\' ausgewählt\':\'\'"><div class="hint" id="fbImgHint"></div>')})(openFb);
+openFb=(f=>function(){f.apply(this,arguments);const s=$("fbSend");if(s&&!$("fbImg"))s.insertAdjacentHTML("beforebegin",'<label class="btn wide fbpick" for="fbImg">Bildschirmfoto anhängen (optional)</label><input type="file" id="fbImg" accept="image/*" multiple hidden><div class="hint" id="fbImgHint"></div>')})(openFb);
 if($("btnFb"))$("btnFb").onclick=openFb;
 document.addEventListener("click",async e=>{if(!e.target.closest("#fbSend"))return;const inp=$("fbImg");if(!inp||!inp.files||!inp.files.length)return;
   const tx=$("fbTxt").value.trim();if(!tx)return;e.stopPropagation();e.preventDefault();
@@ -6943,6 +6944,28 @@ drawTier=(f=>function(){const r=f.apply(this,arguments);try{if(!srvOn()||setting
 openSettings=(f=>function(){const r=f.apply(this,arguments);try{const s=[...document.querySelectorAll("#mSet .sub")].find(x=>/Gespeichert nur auf diesem Gerät|verschlüsselt gesichert/.test(x.textContent));
   if(s)s.textContent=syncAn()?"Auf diesem Gerät gespeichert und verschlüsselt gesichert.":"Gespeichert nur auf diesem Gerät.";if($("cTier"))drawTier()}catch(e){}return r})(openSettings);
 if($("btnSettings"))$("btnSettings").onclick=openSettings;
+
+/* ---------- v92 ---------- */
+/* Sicherheit (6.6, Sicherheitsprüfung 30.11.): Texte aus Daten und KI können keinen Code einschleusen.
+   1. Content-Security-Policy im Kopf der Seite: Skripte nur aus dieser Datei (Prüfsumme) und von der eigenen Adresse.
+      Eingeschleuste <script>, onerror= usw. laufen damit nie. Die Prüfsummen setzt werkzeuge/csp.py, die Prüfung vor jedem Push meldet Abweichungen.
+   2. Texte von intervals.icu (Namen, Beschreibungen, Notizen) und Antworten der KI werden beim Eingang entschärft:
+      „<“ vor einem Buchstaben, „!“, „/“ oder „?“ wird zu „‹“. Damit entsteht aus diesen Texten nie ein HTML-Tag, „<5 min“ bleibt lesbar.
+   3. Leaflet (Karte) kommt aus vendor/leaflet in diesem Repository statt von unpkg.com, mit Prüfsumme.
+   4. Kein Inline-Handler mehr (Bildauswahl im Feedback), Entwickleroptionen nur noch mit einem Zugang der Stufe team. */
+const neut92=s=>typeof s==="string"&&s.indexOf("<")>=0?s.replace(/<(?=[A-Za-z!\/?])/g,"\u2039"):s;
+function deep92(o,t){if(typeof o==="string")return neut92(o);if(!o||typeof o!=="object"||(t|0)>12)return o;
+  if(Array.isArray(o)){if(o.length&&typeof o[0]==="number")return o;for(let i=0;i<o.length;i++){const v=o[i];if(v&&typeof v!=="number")o[i]=deep92(v,(t|0)+1)}return o}
+  for(const k in o){const v=o[k];if(typeof v==="string"||(v&&typeof v==="object"))o[k]=deep92(v,(t|0)+1)}return o}
+api=(f=>async function(path,opts){try{return deep92(await f.apply(this,arguments))}catch(e){if(e&&typeof e.message==="string")e.message=neut92(e.message);throw e}})(api);
+aiText=(f=>function(j){return neut92(f.apply(this,arguments))})(aiText);
+const LEAF92={js:["vendor/leaflet/leaflet.js","sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="],css:["vendor/leaflet/leaflet.css","sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="]};
+function leaflet(){if(window.L)return Promise.resolve(window.L);if(LEAF)return LEAF;LEAF=new Promise((res,rej)=>{
+  const l=document.createElement("link");l.rel="stylesheet";l.href=LEAF92.css[0];l.integrity=LEAF92.css[1];document.head.appendChild(l);
+  const s=document.createElement("script");s.src=LEAF92.js[0];s.integrity=LEAF92.js[1];s.onload=()=>res(window.L);s.onerror=()=>{LEAF=null;rej(new Error("Karte nicht ladbar"))};document.head.appendChild(s)});return LEAF}
+document.addEventListener("change",e=>{const i=e.target;if(!i||i.id!=="fbImg")return;const h=$("fbImgHint");if(h){const n=i.files?i.files.length:0;h.textContent=n?n+(n>1?" Bilder":" Bild")+" ausgewählt":""}},true);
+function dev92Ok(){const s=store.get("imSrv",null);return !!(s&&s.ok&&s.stufe==="team")}
+document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("#dOk")||dev92Ok())return;e.stopImmediatePropagation();e.preventDefault();const d=$("dErr");if(d)d.textContent="Entwickleroptionen nur mit einem Zugang des Teams"},true);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}

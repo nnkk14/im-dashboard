@@ -3,6 +3,7 @@
 # 1. Syntax des Skripts in index.html mit Node prüfen
 # 2. Alle Bereiche der App mit Beispieldaten auf Handy, Tablet (hochkant und quer, seit V82) und großem Bildschirm öffnen
 # 3. Meldet Elemente, die auf einer Seite breiter als der Bildschirm sind (außer seitlich wischbare Leisten)
+# 4. Content-Security-Policy prüfen (werkzeuge/csp.py, seit V92)
 # Beendet sich mit Fehlercode, wenn etwas kaputt ist.
 import os, re, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
@@ -19,6 +20,10 @@ r = subprocess.run(["node", "-e", f'new Function(require("fs").readFileSync({f.n
 if r.returncode:
     zeilen = r.stderr.strip().splitlines() or ["?"]
     fehler.append("Syntaxfehler: " + next((z for z in zeilen if "Error" in z), zeilen[0])[:300])
+# 4. Content-Security-Policy (seit V92): Prüfsummen der Skriptblöcke aktuell, keine Inline-Handler. CSP-Verstöße erscheinen als Konsolenfehler.
+r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "csp.py"), P, "--pruefen"], capture_output=True, text=True)
+if r.returncode:
+    fehler.append("CSP: " + (r.stdout.strip() or r.stderr.strip())[:300])
 SCHRITTE = [("heute", "setTab('heute')"), ("plan", "setTab('training');setSub('plan')"), ("fortschritt", "setSub('fort')"), ("verlauf", "setSub('verlauf')"),
     ("erholung", "setTab('erholung')"), ("einstellungen", "open('mSet')"), ("hilfe", "close('mSet');open('mHelp')"), ("feedback", "close('mHelp');openFb()"),
     ("verpflegung", "close('mFb');openFuel()"), ("checkin", "close('mFuel');close('mInfo');openChk()"), ("rueckblick", "close('mChk');wrapOpen&&wrapOpen('week')"),
