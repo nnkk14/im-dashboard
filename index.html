@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-+yCaFPkpqD6wF2VAo5hDUkrljg77povbDjegkM8ddOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-Bl+6g/ZOSuD8muwgZopMijIXHXxuJrbWNov4AIQ+JeU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1249,7 +1249,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="94";
+const VERSION="95";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1285,6 +1285,7 @@ function sportOf(t){t=String(t||"").toLowerCase();
 
 /* ---------- intervals.icu ---------- */
 async function api(path,opts={}){if(!settings.apiKey&&settings.noWatch)return localApi(path,opts);
+  if(settings.apiKey&&!opts._netz&&typeof api95==="function"){const r=api95(path,opts);if(r)return r} /* v95: Einheiten der App ohne Uhr in die App */
   const headers={"Authorization":"Basic "+btoa("API_KEY:"+settings.apiKey)};
   if(opts.body)headers["Content-Type"]="application/json";
   let res;
@@ -1294,6 +1295,7 @@ async function api(path,opts={}){if(!settings.apiKey&&settings.noWatch)return lo
   if(!res.ok){let m="";try{const b=await res.text();try{const j=JSON.parse(b);m=(Array.isArray(j)?j[0]:j)?.error||(Array.isArray(j)?j[0]:j)?.message||b}catch(_){m=b}}catch(_){}const er=new Error("intervals.icu antwortet mit Status "+res.status+(m?": "+String(m).slice(0,160):"")+".");er.status=res.status;throw er}
   const t=await res.text();return t?JSON.parse(t):null;
 }
+const apiBasis=api; /* v95: Kern ohne Hüllen, für den Umzug der Einheiten */
 function sickFromEvent(e){
   const start=String(e.start_date_local||"").slice(0,10);
   let end=e.end_date_local?addDays(String(e.end_date_local).slice(0,10),-1):start;
@@ -7013,6 +7015,60 @@ function uhrAusInfo(){const wi=watchInfo();document.body.classList.add('uhrinfo'
   c.onchange=()=>{settings.watchOff=!c.checked;store.set("imSettings",settings);zeig();try{render()}catch(e){}};
   new MutationObserver(()=>{if($("mSet").classList.contains("open"))zeig()}).observe($("mSet"),{attributes:true,attributeFilter:["class"]});zeig();
   new MutationObserver(()=>{if(!$("mInfo").classList.contains("open"))document.body.classList.remove("uhrinfo")}).observe($("mInfo"),{attributes:true,attributeFilter:["class"]})})();
+
+/* ---------- v95 ---------- */
+/* 2.21 Teil 2 und 2.22 (unten). 2.21 Teil 2: Ist „Einheiten der App auf die Uhr“ aus (settings.watchOff), schreibt die App keine Trainingseinheiten (WORKOUT) mehr in intervals.icu.
+   Sie liegen dann im Gerätespeicher imLocalEv (derselbe Speicher wie ohne Sportuhr, wird mit 6.4 gesichert) und kommen nie auf die Uhr.
+   Umgeleitet wird ausnahmsweise im Kern von api() (Zeile mit api95) statt mit einer weiteren Hülle. So laufen die Korrekturen der Hüllen
+   (wkFix, Schwimmen) vorher genauso wie für intervals.icu. Notizen, Krankheit, Wettkämpfe und Anstrengung gehen weiter an intervals.icu.
+   Einheiten mit Kennung l… liegen immer in der App. Beim Lesen des Kalenders kommen sie dazu, doppelte (gleiche external_id) nur einmal.
+   Dauer: intervals.icu rechnet sie selbst aus der Beschreibung aus, die App macht das hier mit parseWo (Strecken mit festem Tempo je Sportart).
+   shortcut: zwei Geräte, die gleichzeitig planen, überschreiben sich (zuletzt gesichert gewinnt), reicht für die Testphase. */
+const lok95=id=>/^l[0-9a-z]+$/.test(String(id));
+function secs95(desc,sport){const v={run:.36,bike:.12,swim:1.2}[sport]||.36;let s=0;
+  try{parseWo(desc,sport).forEach(b=>b.steps.forEach(x=>{s+=(x.sec||x.dist*v)*(b.reps||1)}))}catch(e){}return Math.round(s)}
+function api95(path,opts){if(typeof path!=="string"||!/^\/events/.test(path))return null;
+  const m=String(opts.method||"GET").toUpperCase(),id=decodeURIComponent(((path.match(/^\/events\/([^?\/]+)/)||[])[1])||"");
+  if(id)return lok95(id)?localApi(path,opts):null;
+  if(m==="POST"&&settings.watchOff){let b;try{b=JSON.parse(opts.body||"{}")}catch(e){return null}
+    if(Array.isArray(b)||!b||b.category!=="WORKOUT")return null; // shortcut: Listen schickt die App heute nie, sonst hier aufteilen
+    if(!b.moving_time&&b.description)b.moving_time=secs95(b.description,sportOf(b.type))||undefined;
+    return localApi(path,Object.assign({},opts,{body:JSON.stringify(b)}))}
+  if(m==="GET"){const L=store.get("imLocalEv",[])||[];if(!L.length)return null;
+    return apiBasis(path,Object.assign({},opts,{_netz:true})).then(r=>{const q=new URLSearchParams(path.split("?")[1]||""),a=(q.get("oldest")||"").slice(0,10),z=(q.get("newest")||"9999").slice(0,10);
+      const ein=L.filter(e=>{const d=String(e.start_date_local||"").slice(0,10);return d>=a&&d<=z}),x=new Set(ein.map(e=>e.external_id).filter(Boolean));
+      return(Array.isArray(r)?r:[]).filter(e=>!(e.external_id&&x.has(e.external_id))).concat(ein.map(e=>Object.assign({},e)))})}
+  return null}
+/* Umzug der künftigen Einheiten der App (external_id coach-… oder swap-…). Immer erst das Ziel schreiben, dann die Quelle löschen.
+   Steht die Einheit am Ziel schon (Abbruch beim letzten Mal), wird nur noch die Quelle gelöscht. */
+async function umzug95(nachApp){const t=today(),R=await apiBasis(`/events?oldest=${t}&newest=${addDays(t,730)}`,{_netz:true})||[],n=[0];
+  const L=()=>(store.get("imLocalEv",[])||[]).filter(e=>e.category==="WORKOUT"&&String(e.start_date_local||"").slice(0,10)>=t);
+  if(nachApp){const da=new Set(L().map(e=>e.external_id).filter(Boolean));
+    for(const e of R.filter(e=>e.category==="WORKOUT"&&/^(coach|swap)-/.test(e.external_id||""))){
+      if(!da.has(e.external_id))await localApi("/events",{method:"POST",body:JSON.stringify({category:e.category,start_date_local:e.start_date_local,type:e.type,name:e.name,description:e.description||"",moving_time:e.moving_time||undefined,external_id:e.external_id})});
+      await apiBasis("/events/"+encodeURIComponent(e.id),{method:"DELETE",_netz:true});n[0]++}}
+  else{const da=new Set(R.map(e=>e.external_id).filter(Boolean));
+    for(const e of L()){const k=Object.assign({},e);delete k.id;
+      if(!k.external_id||!da.has(k.external_id))await apiBasis("/events",{method:"POST",body:JSON.stringify(k),_netz:true});
+      await localApi("/events/"+encodeURIComponent(e.id),{method:"DELETE"});n[0]++}}
+  return n[0]}
+/* Automatisch (Wunsch Noah 03.12.): Umschalten zieht die künftigen Einheiten der App sofort um, ohne Rückfrage.
+   Klappt das nicht ganz (kein Netz), holt die App es nach jedem Laden nach, bis alles am richtigen Ort ist. */
+let lauf95=null;
+function abgleich95(){if(!settings.apiKey||!isLive())return Promise.resolve(0);if(lauf95)return lauf95;
+  if(!uhrAus()&&!(store.get("imLocalEv",[])||[]).some(e=>e.category==="WORKOUT"&&String(e.start_date_local||"").slice(0,10)>=today()))return Promise.resolve(0);
+  lauf95=umzug95(uhrAus()).finally(()=>{lauf95=null});return lauf95}
+function meld95(t){const u=$("uhr95");if(u)u.textContent=t}
+load=(f=>async function(){const r=await f.apply(this,arguments);
+  abgleich95().then(n=>{meld95("");if(n){store.set("imCache",null);return f()}}).catch(()=>meld95("Noch nicht alle Einheiten übertragen. Die App versucht es beim nächsten Laden wieder."));return r})(load);
+(function(){const c=$("cUhr"),st=$("uhrSt");if(!c||!st||$("uhr95"))return;st.insertAdjacentHTML("afterend",'<div class="uhrst" id="uhr95"></div>');
+  const alt=c.onchange;c.onchange=function(){alt.apply(this,arguments);if(settings.apiKey&&isLive()){meld95("Wird übertragen …");load()}}})();
+/* 2.22 Eigener Plan (Ziel, Trainingsplan „Eigener Plan im Kalender“, gSrc extern): Die KI plant dann schon nichts (planAuto, kein Knopf).
+   Neu: Stehen noch Einheiten der KI im Kalender, sagt der Zielbereich das und bietet „Plan der KI löschen“ (delPlan fragt selbst nach). */
+renderPlanTab=(f=>function(D){f.apply(this,arguments);try{if(goalInfo(D).src!=="extern"||$("btnDelPlan"))return;const n=(D.planned||[]).filter(p=>p.coach&&p.date>=today()).length;
+  const r=n&&$("goalCard")&&$("goalCard").querySelector(".btnrow");if(!r)return;
+  r.insertAdjacentHTML("beforebegin",`<p class="hint" id="ext95">Es stehen noch ${n===1?"1 Einheit":n+" Einheiten"} von der KI im Kalender. Sie kommen zu deinem eigenen Plan dazu.</p>`);
+  r.insertAdjacentHTML("beforeend",'<button class="btn" id="btnDelPlan">Plan der KI löschen</button>');$("btnDelPlan").onclick=e=>delPlan(e.currentTarget)}catch(e){}})(renderPlanTab);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
