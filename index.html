@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-rA2bVYvnJShGQjI7V6tUk2zK0KsWL4/hgAfXUsf0hNM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-3Ys/Mc9pA9DfMWPOW7mCjEZIv2xj7TEM4hY61OF8Yzw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1244,7 +1244,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="92";
+const VERSION="93";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -6966,6 +6966,26 @@ function leaflet(){if(window.L)return Promise.resolve(window.L);if(LEAF)return L
 document.addEventListener("change",e=>{const i=e.target;if(!i||i.id!=="fbImg")return;const h=$("fbImgHint");if(h){const n=i.files?i.files.length:0;h.textContent=n?n+(n>1?" Bilder":" Bild")+" ausgewählt":""}},true);
 function dev92Ok(){const s=store.get("imSrv",null);return !!(s&&s.ok&&s.stufe==="team")}
 document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("#dOk")||dev92Ok())return;e.stopImmediatePropagation();e.preventDefault();const d=$("dErr");if(d)d.textContent="Entwickleroptionen nur mit einem Zugang des Teams"},true);
+
+/* ---------- v93 ---------- */
+/* Datenschutz (6.7): In „Konto und Sicherung“ zwei Knöpfe.
+   1. „Meine Daten herunterladen“: alles, was die App auf diesem Gerät speichert, als lesbare JSON-Datei (DSGVO Art. 20), ohne intervals.icu-Schlüssel und Zugangscode.
+   2. „Alle Daten löschen“: mit Zugangscode zuerst Sicherung und Feedback auf dem Server (DELETE /sicherung?alles=1), danach alles auf diesem Gerät.
+      Klappt der Server nicht, bleibt das Gerät unverändert, damit nichts halb gelöscht ist. Daten in intervals.icu bleiben, die gehören dem Nutzer dort. */
+function daten93(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^im[A-Z]/.test(k))continue;let v=localStorage.getItem(k);try{v=JSON.parse(v)}catch(e){}o[k]=v}
+  if(o.imSettings&&typeof o.imSettings==="object")SYNC_GEHEIM.forEach(f=>delete o.imSettings[f]);return o}
+(function(){try{const l=[...document.querySelectorAll("#sgAcc .setlinks")].pop();if(!l||$("d93Exp"))return;
+  l.insertAdjacentHTML("afterend",'<div class="setlinks"><button class="lnk" type="button" id="d93Exp">Meine Daten herunterladen</button><button class="lnk s87del" type="button" id="d93Del">Alle Daten löschen</button></div><div class="hint" id="d93Hint">Löschen entfernt alles in dieser App auf diesem Gerät und, mit Zugangscode, deine Sicherung und dein Feedback auf unserem Server. Deine Daten in intervals.icu bleiben.</div>');
+  $("d93Exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"Mein Training",version:VERSION,zeit:new Date().toISOString(),daten:daten93()},null,2)],{type:"application/json"}));
+    a.download="mein-training-daten-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+  let scharf=0;$("d93Del").onclick=async()=>{const b=$("d93Del"),h=$("d93Hint");
+    if(Date.now()-scharf>4000){scharf=Date.now();b.textContent="Wirklich alles löschen? Nochmal tippen";setTimeout(()=>{if(Date.now()-scharf>=4000)b.textContent="Alle Daten löschen"},4100);return}
+    scharf=0;b.textContent="Wird gelöscht …";
+    if(srvOn()){try{const r=await fetch(srvUrl()+"/sicherung?alles=1",{method:"DELETE",headers:syncKopf(settings.aiKey)});if(!r.ok)throw 0}
+      catch(e){b.textContent="Alle Daten löschen";h.textContent="Der Server war nicht erreichbar. Es wurde nichts gelöscht. Versuch es später noch einmal.";return}}
+    try{Object.keys(localStorage).filter(k=>/^im[A-Z]/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}
+    location.replace(location.pathname)};
+}catch(e){}})();
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
