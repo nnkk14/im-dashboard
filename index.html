@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-qS9VLnvNlZ0ailKDGFPjNs9gXGXMw6SrICcVufZWnHc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-nKVtCfaiJDsQFflQaqn4AIsPG1ek3QQGbYuv9i5BvLc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2110,11 +2110,6 @@ function renderWeekNew(D){const t=today(),wn=(D.notes||[]).filter(n=>/^Coach Woc
   if(!wn||wn.date<addDays(t,-2)||store.get("imWeekSeen","")===wn.name){el.style.display="none";return}
   const o=kv(wn.text);el.style.display="";el.innerHTML=`<div class="cx-k" style="color:var(--acc)">Neuer Wochenrückblick</div><div class="cx-h">${esc(o.title)}</div>${o.good.length?`<ul class="cx-why" style="--cxc:var(--green)">${o.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${o.imp.length?`<ul class="cx-why" style="--cxc:var(--yellow)">${o.imp.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${o.next?`<div class="cx-box"><div><b>Nächste Woche</b><br>${esc(o.next)}</div></div>`:""}<button class="btn wide" id="wkSeen" style="margin-top:12px">Gelesen, ausblenden</button>`;
   $("wkSeen").onclick=()=>{store.set("imWeekSeen",wn.name);el.style.display="none"}}
-function renderV14(D){
-  renderPlanTab(D);renderErholung(D);renderWeekNew(D);
-  [...$("bench").children].forEach((el,i)=>{});
-  document.querySelectorAll("#recent .act").forEach((el,i)=>{});
-}
 
 /* ---------- v15 ---------- */
 const ZN=["Regeneration","Grundlage","Tempo","Schwelle","VO2max","Anaerob","Sprint"];
@@ -2500,7 +2495,6 @@ function heroV15(D){const t=today(),gi=goalInfo(D);if(gi.main)return;const wdt=P
 function renderV15(D){const t=today();
   heroV15(D);const hasNote=(D.notes||[]).some(n=>n.name==="Coach "+t);$("ampel").classList.remove("compact");$("ampel").style.display=hasNote?"none":"";
   renderRecent();renderZones();wxInit();if($("mGoal").classList.contains("open")){const v=$("gRace").value;fillRaceSel();$("gRace").value=v}}
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D)}
 
 /* ---------- v16 ---------- */
 const SPAPI={run:"Run",bike:"Ride",swim:"Swim",other:"WeightTraining"};
@@ -3249,7 +3243,6 @@ function tourStep(){while(TI<TOUR.length){const s=TOUR[TI];if(TAB!==s[0])setTab(
     const below=r.top+H+16<innerHeight-170;bx.style.top=below?(Math.max(4,r.top-pad)+H+12)+"px":"";bx.style.bottom=below?"":(innerHeight-Math.max(4,r.top-pad)+12)+"px";if(!below&&r.top<200){bx.style.bottom="";bx.style.top="auto";bx.style.bottom="16px"}},280)}
 
 /* Zusammenbau */
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor()}
 if(!settings.apiKey&&!store.get("imOnb",false))setTimeout(openOnb,500);
 
 
@@ -3435,7 +3428,6 @@ new MutationObserver(()=>{if($("mSet").classList.contains("open")){drawPals();dr
 function askTab(W,t){const aw=store.get("imAskW",null);if(aw&&aw.date===t&&aw.w&&!W.some(w=>cleanT(w.title)===cleanT(aw.w.title)))W.push(Object.assign({fromAsk:true,label:"Vorschlag",reason:"Von deinem Coach im Chat vorgeschlagen."},aw.w));return W}
 
 /* Zusammenbau */
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor();renderTotals(D);renderReviews(D)}
 
 
 /* ---------- v19 ---------- */
@@ -3530,7 +3522,6 @@ function tourPos(){const s=TOUR[TI];if(!s)return;const el=document.querySelector
 const ASK_MAX=15;
 
 /* Zusammenbau */
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor();renderTotals(D);renderReviews(D);pmcSum(D)}
 
 WIKI.unshift(["So entsteht dein Trainingsplan","Die KI erstellt den Plan nach bewährten Grundsätzen der Trainingslehre: Aufteilung in Phasen (Grundlage, Aufbau, Spitze, Tapering), etwa 80 Prozent lockeres und 20 Prozent intensives Training (polarisiertes Training nach Seiler), Steigerung um höchstens etwa 10 Prozent pro Woche mit regelmäßigen Entlastungswochen und harte Einheiten nicht an aufeinanderfolgenden Tagen. Grundlage sind deine bisherigen Trainingsstunden, deine Zonen, deine Trainingstage, dein Ziel und bei Wettkämpfen Strecke, Höhenmeter und Wetter. Jeden Morgen prüft der Coach, ob die Einheit zu deiner Erholung passt. Der Plan ersetzt keinen persönlichen Trainer und keine ärztliche Beratung."]);
 
@@ -3792,8 +3783,6 @@ obSave=(o=>function(f){if(f&&!OB.prof&&OB.v.noWatch!==undefined){settings.noWatc
 /* Letzte Einheiten: Training eintragen */
 (function(){const r=$("recent");if(!r)return;const c=r.closest(".card");if(!c||$("recMan"))return;const b=document.createElement("button");b.id="recMan";b.className="btn wide";b.dataset.man="1";b.textContent="Training ohne Uhr eintragen";b.style.marginTop="12px";c.appendChild(b)})();
 
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor();renderTotals(D);renderReviews(D);pmcSum(D);
-  [renderErh20,renderChkCard,renderAds,renderLocks,heroRing].forEach(f=>{try{f(D)}catch(e){console.error(e)}})}
 
 
 /* ---------- v21 ---------- */
@@ -3975,8 +3964,6 @@ Fasse die Gemeinsamkeiten in höchstens 12 kurzen Stichpunkten zusammen: Wochenu
   addEventListener("touchmove",e=>{if(y0==null)return;pull=Math.max(0,e.touches[0].clientY-y0);ind.style.transform=`translate(-50%,${Math.min(70,pull*.5)-40}px) rotate(${pull*2}deg)`;ind.style.opacity=Math.min(1,pull/90)},{passive:true});
   addEventListener("touchend",()=>{if(y0!=null&&pull>110){ind.classList.add("spin");load();setTimeout(()=>{ind.classList.remove("spin");ind.style.opacity=0},1500)}else ind.style.opacity=0;ind.style.transform="";y0=null})})();
 
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor();renderTotals(D);renderReviews(D);pmcSum(D);
-  [renderErh20,renderChkCard,renderAds,renderLocks,heroRing,hideNW,renderPlanLock,aiRunTime].forEach(f=>{try{f(D)}catch(e){console.error(e)}})}
 
 
 /* ---------- v23 ---------- */
@@ -4019,8 +4006,6 @@ $("mFb").addEventListener("click",async e=>{if(e.target.closest("[data-fbx]")){c
     try{if(navigator.share){await navigator.share({title:"Feedback Mein Training",text});close("mFb");return}}catch(err){if(err&&err.name==="AbortError")return}
     try{await navigator.clipboard.writeText(text)}catch(err){}location.href="mailto:?subject="+encodeURIComponent("Feedback Mein Training: "+lab)+"&body="+encodeURIComponent(text);close("mFb")}});
 
-function renderV14(D){renderPlanTab(D);renderErholung(D);renderWeekNew(D);renderV15(D);renderCoach17(D);thrDecor();renderTotals(D);renderReviews(D);pmcSum(D);
-  [renderErh20,renderChkCard,renderAds,renderLocks,heroRing,hideNW,renderPlanLock,aiRunTime,autoOnUpgrade,offlineBanner].forEach(f=>{try{f(D)}catch(e){console.error(e)}})}
 
 
 /* ---------- v24 ---------- */
