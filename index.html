@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-nKVtCfaiJDsQFflQaqn4AIsPG1ek3QQGbYuv9i5BvLc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-quKDOik27iAU9TE5wACgU1hGrHdUIHCXUEGWFqELRtE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1761,72 +1761,15 @@ async function writeNote(date,text,name){
 window.coach={live:()=>isLive(),version:VERSION,writeNote,summary:()=>coachText(),data:()=>DATA,importPlan:async items=>{const n=await importPlan(items);await load();return n},deletePlanned:async ids=>{for(const id of ids)await api("/events/"+encodeURIComponent(id),{method:"DELETE"});await load();return ids.length}};
 
 /* ---------- Coach-Karte ---------- */
-function parseNote(txt){
-  const o={status:"",head:"",plan:"",why:[],week:"",tip:"",opts:[]};
-  String(txt||"").split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(l=>{
-    let m;
-    if(m=l.match(/^Status:\s*(.*)$/i))o.status=m[1].toLowerCase();
-    else if(m=l.match(/^Heute:\s*(.*)$/i))o.head=m[1];
-    else if(m=l.match(/^Plan:\s*(.*)$/i))o.plan=m[1];
-    else if(m=l.match(/^Woche:\s*(.*)$/i))o.week=m[1];
-    else if(m=l.match(/^Tipp:\s*(.*)$/i))o.tip=m[1];
-    else if(m=l.match(/^Verpflegung:\s*(.*)$/i))o.fuel=m[1];
-    else if(m=l.match(/^Option (Laufen|Rad|Schwimmen|Kombi):\s*(.*)$/i))o.opts.push([m[1],m[2]]);
-    else o.why.push(l.replace(/^[-•*]\s*/,""));
-  });
-  return o;
-}
-function coachHTML(n,D,t){
-  const o=parseNote(n.text),L=/rot/.test(o.status)?2:/gelb/.test(o.status)?1:/gr/.test(o.status)?0:evaluate(D).L,c=LV[L];
-  const ic=['<path d="M5 12.5l4.5 4.5L19 7.5"/>','<path d="M12 7v6M12 17h.01"/>','<path d="M7 7l10 10M17 7L7 17"/>'][L];
-  const h=D.hrvStat,r=D.rhrStat,w=D.wm[t]||D.wm[addDays(t,-1)]||{},tsb=D.pmc?D.pmc.tsb:null;
-  const lvH=h&&h.r?(h.r<h.lo?1:0):null,lvR=r&&r.now&&r.base?(r.now>=r.base+5?1:0):null,lvS=w.sleepH?(w.sleepH<6?1:0):null,lvF=tsb!=null?(tsb<-30?2:tsb<-20?1:0):null;
-  const cl=x=>Math.max(.04,Math.min(1,x||0)),m=(v,lab,lv,f,c)=>`<div><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--ringbg)" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(cl(f)*94.2).toFixed(1)} 94.2"/></svg><div><b>${v}</b><span>${lab}</span></div></div>`;
-  return `<div style="--cxc:${c}"><div class="cx-top"><div class="cx-dot" style="background:${c}"><svg viewBox="0 0 24 24">${ic}</svg></div><div><div class="cx-k" style="color:${c}">${["Training wie geplant","Locker trainieren","Pause"][L]}${n.date===t?"":" · Stand "+fD(n.date)}</div><div class="cx-h">${esc(o.head||"Auswertung")}</div></div></div>
-  ${o.plan?`<div class="cx-plan"><b>Training heute</b><span class="cx-ptxt">${esc(o.plan)}</span>${o.opts.length?`<div class="cx-opts"><button class="on" data-opt="0" data-txt="${esc(o.plan)}">Empfohlen</button>${o.opts.map(([k,v],i)=>`<button data-opt="${i+1}" data-txt="${esc(v)}">${esc(k)}</button>`).join("")}</div>`:""}</div>`:""}
-  <div class="cx-m">${m(h&&h.r?nf(h.r):"–","HRV ms",lvH,h&&h.r&&h.hi?(h.r-h.lo*.75)/(h.hi*1.1-h.lo*.75):0,"var(--hrv)")}${m(r&&r.now?r.now:"–","Ruhepuls",lvR,r&&r.now?1-(r.now-38)/40:0,"var(--rhr)")}${m(w.sleepH?nf(w.sleepH,1):"–","Schlaf h",lvS,w.sleepH?w.sleepH/9:0,"var(--sleep)")}${isHealth()?m(w.steps?nf(w.steps):"–","Schritte",null,w.steps?w.steps/10000:0,"var(--form)"):m(tsb!=null?(tsb>0?"+":"")+nf(tsb):"–","Form",lvF,tsb!=null?(tsb+30)/55:0,"var(--form)")}</div>
-  ${o.why.length?`<ul class="cx-why">${o.why.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
-  ${o.fuel?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M7 2v9a3 3 0 0 0 3 3v8M7 2v6M10 2v6M17 2c-1.7 0-3 2-3 5s1.3 4 3 4v11"/></svg><div><b>Verpflegung</b><br>${esc(o.fuel)}</div></div>`:""}
-  ${o.week?`<div class="cx-box"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>Woche</b><br>${esc(o.week)}</div></div>`:""}
-  ${o.tip?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><b>Tipp</b><br>${esc(o.tip)}</div></div>`:""}</div>`;
-}
 
 /* ---------- KI-Dienst ---------- */
 let aiBusy=false,aiErrMsg="";
 const hasAi=()=>!!settings.aiKey&&(typeof tierOk!=="function"||tierOk("plus"));
 const AI_LIMIT=10;
 function spend(){const m=today().slice(0,7),u=store.get("imAiSpend",{m,usd:0});return u.m===m?u:{m,usd:0}}
-async function claude(prompt,maxTokens){
-  if(spend().usd>=AI_LIMIT)throw new Error(`Monatslimit dieses Geräts erreicht (${AI_LIMIT} $). Ab dem 1. geht es weiter.`);
-  let res;try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":settings.aiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:maxTokens,system:isHealth()?HEALTH_SYS:COACH_SYS,messages:[{role:"user",content:prompt}]})})}
-  catch(e){throw new Error("KI-Dienst nicht erreichbar.")}
-  const j=await res.json().catch(()=>({}));
-  if(res.ok&&j.stop_reason==="max_tokens")throw new Error("Die Antwort von der KI war zu lang und wurde abgeschnitten. Bitte nochmal tippen.");
-  if(!res.ok){const m=(j.error&&j.error.message)||("Status "+res.status);throw new Error(/credit|balance|billing/i.test(m)?"Das API-Guthaben ist aufgebraucht. Im nächsten Monat kommt neues Guthaben.":"KI-Dienst: "+m)}
-  if(j.usage){const u=spend();u.usd+=(j.usage.input_tokens||0)*2e-6+(j.usage.output_tokens||0)*10e-6;store.set("imAiSpend",u)}
-  return (j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
-}
 const COACH_SYS="Du bist ein erfahrener, sachlicher Ausdauertrainer (Laufen, Rad, Schwimmen, Triathlon) und wertest Trainings- und Gesundheitsdaten aus. Schreibe Deutsch, kurz, konkret, ohne Füllwörter, ohne Gedankenstriche und ohne Semikolons. Erfinde keine Werte. Nenne fehlende Daten. Nenne keine Gerätehersteller oder Plattformen. Keine Diagnosen. Bei Beschwerden nur oberhalb des Halses (Schnupfen, leichte Halsschmerzen) höchstens kurz und locker, keine Intervalle. Bei Fieber oder Beschwerden unterhalb des Halses kein Training und ggf. Arzt. Respektiere bestehende Planeinheiten (z. B. aus TrainingPeaks), empfiehl nur, ob sie wie geplant, gekürzt, ohne Intensität oder gar nicht gemacht werden sollen.";
 const HEALTH_SYS="Du bist ein freundlicher, sachlicher Gesundheits- und Bewegungscoach. Schreibe Deutsch in einfacher, verständlicher Sprache, ohne Fachbegriffe, ohne Gedankenstriche und ohne Semikolons. Schwerpunkt: Alltagsbewegung, Schritte, Spaziergänge, leichte Ausdauer, Kraft und Beweglichkeit, Schlaf und Ruhepuls. Erfinde keine Werte. Keine Diagnosen. Bei auffälligen Werten oder Beschwerden zum Arzt raten. Die Feldnamen im JSON bleiben gleich, Alternativen dürfen auch Spazierengehen, Radfahren, Schwimmen oder Gymnastik sein.";
 function jsonFrom(txt){const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/i),s=m?m[1]:txt,a=s.indexOf("{"),b=s.lastIndexOf("}");if(a<0||b<a)throw new Error("Die KI hat kein lesbares Ergebnis geliefert. Bitte nochmal tippen.");try{return JSON.parse(s.slice(a,b+1))}catch(e){throw new Error("Das Ergebnis von der KI war unvollständig. Bitte nochmal tippen.")}}
-function planFmt(){return 'description im intervals.icu-Workout-Format, jede Zeile ein Schritt, z. B. "Warm-up\n- 15m Z2\nMain Set 4x\n- 4m Z4\n- 3m Z1\nCooldown\n- 10m Z1". sport ist Run, Ride, Swim oder WeightTraining.'}
-async function aiDaily(manual){
-  if(aiBusy||!hasAi()||!isLive()||!DATA)return;const t=today();
-  if(!manual&&(noteBy("Coach "+t)||store.get("imAiDay","")===t))return;
-  aiBusy=true;aiErrMsg="";store.set("imAiDay",t);render();
-  try{
-    const up=DATA.planned.filter(p=>p.date>=t&&p.date<=addDays(t,6)),g=saveGoal(),fill=false;
-    const pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+"\n\nGEPLANT NÄCHSTE 7 TAGE\n"+(up.length?up.map(p=>`${p.date} ${SPORTS[p.sport].n}: ${p.name}${p.secs?", "+fH(p.secs)+" h":""}`).join("\n"):"nichts")+
-      `\n\nAUFGABE\nTagesauswertung für heute (${t}). Antworte nur mit JSON in einem json-Codeblock: {"status":"gruen|gelb|rot","headline":"Kernaussage für heute, max. 60 Zeichen","plan":"konkrete Einheit für heute mit Sportart, Dauer und Intensität (Zone), oder Ruhetag. Gibt es eine geplante Einheit, sag ob wie geplant, gekürzt oder ohne Intensität","why":["3 bis 4 kurze Gründe, je max. 110 Zeichen, mit den konkreten Zahlen"],"week":"ein Satz zur Woche und zum Trend","fuel":"Verpflegung für die heutige Einheit in einem Satz (Kohlenhydrate und Trinken pro Stunde), nur wenn sie länger als 75 Minuten ist, sonst leer","tip":"ein kurzer praktischer Tipp (Erholung, Ernährung, Technik oder Planung)","options":{"Laufen":"Alternative als Lauf mit Dauer und Zone","Rad":"Alternative auf dem Rad (draußen oder Rolle/Zwift)","Schwimmen":"Alternative im Becken mit Aufbau in Metern","Kombi":"Kombination zweier Sportarten, z. B. Koppeleinheit Rad und Lauf"},"workouts":[...]}. Alle Alternativen müssen zum heutigen Zustand passen (gleiche Belastungsstufe).`+
-      (fill?` workouts: Einheiten für die nächsten 7 Tage ab heute passend zu Ziel, Stunden und Trainingstagen, je {"date","sport","name","minutes","description"}, ${planFmt()}`:` workouts: leere Liste.`);
-    const o=jsonFrom(await claude(pr,fill?8000:4000));
-    const txt=o.headline?[`Status: ${o.status||""}`,`Heute: ${o.headline}`,o.plan?`Plan: ${o.plan}`:"",...(o.why||[]).map(x=>"- "+x),o.week?`Woche: ${o.week}`:"",o.tip?`Tipp: ${o.tip}`:"",o.fuel?`Verpflegung: ${o.fuel}`:"",...Object.entries(o.options||{}).filter(([k,v])=>v).map(([k,v])=>`Option ${k}: ${v}`)].filter(Boolean).join("\n"):String(o.note||"");
-    if(txt)await writeNote(t,txt.slice(0,2000));
-    if(fill&&Array.isArray(o.workouts)&&o.workouts.length){await importPlan(parsePlan(JSON.stringify(o.workouts)));await load()}
-  }catch(e){aiErrMsg=e.message;if(manual)store.set("imAiDay","")}
-  finally{aiBusy=false;render()}
-}
 /* ---------- v10: Fortschritt, Bestwerte, Prognosen ---------- */
 function fT(sec){if(sec==null||!isFinite(sec))return"–";sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`}
 function isHealth(){return settings.mode==="gesundheit"}
@@ -2168,21 +2111,6 @@ function spKey(s){s=String(s||"").toLowerCase();if(/rest|ruhe|pause|frei/.test(s
 const SPX={rest:{n:"Ruhetag",c:"var(--muted)"},kombi:{n:"Kombi",c:"var(--acc)"}};
 const spInfo=k=>SPORTS[k]||SPX[k]||SPORTS.other;
 const zNum=z=>Math.max(1,Math.min(7,+(String(z||"").match(/\d/)||[1])[0]));
-function parseNote(txt){
-  const o={status:"",head:"",goal:"",plan:"",why:[],week:"",tip:"",fuel:"",opts:[],wo:null,alts:[]};
-  String(txt||"").split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(l=>{let m;
-    if(m=l.match(/^Status:\s*(.*)$/i))o.status=m[1].toLowerCase();
-    else if(m=l.match(/^Heute:\s*(.*)$/i))o.head=m[1];
-    else if(m=l.match(/^Ziel:\s*(.*)$/i))o.goal=m[1];
-    else if(m=l.match(/^Einheit:\s*(\{.*\})\s*$/i)){try{o.wo=JSON.parse(m[1])}catch(e){}}
-    else if(m=l.match(/^Alternative:\s*(\{.*\})\s*$/i)){try{o.alts.push(JSON.parse(m[1]))}catch(e){}}
-    else if(m=l.match(/^Plan:\s*(.*)$/i))o.plan=m[1];
-    else if(m=l.match(/^Woche:\s*(.*)$/i))o.week=m[1];
-    else if(m=l.match(/^Tipp:\s*(.*)$/i))o.tip=m[1];
-    else if(m=l.match(/^Verpflegung:\s*(.*)$/i))o.fuel=m[1];
-    else if(m=l.match(/^Option (Laufen|Rad|Schwimmen|Kombi):\s*(.*)$/i))o.opts.push([m[1],m[2]]);
-    else o.why.push(l.replace(/^[-•*]\s*/,""));});
-  return o}
 function wcard(w,i){const k=spKey(w.sport||w.label),si=spInfo(k),sp=k==="kombi"?"bike":k==="rest"?"other":k,z=w.zone?zNum(w.zone):0;
   return`<div class="wcard" style="--wc:${si.c}"><div class="wch"><div class="wci">${svgI(ICON[sp]?sp:"other","#fff")}</div><div style="min-width:0"><div class="wck">${i?"Alternative":"Empfohlen"} · ${esc(si.n)}</div><div class="wct">${esc(w.title||"")}</div></div></div>
   ${w.old?"":`<div class="wcm">${w.minutes?`<span>${fDur(w.minutes*60)}</span>`:""}${z?`<span class="zc" style="--zc:${ZC[z-1]}">${esc(String(w.zone))} ${ZN[z-1]}</span>`:""}${z&&zoneRange(sp,z)?`<span>${zoneRange(sp,z)}</span>`:""}</div>
@@ -2204,48 +2132,12 @@ function ringsHTML(D){return`<div class="cx-m">${ringData(D).map(x=>{const col=x
 const hlNum=s=>esc(s).replace(/([+−-]?\d+(?:[.,]\d+)?(?:\s?(?:%|ms|h|min|km|W|bpm|\/min|Schläge|Tage|Nächte))?)/g,"<b>$1</b>");
 const whyTag=s=>/HRV/i.test(s)?["HRV","var(--hrv)"]:/Ruhepuls/i.test(s)?["Ruhepuls","var(--rhr)"]:/Schlaf/i.test(s)?["Schlaf","var(--sleep)"]:/krank|infekt|verletz|pause/i.test(s)?["Gesundheit","var(--red)"]:/Form|Ermüdung|Fitness|Last|CTL|ATL|TSB/i.test(s)?["Belastung","var(--form)"]:/Wettkampf|Ziel|Ironman|Plan/i.test(s)?["Plan","var(--acc)"]:null;
 const TGT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
-function coachHTML(n,D,t){
-  const o=parseNote(n.text),L=/rot/.test(o.status)?2:/gelb/.test(o.status)?1:/gr/.test(o.status)?0:evaluate(D).L,c=LV[L];
-  let W=[];if(o.wo)W=[o.wo,...o.alts.filter(a=>spKey(a.sport||a.label)!==spKey(o.wo.sport))];
-  else if(o.plan){W=[{title:o.plan,sport:o.plan,old:true}];o.opts.forEach(([k,v])=>{if(spKey(k)!==spKey(o.plan))W.push({label:k,sport:k,title:v,old:true})})}
-  window.__cw=W;
-  return`<div style="--cxc:${c}"><div class="cx-st"><i></i>${["Training wie geplant","Locker trainieren","Pause"][L]}${n.date===t?"":" · Stand "+fD(n.date)}</div>
-  <div class="cx-h">${esc(o.head||"Auswertung")}</div>
-  ${o.goal?`<div class="cx-goal">${TGT}<span><b>Ziel heute</b>${esc(o.goal)}</span></div>`:""}
-  ${W.length?`<div class="cx-tabs">${W.map((w,i)=>{const k=spKey(w.sport||w.label);return`<button data-w="${i}" class="${i?"":"on"}" style="--wc:${spInfo(k).c}"><i></i>${i?esc(spInfo(k).n):"Empfohlen"}${i?"":`<small>${esc(spInfo(k).n)}</small>`}</button>`}).join("")}</div><div id="cxW">${wcard(W[0],0)}</div>`:""}
-  ${ringsHTML(D)}
-  ${o.why.length?`<h4 class="cx-sh">Warum</h4><ul class="cx-why">${o.why.map(x=>{const g=whyTag(x);return`<li>${g?`<span class="wt" style="color:${g[1]}">${g[0]}</span>`:""}${hlNum(x)}</li>`}).join("")}</ul>`:""}
-  ${o.fuel?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M7 2v9a3 3 0 0 0 3 3v8M7 2v6M10 2v6M17 2c-1.7 0-3 2-3 5s1.3 4 3 4v11"/></svg><div><b>Verpflegung</b><br>${esc(o.fuel)}</div></div>`:""}
-  ${o.week?`<div class="cx-box"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>Woche</b><br>${esc(o.week)}</div></div>`:""}
-  ${o.tip?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><b>Tipp</b><br>${esc(o.tip)}</div></div>`:""}
-  <button class="lnk" id="cxSick">Krank oder verletzt melden</button></div>`}
 function woInfo(w){const k=spKey(w.sport||w.label),si=spInfo(k),sp=k==="kombi"?"bike":k,z=w.zone?zNum(w.zone):0;
   info(`<div class="wch" style="--wc:${si.c};margin-bottom:6px"><div class="wci">${svgI(ICON[sp]?sp:"other","#fff")}</div><div><div class="wck">${esc(si.n)}${w.minutes?" · "+fDur(w.minutes*60):""}${z?" · Z"+z+" "+ZN[z-1]:""}</div><h3 style="margin:0">${esc(w.title||"")}</h3></div></div>
    ${w.purpose?`<div class="cx-box" style="--wc:${si.c}"><div><b>Nutzen</b><br>${esc(w.purpose)}</div></div>`:""}${woHTML(w.description||"",sp)}${w.minutes&&fuelHint(w.minutes)?`<div class="cx-box"><div>${fuelHint(w.minutes)}</div></div>`:""}`)}
 $("coachCard").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){const W=window.__cw||[],i=+b.dataset.w;$("coachCard").querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on",x===b));if(W[i])$("cxW").innerHTML=wcard(W[i],i);return}
   const d=e.target.closest("[data-wd]");if(d){const w=(window.__cw||[])[+d.dataset.wd];if(w)woInfo(w);return}
   const k=e.target.closest("[data-k]");if(k){kpiInfo(k.dataset.k);return}if(e.target.closest("#cxSick"))openSick()});
-async function aiDaily(manual){
-  if(aiBusy||!hasAi()||!isLive()||!DATA)return;const t=today();
-  if(!manual&&(noteBy("Coach "+t)||store.get("imAiDay","")===t))return;
-  aiBusy=true;aiErrMsg="";store.set("imAiDay",t);render();
-  try{
-    const up=DATA.planned.filter(p=>p.date>=t&&p.date<=addDays(t,6)),sick=(DATA.sick.some(s=>s.end>=addDays(t,-7))||!!retPhase(DATA));
-    const W='{"sport":"Run|Ride|Swim|Strength|Rest","title":"kurzer Titel, max. 45 Zeichen","minutes":45,"zone":"Z2","purpose":"Trainingsnutzen in einem Satz, max. 90 Zeichen","description":"Ablauf"}';
-    const pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+"\n\nGEPLANT NÄCHSTE 7 TAGE\n"+(up.length?up.map(p=>`${p.date} ${SPORTS[p.sport].n}: ${p.name}${p.secs?", "+fH(p.secs)+" h":""}${p.desc?" ("+p.desc.replace(/\n/g," / ").slice(0,200)+")":""}`).join("\n"):"nichts")+
-      `\n\nAUFGABE\nTagesauswertung für heute (${t}). Antworte nur mit JSON in einem json-Codeblock: {"status":"gruen|gelb|rot","headline":"Kernaussage, max. 60 Zeichen","goal":"Ziel des heutigen Tages in einem Satz, max. 80 Zeichen","workout":${W},"alternatives":[wie workout, zusätzlich "label"],"why":["3 bis 4 Gründe, je max. 110 Zeichen, mit konkreten Zahlen"],"week":"ein Satz zur Woche und zum Trend","fuel":"Verpflegung in einem Satz, nur wenn die Einheit länger als 75 Minuten ist, sonst leer","tip":"siehe Regeln"}
-REGELN
-- workout ist die empfohlene Einheit. Steht heute etwas im Plan, übernimm es und sag im title, ob wie geplant, gekürzt oder ohne Intensität.
-- alternatives: je eine Alternative für die anderen Sportarten (label "Laufen", "Rad", "Schwimmen" oder "Kombi"), nie dieselbe Sportart wie workout, höchstens 3. Gleiche Belastungsstufe wie workout.
-- description: ${planFmt()} Zonen Z1 bis Z5 nach meinen Zonen. Nenne Technikübungen beim Namen (z. B. Steigerungsläufe, Abschlagschwimmen).
-- tip: nur ein Hinweis, der sich aus meinen heutigen Daten ergibt (z. B. Schlaf, HRV, anstehender Wettkampf, veraltete Schwellenwerte). Keine allgemeinen Ratschläge.${sick?"":" Krankheit nicht erwähnen, es ist keine eingetragen."} Gibt es nichts Konkretes, leer lassen.`;
-    const o=jsonFrom(await claude(pr,6000));
-    const txt=[`Status: ${o.status||""}`,`Heute: ${o.headline||""}`,o.goal?`Ziel: ${o.goal}`:"",o.workout?`Einheit: ${JSON.stringify(o.workout)}`:"",o.workout?`Plan: ${o.workout.title||""}`:"",
-      ...(o.alternatives||[]).slice(0,3).map(a=>`Alternative: ${JSON.stringify(a)}`),...(o.why||[]).map(x=>"- "+x),o.week?`Woche: ${o.week}`:"",o.tip?`Tipp: ${o.tip}`:"",o.fuel?`Verpflegung: ${o.fuel}`:""].filter(Boolean).join("\n");
-    await writeNote(t,txt.slice(0,9000));
-  }catch(e){aiErrMsg=e.message;if(manual)store.set("imAiDay","")}
-  finally{aiBusy=false;render()}
-}
 /* Kennzahlen-Kacheln und Details */
 function recTile(D){const R=recovery(D),c=R?(R.v>=60?"var(--green)":R.v>=40?"var(--yellow)":"var(--red)"):"var(--muted)";
   return`<div class="kpi" data-k="rec"><div class="l"><i style="background:${c}"></i>Erholung</div><div class="v">${R?R.v:"–"}<small>/100</small></div><div class="d">${R?(R.v>=60?"gut erholt":R.v>=40?"mittel erholt":"wenig erholt"):"zu wenig Daten"}</div><svg viewBox="0 0 120 34" preserveAspectRatio="none"><rect x="0" y="13" width="120" height="8" rx="4" fill="var(--card2)"/><rect x="0" y="13" width="${R?1.2*R.v:0}" height="8" rx="4" fill="${c}"/></svg></div>`}
@@ -2507,22 +2399,6 @@ function setTab(t){const prev=TAB;TAB=t;store.set("imTab",t);
   if(t==="training"&&prev!=="training"&&typeof setSub==="function"&&TSUB!=="plan")setSub("plan");
   if(DATA)renderCharts();window.scrollTo({top:0})}
 /* Notiz lesen */
-function parseNote(txt){
-  const o={status:"",head:"",goal:"",plan:"",why:[],whyS:[],week:"",tip:"",fuel:"",opts:[],wo:null,alts:[]};
-  String(txt||"").split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(l=>{let m;
-    if(m=l.match(/^Status:\s*(.*)$/i))o.status=m[1].toLowerCase();
-    else if(m=l.match(/^Heute:\s*(.*)$/i))o.head=m[1];
-    else if(m=l.match(/^Ziel:\s*(.*)$/i))o.goal=m[1];
-    else if(m=l.match(/^Einheit:\s*(\{.*\})\s*$/i)){try{o.wo=JSON.parse(m[1])}catch(e){}}
-    else if(m=l.match(/^Alternative:\s*(\{.*\})\s*$/i)){try{o.alts.push(JSON.parse(m[1]))}catch(e){}}
-    else if(m=l.match(/^Warum:\s*(\{.*\})\s*$/i)){try{o.whyS.push(JSON.parse(m[1]))}catch(e){}}
-    else if(m=l.match(/^Plan:\s*(.*)$/i))o.plan=m[1];
-    else if(m=l.match(/^Woche:\s*(.*)$/i))o.week=m[1];
-    else if(m=l.match(/^Tipp:\s*(.*)$/i))o.tip=m[1];
-    else if(m=l.match(/^Verpflegung:\s*(.*)$/i))o.fuel=m[1];
-    else if(m=l.match(/^Option (Laufen|Rad|Schwimmen|Kombi):\s*(.*)$/i))o.opts.push([m[1],m[2]]);
-    else o.why.push(l.replace(/^[-•*]\s*/,""));});
-  return o}
 /* Kennzahlen als Bereichsbalken */
 function metricTiles(D){const h=D.hrvStat,r=D.rhrStat,sw=sleepLast(D),tsb=D.pmc?D.pmc.tsb:null,T=[];
   const bar=(v,lo,hi,mn,mx)=>{const p=x=>Math.max(0,Math.min(100,(x-mn)/(mx-mn)*100));return`<div class="rbar"><i class="band" style="left:${p(lo)}%;width:${Math.max(2,p(hi)-p(lo))}%"></i>${v!=null?`<i class="dot" style="left:${p(v)}%"></i>`:""}</div>`};
@@ -2551,49 +2427,12 @@ function wcard(w,i){const k=spKey(w.label&&i?w.label:w.sport||w.label),si=spInfo
   ${w.purpose?`<div class="wcp"><b>Nutzen</b>${esc(w.purpose)}</div>`:""}
   ${w.description&&parseWo(w.description,sp).length?`<div class="wop-wrap">${woSvg(parseWo(w.description,sp))}</div>`:""}
   <div class="wca">${w.description?`<button class="btn sm" data-wd="${i}">Ablauf</button>`:""}${w.minutes>=60?`<button class="btn sm" data-fuel="${fuelData(w)}">Verpflegung</button>`:""}${cal?`<button class="btn sm" data-cal="${i}">In den Kalender</button>`:""}</div>`}</div>`}
-function coachHTML(n,D,t){
-  const o=parseNote(n.text),L=/rot/.test(o.status)?2:/gelb/.test(o.status)?1:/gr/.test(o.status)?0:evaluate(D).L,c=LV[L];
-  let W=[];if(o.wo)W=[Object.assign({reason:o.wo.reason||o.head},o.wo),...o.alts.filter(a=>spKey(a.label||a.sport)!==spKey(o.wo.sport))];
-  else if(o.plan){W=[{title:o.plan,sport:o.plan,old:true,reason:o.head}];o.opts.forEach(([k,v])=>{if(spKey(k)!==spKey(o.plan))W.push({label:k,sport:k,title:v,old:true})})}
-  window.__cw=W;
-  return`<div style="--cxc:${c}"><div class="cx-st"><i></i>${["Training wie geplant","Locker trainieren","Pause"][L]}${n.date===t?"":" · Stand "+fD(n.date)}</div>
-  ${o.goal?`<div class="cx-goal">${TGT}<span><b>Ziel heute</b>${esc(o.goal)}</span></div>`:!o.wo&&o.head?`<div class="cx-h" style="font-size:20px">${esc(o.head)}</div>`:""}
-  ${W.length?`<div class="cx-tabs">${W.map((w,i)=>{const k=spKey(i?w.label||w.sport:w.sport||w.label);return`<button data-w="${i}" class="${i?"":"on"}" style="--wc:${spInfo(k).c}"><i></i>${i?esc(spInfo(k).n):"Empfohlen"}${i?"":`<small>${esc(spInfo(k).n)}</small>`}</button>`}).join("")}</div><div id="cxW">${wcard(W[0],0)}</div>`:""}
-  <h4 class="cx-sh">Dein Zustand</h4>${metricTiles(D)}
-  ${o.whyS.length||o.why.length?`<h4 class="cx-sh">Warum</h4>${whyHTML(o)}`:""}
-  ${o.fuel?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M7 2v9a3 3 0 0 0 3 3v8M7 2v6M10 2v6M17 2c-1.7 0-3 2-3 5s1.3 4 3 4v11"/></svg><div><b>Verpflegung</b><br>${esc(o.fuel)}${W[0]&&W[0].minutes?`<br><button class="lnk" data-fuel="${fuelData(W[0])}">Genau berechnen</button>`:""}</div></div>`:""}
-  ${o.week?`<div class="cx-box"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>Woche</b><br>${esc(o.week)}</div></div>`:""}
-  ${o.tip?`<div class="cx-box"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><b>Tipp</b><br>${esc(o.tip)}</div></div>`:""}
-  <button class="lnk" id="cxSick">Krank oder verletzt melden</button></div>`}
 async function toCal(w,btn){const t=today(),k=spKey(w.sport),sp=SPAPI[k];if(!sp)return;btn.disabled=true;btn.textContent="Trage ein …";
   try{for(const p of DATA.planned.filter(p=>p.date===t&&p.coach&&p.id))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});
     await importPlan([{date:t,sport:sp,name:w.title||"Training",minutes:w.minutes||0,description:w.description||""}]);await load()}
   catch(e){btn.disabled=false;btn.textContent="Fehler: "+e.message}}
 $("coachCard").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const w=(window.__cw||[])[+b.dataset.cal];if(!w)return;
   if(b.dataset.sure!=="1"){const ex=DATA.planned.some(p=>p.date===today()&&p.coach);b.dataset.sure="1";b.textContent=ex?"Geplante Einheit ersetzen?":"Für heute eintragen?";return}toCal(w,b)});
-async function aiDaily(manual){
-  if(aiBusy||!hasAi()||!isLive()||!DATA)return;const t=today();
-  if(!manual&&(noteBy("Coach "+t)||store.get("imAiDay","")===t))return;
-  aiBusy=true;aiErrMsg="";store.set("imAiDay",t);render();
-  try{
-    const up=DATA.planned.filter(p=>p.date>=t&&p.date<=addDays(t,6)),sick=(DATA.sick.some(s=>s.end>=addDays(t,-7))||!!retPhase(DATA));
-    const W='{"sport":"Run|Ride|Swim|Strength|Rest|Kombi","title":"max. 45 Zeichen","minutes":45,"zone":"Z2","reason":"warum diese Einheit heute passt, ein Satz, max. 100 Zeichen","purpose":"Trainingsnutzen, max. 90 Zeichen","description":"Ablauf"}';
-    const pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+"\n\nGEPLANT NÄCHSTE 7 TAGE\n"+(up.length?up.map(p=>`${p.date} ${SPORTS[p.sport].n}: ${p.name}${p.secs?", "+fH(p.secs)+" h":""}${p.desc?" ("+p.desc.replace(/\n/g," / ").slice(0,200)+")":""}`).join("\n"):"nichts")+
-      `\n\nAUFGABE\nTagesauswertung für heute (${t}). Antworte nur mit JSON in einem json-Codeblock: {"status":"gruen|gelb|rot","goal":"Ziel des heutigen Tages, max. 80 Zeichen","workout":${W},"alternatives":[wie workout, zusätzlich "label"],"why":[{"topic":"HRV|Ruhepuls|Schlaf|Form|Belastung|Plan|Gesundheit","value":"Kennzahl mit Einheit, max. 20 Zeichen","note":"Einordnung, max. 70 Zeichen"}],"week":"ein Satz zur Woche","fuel":"Verpflegung in einem Satz, nur wenn die Einheit länger als 75 Minuten ist, sonst leer","tip":"siehe Regeln"}
-REGELN
-- workout ist die empfohlene Einheit. Wähle die Sportart nach Plan, Belastung der letzten Tage, Erholung und Ziel. Steht heute etwas im Plan, übernimm es und sag im title, ob wie geplant, gekürzt oder ohne Intensität.
-- alternatives: genau eine Alternative für jede andere Option aus Laufen, Rad, Schwimmen und Kombi (label genau so, sport bei Kombi "Kombi" und description mit beiden Teilen). Nie dieselbe Sportart wie workout. Gleiche Belastungsstufe. reason sagt, wann die Alternative besser passt.
-- Ruhetag: Wenn gestern ungewöhnlich hart oder lang trainiert wurde und HRV, Ruhepuls, Schlaf oder der Morgen-Check-in Ermüdung zeigen, darf workout ein Ruhetag sein (sport "Rest", minutes 0). Ohne solche Hinweise keine Einheit ersatzlos streichen.
-- why: 3 bis 4 Einträge, jeweils ein Thema.
-- description: ${planFmt()} Zonen Z1 bis Z5 nach meinen Zonen. Technikübungen beim Namen nennen (z. B. Steigerungsläufe, Abschlagschwimmen).
-- tip: nur ein Hinweis, der sich aus meinen heutigen Daten ergibt. Keine allgemeinen Ratschläge.${sick?"":" Krankheit nicht erwähnen, es ist keine eingetragen."} Gibt es nichts Konkretes, leer lassen.
-- Nenne keine Gerätehersteller oder Plattformen.`;
-    const o=jsonFrom(await claude(pr,7000));
-    const txt=[`Status: ${o.status||""}`,o.goal?`Ziel: ${o.goal}`:"",o.workout?`Einheit: ${JSON.stringify(o.workout)}`:"",o.workout?`Plan: ${o.workout.title||""}`:"",
-      ...(o.alternatives||[]).slice(0,4).map(a=>`Alternative: ${JSON.stringify(a)}`),...(o.why||[]).slice(0,4).map(x=>typeof x==="string"?"- "+x:`Warum: ${JSON.stringify(x)}`),o.week?`Woche: ${o.week}`:"",o.tip?`Tipp: ${o.tip}`:"",o.fuel?`Verpflegung: ${o.fuel}`:""].filter(Boolean).join("\n");
-    await writeNote(t,txt.slice(0,12000));
-  }catch(e){aiErrMsg=e.message;if(manual)store.set("imAiDay","")}
-  finally{aiBusy=false;render()}}
 /* Frag deinen Coach */
 const QS=["Was soll ich morgen trainieren?","Ich habe heute nur 30 Minuten","Ich fühle mich müde. Was jetzt?","Passt mein Plan diese Woche?"];
 function renderAsk(){const H=store.get("imAskH",null)||(store.get("imAsk",null)?[store.get("imAsk",null)]:[]);
@@ -2674,13 +2513,6 @@ $("nrSave").onclick=async()=>{const name=$("nrName").value.trim(),date=$("nrDate
     if(r&&hasAi()&&isLive())aiRaceInfo(r)}catch(e){$("nrErr").textContent=e.message}finally{b.disabled=false;b.textContent="Wettkampf speichern"}};
 $("gRace").addEventListener("change",goalUI);$("gSrc").addEventListener("change",goalUI);
 /* Wettkampf-Infos von der KI */
-async function claudeX(prompt,maxTokens,tools){
-  if(spend().usd>=AI_LIMIT)throw new Error(`Monatslimit dieses Geräts erreicht (${AI_LIMIT} $).`);
-  const body={model:"claude-sonnet-5-5",max_tokens:maxTokens,system:COACH_SYS,messages:[{role:"user",content:prompt}]};if(tools)body.tools=tools;
-  let res;try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":settings.aiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)})}catch(e){throw new Error("KI-Dienst nicht erreichbar.")}
-  const j=await res.json().catch(()=>({}));if(!res.ok){const m=(j.error&&j.error.message)||("Status "+res.status);const er=new Error("KI-Dienst: "+m);er.tool=/tool|web_search|search/i.test(m);throw er}
-  if(j.usage){const u=spend();u.usd+=(j.usage.input_tokens||0)*2e-6+(j.usage.output_tokens||0)*10e-6+((j.usage.server_tool_use||{}).web_search_requests||0)*0.01;store.set("imAiSpend",u)}
-  return(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("")}
 function raceInfo(r){const n=r&&noteBy("Coach Wettkampf "+r.id);if(!n)return null;const m=n.text.match(/Daten:\s*(\{[\s\S]*\})\s*$/);try{return m?JSON.parse(m[1]):null}catch(e){return null}}
 function raceInfoText(r){const o=raceInfo(r);if(!o)return"";return[o.location&&"Ort: "+o.location,o.distances&&"Strecke: "+o.distances,o.elevation&&"Höhenmeter: "+o.elevation,o.weather&&"Wetter: "+o.weather,o.water&&"Wasser: "+o.water,(o.demands||[]).length&&"Besonderheiten: "+o.demands.join(". ")].filter(Boolean).join(". ")}
 let RACEBUSY=false;
@@ -2821,7 +2653,6 @@ function prep(D){
   return D;
 }
 /* Formate für Claude: Ausdauer und Kraft */
-function planFmt(){return 'description im Workout-Format, jede Zeile ein Schritt, z. B. "Warm-up\\n- 15m Z2\\nMain Set 4x\\n- 4m Z4\\n- 3m Z1\\nCooldown\\n- 10m Z1". sport ist Run, Ride, Swim oder WeightTraining. Kraft-, Stabi- und Mobilitätseinheiten (WeightTraining): jede Übung eine eigene Zeile im Format "- Übungsname 3x12, Pause 60s" (Wiederholungen) oder "- Übungsname 3x40s, Pause 30s" (Zeit), bei einseitigen Übungen "je Seite" anhängen. Davor "Aufwärmen\\n- 5m locker", für Zirkel eine Kopfzeile "Zirkel 2x" und jede Übung mit 1 Satz. Nur gängige Übungen mit deutschen Namen (z. B. Kniebeuge, Ausfallschritt, Brücke, Unterarmstütz, Seitstütz, Liegestütz, Wadenheben, Dead Bug, Bird Dog, Rumänisches Kreuzheben, Superman).'}
 
 /* Übungsbilder: Strichfigur aus Gelenkpunkten */
 const PJ=["h","n","p","k1","f1","k2","f2","e1","a1","e2","a2"];
@@ -5729,10 +5560,6 @@ obDraw=(f=>function(){f.apply(this,arguments);try{if(OB.i!==2)return;const p=[..
 var AICUT="Die Antwort von der KI war zu lang und wurde abgeschnitten. Bitte nochmal tippen.";
 function aiCap(m){m=+m||1000;return Math.min(64000,Math.max(2*m,m+8000))}
 function aiCost(u){if(!u)return;const s=spend();s.usd+=(u.input_tokens||0)*2e-6+(u.output_tokens||0)*10e-6+((u.server_tool_use||{}).web_search_requests||0)*0.01;store.set("imAiSpend",s)}
-async function aiPost(body){let res;
-  try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":settings.aiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)})}
-  catch(e){throw new Error("KI-Dienst nicht erreichbar.")}
-  const j=await res.json().catch(()=>({}));aiCost(j.usage);return{res,j}}
 function aiText(j){return(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("")}
 async function claude(prompt,maxTokens){
   if(spend().usd>=AI_LIMIT)throw new Error("Das Monatslimit für die KI auf diesem Gerät ist erreicht. Ab dem 1. geht es weiter.");
@@ -6315,26 +6142,6 @@ claudeX=(f=>function(){const o=AIFN;AIFN=aiFnNow(arguments[2]);try{return f.appl
 /* höchstens 3 Anfragen gleichzeitig von diesem Gerät, der Rest wartet */
 function srvSlot(){return new Promise(r=>{if(SRVQ.n<3){SRVQ.n++;r()}else SRVQ.w.push(r)})}
 function srvFree(){const r=SRVQ.w.shift();if(r)r();else SRVQ.n=Math.max(0,SRVQ.n-1)}
-async function aiPost(body){
-  if(!srvOn()){let res;
-    try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":settings.aiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)})}
-    catch(e){throw new Error("KI-Dienst nicht erreichbar.")}
-    const j=await res.json().catch(()=>({}));aiCost(j.usage);return{res,j}}
-  const fn=AIFN||"sonst",u=srvUrl();
-  if(!u)throw new Error(SRVT.einrichtung);
-  await srvSlot();let res,txt;
-  try{
-    try{res=await fetch(u+"/ki",{method:"POST",headers:{"content-type":"application/json","x-zugang":settings.aiKey,"x-geraet":devId(),"x-funktion":fn},body:JSON.stringify(body)})}
-    catch(e){throw new Error(SRVT.offline)}
-    try{txt=await res.text()}catch(e){throw new Error(SRVT.netz)}
-  }finally{srvFree()}
-  let j=null;try{j=JSON.parse(txt)}catch(e){}
-  if(res.ok&&j&&j.type==="message")return{res:{ok:true,status:200},j};
-  const er=(j&&j.error)||{},code=er.code||(res.status===401?"zugang":"");
-  /* Fehler der KI zur Anfrage selbst: wie bisher weitergeben, damit claudeX ohne Websuche neu versuchen kann */
-  if(j&&j._status&&code==="anfrage")return{res:{ok:false,status:j._status},j:{error:{message:er.message||SRVT.anfrage}}};
-  if(code==="zugang"||code==="stufe"||code==="gesperrt"){try{const s=store.get("imSrv",{})||{};store.set("imSrv",Object.assign(s,{ok:false,code}))}catch(e){}}
-  throw new Error(SRVT[code]||SRVT.server)}
 /* Gerätezähler gilt nur für den eigenen Schlüssel */
 spend=(f=>function(){const r=f.apply(this,arguments);return srvOn()?{m:r.m,usd:0}:r})(spend);
 /* Zugang prüfen: einmal am Tag und nach dem Ändern des Codes. Stufe kommt vom Server. */
