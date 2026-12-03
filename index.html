@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-Bl+6g/ZOSuD8muwgZopMijIXHXxuJrbWNov4AIQ+JeU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-qS9VLnvNlZ0ailKDGFPjNs9gXGXMw6SrICcVufZWnHc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1249,7 +1249,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="95";
+const VERSION="96";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -7005,7 +7005,7 @@ renderSickBar=(f=>function(D){f.apply(this,arguments);try{if(!uhrAus())return;co
   b.querySelectorAll(".pxl span").forEach(x=>{if(/auf die Uhr/.test(x.textContent))x.textContent=x.textContent.replace(/ und k(ä|a)men? auf die Uhr\./," im Plan.")})}catch(e){}})(renderSickBar);
 function uhrAusInfo(){const wi=watchInfo();document.body.classList.add('uhrinfo');info(`<h3>Keine Einheiten der App auf der Uhr</h3><p>Die App schreibt ihren Plan in den Kalender von intervals.icu. intervals.icu schickt alle geplanten Einheiten der nächsten 7 Tage auf die Uhr. Einzelne Einheiten lassen sich davon nicht ausnehmen. Damit nur dein anderer Plan auf die Uhr kommt, schalte das Hochladen in intervals.icu aus.</p><ol class="wsteps"><li>intervals.icu öffnen und oben rechts auf Einstellungen gehen.</li><li>Bei „Connections“ beim Anbieter deiner Uhr den Haken bei „Upload planned workouts“ entfernen.</li><li>Einheiten, die schon übertragen sind, können auf der Uhr bleiben. Lösche sie dann über ${esc(provApp(wi))}.</li></ol><p>Der Plan der App bleibt in der App und im Kalender von intervals.icu sichtbar.</p>`)}
 (function(){const g=$("sgKeys");if(!g||$("cUhr"))return;const w=document.createElement("div");w.id="uhrRow";
-  w.innerHTML='<label class="switch nwsw"><span><b>Einheiten der App auf die Uhr</b><em>Schalte das aus, wenn deine Uhr ihr Training von woanders bekommt, zum Beispiel aus einem gekauften Plan.</em></span><input type="checkbox" id="cUhr"></label><div class="uhrst" id="uhrSt"></div>';
+  w.innerHTML='<label class="switch nwsw"><span><b>Einheiten der App auf die Uhr</b><em>Schalte das aus, wenn du die Einheiten der App nicht auf deiner Uhr haben willst.</em></span><input type="checkbox" id="cUhr"></label><div class="uhrst" id="uhrSt"></div>';
   g.appendChild(w);const c=$("cUhr"),st=$("uhrSt");
   const zeig=()=>{w.hidden=!settings.apiKey;c.checked=!uhrAus();const wi=watchInfo();
     if(!uhrAus()){st.innerHTML="";return}
