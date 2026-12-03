@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-Og/Ynzh/D816Wyvm5pa5IAtT+zEhIs7IG3L3B5RbO1c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-ZTjSalMJTbXcM01JN7LXGpq7bGo1bslDN+NnlOaPPJ8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1249,7 +1249,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="98";
+const VERSION="99";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -2726,7 +2726,7 @@ function _catOf16r(a){const hz=a.hz,tot=hz?hz.reduce((s,v)=>s+(v||0),0):0,long=(
   if(!tot||tot<a.secs*.3)return long?CAT.long:CAT.base;
   const hi=hz.slice(3).reduce((s,v)=>s+(v||0),0)/tot,mid=(hz[2]||0)/tot,lo=(hz[0]||0)/tot;
   const reps=isReps(a);
-  if(hi>=.12&&reps)return CAT.int;if(hi>=.18)return CAT.thr;if(mid+hi>=.3)return CAT.tempo;if(long)return CAT.long;if(lo>=.85&&a.secs<=3300)return CAT.rec;return CAT.base}
+  if(hi>=.12&&reps&&hartErledigt(a))return CAT.int;if(hi>=.18&&hartErledigt(a))return CAT.thr;if(mid+hi>=.3)return CAT.tempo;if(long)return CAT.long;if(lo>=.85&&a.secs<=3300)return CAT.rec;return CAT.base}
 function renderRecent(){if(!DATA)return;const q=($("rq").value||"").toLowerCase().trim(),F=freqTypes(),rf=$("rf");
   rf.querySelectorAll("[data-ft]").forEach(b=>{if(!F.includes(b.dataset.f.slice(2)))b.remove()});
   F.forEach(ty=>{if(!rf.querySelector(`[data-f="t:${ty}"]`)){const b=document.createElement("button");b.dataset.f="t:"+ty;b.dataset.ft="1";b.textContent=TYN[ty]||ty;b.classList.toggle("on",RF==="t:"+ty);rf.insertBefore(b,rf.querySelector('[data-f="other"]'))}});
@@ -4296,7 +4296,7 @@ kraftRules=(f=>function(){let s=f.apply(this,arguments);if(!userSports().include
 /* Regelprüfung jedes KI-Plans vor dem Eintragen: feste Regeln prüfen, bei Verstößen einmal von der KI korrigieren lassen, Rest sicher reparieren */
 const gSk=x=>/weight|strength/i.test(x.sport)?"kraft":/swim/i.test(x.sport)?"swim":/ride|bike/i.test(x.sport)?"bike":/run/i.test(x.sport)?"run":"other";
 const gDow=d=>(P(d).getDay()+6)%7;
-function gHard(x){if(gSk(x)==="kraft")return 0;let s=0;try{parseWo(x.description,gSk(x)).forEach(b=>b.steps.forEach(t=>{if((t.z||0)>=4)s+=(t.sec||0)*(b.reps||1)}))}catch(e){}return s/60}
+function gHard(x){if(gSk(x)==="kraft")return 0;let s=0;try{parseWo(x.description,gSk(x)).forEach(b=>b.steps.forEach(t=>{if((t.z||0)>=4)s+=(t.sec||(t.dist||0)*({run:.36,bike:.12,swim:1.2}[gSk(x)]||.36))*(b.reps||1)}))}catch(e){}return s/60}
 function planGate(items){const g=store.get("imGoal",{}),wa=weekArr(g),cap=+g.gHours||0,us=userSports(),N={run:"Laufen",bike:"Rad",swim:"Schwimmen",kraft:"Kraft"},I=items.slice().sort((a,b)=>a.date.localeCompare(b.date)),iss=[];
   if(!I.length)return{issues:iss};
   const bad=I.filter(x=>gSk(x)!=="other"&&!us.includes(gSk(x)));bad.forEach(x=>iss.push({k:"sport",d:x.date,t:`${fD(x.date)}: ${N[gSk(x)]||x.sport} ist keine gewählte Sportart`}));
@@ -4486,10 +4486,10 @@ function raceRecent(D){if(!D||!D.activities)return null;const t=today(),ign=stor
     const ph=R.ph.find(p=>day<=p[0])||[R.end,"light","Locker, flotte Abschnitte wieder möglich."];return{date:d,kind:k,R,day,ph,name:(cal&&cal.name)||as.map(a=>a.name).find(n=>/marathon|triathlon|ironman|rennen|race|wettkampf|volkslauf|stadtlauf/i.test(n||""))||R.n}}
   return null}
 ruleNote=(f=>function(D){const o=f.apply(this,arguments),rc=raceRecent(D);if(!rc)return o;const [_,lv,txt]=rc.ph,ok=allowedKeys(),wd=`Tag ${rc.day} nach ${rc.R.n==="Marathon"||rc.R.n==="Halbmarathon"?"dem "+rc.R.n:"deinem Wettkampf ("+rc.R.n+")"}`;
-  const low=["swim","bike"].find(k=>ok.includes(k)&&TPL[k]),hardPlan=o.ps&&o.ps.status!=="kein Plan"&&o.wo&&/Z[4-6]/.test(o.wo.description||"");
+  const low=["swim","bike"].find(k=>ok.includes(k)&&TPL[k]),hardPlan=o.ps&&o.ps.status!=="kein Plan"&&o.wo&&hartGeplant(o.wo);
   if(lv==="rest"){o.wo={sport:"Rest",title:"Ruhetag nach dem Wettkampf",minutes:0,reason:`${wd}. ${txt}`};o.alts=[];if(o.ps.status!=="kein Plan")o.ps={status:"angepasst",original:o.ps.original||o.wo.title,change:"Nach dem Wettkampf zuerst Ruhe."}}
   else if(lv==="low"){const k=low||"run";o.wo=Object.assign({},TPL[k][1],{reason:`${wd}. ${txt}`});o.wo.minutes=Math.min(o.wo.minutes||30,40);o.alts=(o.alts||[]).filter(a=>spKey(a.sport)!=="run"||!low)}
-  else if(lv==="easy"){if(hardPlan||!o.wo||o.wo.sport==="Rest"||/Z[4-6]/.test(o.wo.description||"")){const k=spKey(o.wo&&o.wo.sport);const kk=TPL[k]?k:(low||"run");o.wo=Object.assign({},TPL[kk][1],{reason:`${wd}. ${txt}`})}else o.wo.reason=`${wd}. ${txt} ${o.wo.reason||""}`;if(hardPlan)o.ps={status:"angepasst",original:o.ps.original||"",change:"Nach dem Wettkampf nur locker, harte Abschnitte weglassen."}}
+  else if(lv==="easy"){if(hardPlan||!o.wo||o.wo.sport==="Rest"||hartGeplant(o.wo)){const k=spKey(o.wo&&o.wo.sport);const kk=TPL[k]?k:(low||"run");o.wo=Object.assign({},TPL[kk][1],{reason:`${wd}. ${txt}`})}else o.wo.reason=`${wd}. ${txt} ${o.wo.reason||""}`;if(hardPlan)o.ps={status:"angepasst",original:o.ps.original||"",change:"Nach dem Wettkampf nur locker, harte Abschnitte weglassen."}}
   else if(o.wo)o.wo.reason=`${wd}. ${txt} ${o.wo.reason||""}`;
   o.goal="Erholen nach dem Wettkampf";return o})(ruleNote);
 function renderRaceCard(D){let el=$("raceCard");const rc=raceRecent(D);if(!rc||store.get("imRaceHide","")===rc.date){if(el)el.remove();return}
@@ -4514,9 +4514,9 @@ function fbSet(id,o){const m=fbAll();if(o)m[id]=Object.assign({},m[id]||{},o,{ts
 function planOf(a){return(DATA.planned||[]).filter(p=>p.date===a.date&&(p.sport===a.sport||(SPAPI[p.sport]||"")===a.type)).sort((x,y)=>Math.abs((x.secs||0)-a.secs)-Math.abs((y.secs||0)-a.secs))[0]||null}
 function expOf(a){const p=planOf(a),d=p?String(p.desc||p.name||""):"";
   if(a.sport==="kraft"||/kraft|strength|weight/i.test((a.type||"")+" "+(p?p.name:"")))return{lo:6,hi:8,n:"Kraft mit 2 bis 3 Wiederholungen Reserve",p};
-  if(p){if(/Z[4-7]|VO2|Schwelle|Intervall/i.test(d))return{lo:6,hi:9,n:"harte Einheit",p};if(/Z3|Tempo|Sweet/i.test(d))return{lo:4,hi:6,n:"mittlere Einheit",p};return{lo:2,hi:4,n:"lockere Einheit",p}}
+  if(p){if(/Z[4-7]|VO2|Schwelle|Intervall/i.test(d))return{lo:6,hi:9,n:"intensive Einheit",p};if(/Z3|Tempo|Sweet/i.test(d))return{lo:4,hi:6,n:"mittlere Einheit",p};return{lo:2,hi:4,n:"lockere Einheit",p}}
   const z=a.hz||[],tot=z.reduce((s,x)=>s+(x||0),0),hi=tot?z.slice(3).reduce((s,x)=>s+(x||0),0)/tot:0;
-  if(hi>0.15||(a.if||0)>=0.88)return{lo:6,hi:9,n:"harte Einheit",p:null};if((a.if||0)>=0.78)return{lo:4,hi:6,n:"mittlere Einheit",p:null};return{lo:2,hi:4,n:"lockere Einheit",p:null}}
+  if(hi>0.15||(a.if||0)>=0.88)return{lo:6,hi:9,n:"intensive Einheit",p:null};if((a.if||0)>=0.78)return{lo:4,hi:6,n:"mittlere Einheit",p:null};return{lo:2,hi:4,n:"lockere Einheit",p:null}}
 function fbOf(a){const f=fbAll()[a.id]||{},rpe=f.rpe!=null?f.rpe:(a.rpe||null),e=expOf(a);let r=f.r;
   if(r==null&&rpe!=null)r=rpe>e.hi+1?1:rpe<e.lo-1?-1:0;return{r:r==null?null:r,rpe,e,own:f.r!=null,src:f.rpe!=null?"app":a.rpe?"uhr":""}}
 function fbData(a){const e=expOf(a),z=a.hz||[],tot=z.reduce((s,x)=>s+(x||0),0),hi=tot?z.slice(3).reduce((s,x)=>s+(x||0),0)/tot:0,out=[];
@@ -4567,7 +4567,7 @@ async function applyFA(){const b=$("faApply");b.disabled=true;b.textContent="Üb
   try{for(const c of FAR.changes){const u="/events/"+encodeURIComponent(c.id);if(c.action==="delete")await api(u,{method:"DELETE"});else if(c.action==="move")await api(u,{method:"PUT",body:JSON.stringify({start_date_local:c.date+"T00:00:00"})});else{const bd={description:c.description};if(c.name)bd.name=c.name;if(c.minutes)bd.moving_time=Math.round(c.minutes*60);await api(u,{method:"PUT",body:JSON.stringify(bd)})}}
     FAR=null;store.set("imFbSeen",{st:fbState(DATA).st,d:today()});await load()}catch(e){b.disabled=false;b.textContent="Übernehmen";$("faErr").textContent=e.message}}
 /* Tagesempfehlung: bei „zu schwer“ harte Plan-Einheit automatisch etwas zurücknehmen */
-ruleNote=(f=>function(D){const o=f.apply(this,arguments),s=fbState(D);if(s.st!=="schwer"||!o.ps||o.ps.status!=="wie geplant"||!o.wo||!/Z[4-7]/.test(o.wo.description||""))return o;
+ruleNote=(f=>function(D){const o=f.apply(this,arguments),s=fbState(D);if(s.st!=="schwer"||!o.ps||o.ps.status!=="wie geplant"||!o.wo||!hartGeplant(o.wo))return o;
   o.ps={status:"angepasst",original:o.wo.title,change:"Eine Wiederholung weniger und die Pausen etwas länger. Deine letzten Einheiten waren dir zu schwer."};o.wo.reason="Wie geplant, aber etwas leichter, weil du deine letzten Einheiten als zu schwer bewertet hast.";return o})(ruleNote);
 /* KI kennt die Rückmeldungen */
 actLine=(f=>function(a){const s=f.apply(this,arguments),x=a&&a.id?fbOf(a):null;if(!x||(x.r==null&&x.rpe==null))return s;return s+` · Rückmeldung: ${x.r===1?"zu schwer":x.r===-1?"zu leicht":x.r===0?"passend":"keine"}${x.rpe!=null?", Anstrengung "+x.rpe+"/10":""} (passend wäre ${x.e.lo} bis ${x.e.hi})`})(actLine);
@@ -4786,7 +4786,7 @@ function estBasis(c,d,v){if(!c||!c.distance||!v)return null;let b=null;
   PRX.forEach(([x,lab])=>{const i=c.distance.findIndex(z=>Math.abs(z-x)<=x*.002);if(i<0||!c.values[i])return;const w=c.values[i]*Math.pow(d/x,1.06);if(Math.abs(w-v)<1&&(!b||Math.abs(x-d)<Math.abs(b.x-d)))b={x,lab,aid:c.activity_id?c.activity_id[i]:null}});return b}
 function effortOf(D,aid){const a=aid!=null&&(D.activities||[]).find(z=>String(z.id)===String(aid));if(!a)return null;
   if(/wettkampf|race|rennen|lauf\s*\d|marathon|\d+\s*km\s*lauf|parkrun|volkslauf/i.test(a.name||"")&&a.hr)return"hart";
-  const lt=D.zones&&D.zones.run&&D.zones.run.lthr;if(!a.hr||!lt)return null;return a.hr>=lt*.88?"hart":"locker"}
+  const lt=D.zones&&D.zones.run&&D.zones.run.lthr;if(!a.hr||!lt)return null;return a.hr>=lt*.9?"hart":"locker"}
 renderBench=(f=>function(D){f.apply(this,arguments);try{const nob=$("bench")&&$("bench").querySelector(".nob");if(!nob)return;
   const L=runEst(D),P=(D.pbPrev&&D.pb90)?runEst(Object.assign({},D,{pb90:D.pbPrev})):[];
   nob.querySelectorAll(".bt2").forEach(x=>{const k=x.dataset.b,d=PRXD[k],e=L.find(z=>z.k===k),o=P.find(z=>z.k===k),sr=x.querySelector(".bsrc");if(sr&&/^aus deinen besten/.test(sr.textContent))sr.textContent="hochgerechnet "+sr.textContent;const s=x.querySelector(".bprev");if(!s)return;
@@ -5176,7 +5176,7 @@ const OWNRX={yoga:/yoga|pilates/i,tennis:/tennis|padel|squash|badminton|pickleba
 const DAYL=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
 function ownDays(){const o=settings.ownDays;return o&&typeof o==="object"?o:{}}
 function ownActs(k,D){D=D||DATA;const rx=OWNRX[k];return((D&&D.activities)||[]).filter(a=>a&&a.date&&(rx.test(a.type||"")||rx.test(a.name||""))).sort((a,b)=>a.date.localeCompare(b.date))}
-function ownHard(a){const z=a.hz||[];if(z.some(x=>x>0))return z.slice(3).reduce((s,x)=>s+(x||0),0)>=300;return(+a.rpe||0)>=7}
+function ownHard(a){return hartErledigt(a)}
 function ownInfo(k,D,days){const t=today(),A=ownActs(k,D).filter(a=>a.date<=t&&diffDays(a.date,t)<=56),d=(days||ownDays()[k]||[]).map(Number).filter(x=>x>=0&&x<7).sort();
   const last=A.length?diffDays(A[A.length-1].date,t):null,R4=A.filter(a=>diffDays(a.date,t)<=28);
   const gaps=[];for(let i=1;i<A.length;i++){const g=diffDays(A[i-1].date,A[i].date);if(g>0)gaps.push(g)}gaps.sort((a,b)=>a-b);
@@ -6531,6 +6531,14 @@ renderPlanTab=(f=>function(D){f.apply(this,arguments);try{if(goalInfo(D).src!=="
   const r=n&&$("goalCard")&&$("goalCard").querySelector(".btnrow");if(!r)return;
   r.insertAdjacentHTML("beforebegin",`<p class="hint" id="ext95">Es stehen noch ${n===1?"1 Einheit":n+" Einheiten"} von der KI im Kalender. Sie kommen zu deinem eigenen Plan dazu.</p>`);
   r.insertAdjacentHTML("beforeend",'<button class="btn" id="btnDelPlan">Plan der KI löschen</button>');$("btnDelPlan").onclick=e=>delPlan(e.currentTarget)}catch(e){}})(renderPlanTab);
+
+/* ---------- v99 ---------- */
+/* 1.1 Teil 2: eine Regel für „hart“ (Entscheidung Noah 03.12., quellen-intensitaet.md).
+   Geplant: Abschnitte in Zone 4 oder höher zusammen mindestens 5 Minuten (gHard, wie die Planprüfung).
+   Erledigt: Wettkampf, sonst mindestens 5 Minuten in Pulszone 4 oder höher, ohne Zonen Anstrengung ab 7, ohne beides Intensitätsfaktor ab 0,88.
+   Ein Tag ist hart, wenn er eine harte Einheit hat. Bewusst anders: Rückmeldung („intensive Einheit“, Anteil der Zeit), Prognose („wettkampfnah“, 90 Prozent der Schwelle). */
+function hartGeplant(x){return!!x&&gHard({sport:x.sport||"",description:x.description||x.desc||""})>=5}
+function hartErledigt(a){if(!a)return false;if(raceAct(a))return true;const z=a.hz||[];if(z.some(v=>v>0))return z.slice(3).reduce((s,v)=>s+(v||0),0)>=300;if(a.rpe!=null&&a.rpe!=="")return+a.rpe>=7;return(a.if||0)>=.88}
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
