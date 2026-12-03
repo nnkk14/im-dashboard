@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-quKDOik27iAU9TE5wACgU1hGrHdUIHCXUEGWFqELRtE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-+FIz+UFh3EUJ5iwXiw79WtzBs/XUSl8c4EY4Yr9vYbU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1833,14 +1833,6 @@ function noteBy(name){return(DATA&&DATA.notes||[]).find(n=>n.name===name)}
 function lockOnce(k){const v=store.get("imLock",{});if(v[k])return false;v[k]=Date.now();store.set("imLock",v);return true}
 function unlock(k){const v=store.get("imLock",{});delete v[k];store.set("imLock",v)}
 function actLine(a){return`${a.date} ${SPORTS[a.sport].n} (${a.type||""}): ${a.name}, ${fH(a.secs)} h, ${nf(a.km,2)} km${a.hr?", Ø HF "+Math.round(a.hr):""}${a.maxhr?", max HF "+Math.round(a.maxhr):""}${a.np?", NP "+Math.round(a.np)+" W":""}${a.if?", IF "+nf(a.if,2):""}${a.load?", Last "+nf(a.load):""}${a.dec!=null?", Entkopplung "+nf(a.dec,1)+" %":""}${a.elev?", "+Math.round(a.elev)+" Hm":""}${a.sport==="run"&&a.km>0?", Pace "+fT(a.secs/a.km)+" /km":""}${a.sport==="swim"&&a.km>0?", "+fT(a.secs/(a.km*10))+" /100 m":""}`}
-async function aiActivity(a,manual){
-  const k="act"+a.id;if(!manual&&!lockOnce(k))return;
-  try{
-    const pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+`\n\nEINHEIT ZUM BEWERTEN\n${actLine(a)}\n\nAUFGABE\nBewerte diese Einheit kurz wie ein Trainer: War Intensität und Umfang passend zum aktuellen Zustand und Ziel? Was war gut, was beim nächsten Mal anders? Antworte nur mit JSON in einem json-Codeblock: {"headline":"max. 60 Zeichen","rating":"passend|zu hart|zu locker|gut","points":["2 bis 3 kurze Punkte mit Zahlen, je max. 110 Zeichen"]}`;
-    const o=jsonFrom(await claude(pr,2000));
-    await writeNote(a.date,[`Titel: ${o.headline||""}`,`Bewertung: ${o.rating||""}`,...(o.points||[]).map(x=>"- "+x)].join("\n"),"Coach Einheit "+a.id);
-  }catch(e){unlock(k);if(manual)throw e}
-}
 async function aiWeekly(mon,manual){
   const k="week"+mon;if(!manual&&!lockOnce(k))return;
   try{
@@ -1904,16 +1896,6 @@ $("askSend").onclick=async()=>{
 };
 document.querySelectorAll("[data-q]").forEach(c=>c.onclick=()=>{$("askIn").value=c.dataset.q;$("askSend").click()});
 /* ---------- Verpflegung ---------- */
-function fuel(){
-  const h=+$("fDur").value||0,int=$("fInt").value,heat=$("fHeat").value,wt=bench(DATA).wt||70;
-  let c=h<1?[0,0]:h<2?[30,45]:h<2.5?[30,60]:[60,90];if(int==="locker"&&h<2.5)c=[0,30];if(int==="rennen"&&h>=2.5)c=[75,90];
-  const fl=heat==="heiss"?[600,1000]:heat==="kuehl"?[300,500]:[400,750],na=heat==="heiss"?[500,1000]:[300,600];
-  const tot=[Math.round(c[0]*h),Math.round(c[1]*h)];
-  $("fuelOut").innerHTML=`<div class="brow"><div><b>${c[0]===c[1]?c[0]:c[0]+"–"+c[1]} g</b><span>Kohlenhydrate pro Stunde</span></div><div><b>${fl[0]}–${fl[1]} ml</b><span>Trinken pro Stunde</span></div><div><b>${na[0]}–${na[1]} mg</b><span>Natrium pro Stunde</span></div></div>
-  ${h>=1?`<p class="hint">Gesamt etwa ${tot[0]}–${tot[1]} g Kohlenhydrate. Beispiel pro Stunde: ${c[1]>=60?"1 Gel (ca. 25 g) + 500 ml Iso-Getränk (ca. 30 g) + ½ Riegel (ca. 20 g)":c[1]>=30?"500 ml Iso-Getränk (ca. 30 g) oder 1 Gel mit Wasser":"Wasser genügt, optional ein Gel"}. ${c[1]>60?"Mehr als 60 g pro Stunde nur mit Glukose-Fruktose-Mischungen und vorher im Training ausprobiert.":""}</p>`:'<p class="hint">Unter einer Stunde reicht in der Regel Wasser.</p>'}
-  ${$("fSport").value==="ironman"?`<p class="hint"><b>Ironman-Renntag:</b> Schwimmen ohne Verpflegung, davor 2 bis 3 Stunden vorher ein kohlenhydratreiches Frühstück. Rad: 80 bis 90 g Kohlenhydrate und ${fl[0]}–${fl[1]} ml pro Stunde, gleichmäßig in 15- bis 20-Minuten-Abständen. Laufen: 50 bis 70 g pro Stunde über Gels, Iso und Cola an den Verpflegungsstellen. Bei ${nf(wt)} kg Körpergewicht nach Durst trinken, nicht über das Durstgefühl hinaus.</p>`:""}
-  <p class="hint">Richtwerte nach Jeukendrup (2014, Sports Medicine) für Kohlenhydrate und nach der ACSM-Stellungnahme zu Flüssigkeit (Sawka et al., 2007). Den Plan im Training testen, besonders bei hohen Mengen.</p>`;
-}
 ["fDur","fInt","fHeat","fSport"].forEach(k=>$(k).addEventListener("input",fuel));
 $("fSport").addEventListener("change",()=>{if($("fSport").value==="ironman"){$("fDur").value=12;$("fInt").value="rennen"}fuel()});
 /* Optionen in der Coach-Karte */
@@ -1930,8 +1912,6 @@ function weekText(g){const a=weekArr(g);const d=DAYN.filter((_,i)=>a[i]>0).map((
 function avgHours(D,w=6){const t=today(),mon=monday(t);let s=0;D.activities.forEach(a=>{if(a.date>=addDays(mon,-7*w)&&a.date<addDays(mon,0))s+=a.secs});return s/3600/w}
 function renderDays(){const g=store.get("imGoal",{}),a=weekArr(g);$("dayPick").innerHTML=a.map((v,i)=>`<button data-i="${i}" class="d${v}">${DAYN[i]}<small>${["frei","Training","lang"][v]}</small></button>`).join("")}
 $("dayPick").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=store.get("imGoal",{}),a=weekArr(g);a[+b.dataset.i]=(a[+b.dataset.i]+1)%3;$("gDays").value=a.join(",");saveGoal();renderDays()};
-function openGoal(){loadGoal();if(!$("gDays").value)$("gDays").value=weekArr({}).join(",");renderDays();
-  const h=DATA?avgHours(DATA):0;$("gHoursHint").textContent=`Leer lassen: Die KI plant den Umfang, der für dein Ziel sinnvoll ist, und steigert ihn schrittweise vom aktuellen Stand aus (zuletzt im Schnitt ${nf(h,1)} h pro Woche). Mit Angabe plant sie höchstens so viel.`;open("mGoal")}
 $("gClose").onclick=$("gDone").onclick=()=>{saveGoal();close("mGoal");if(DATA)render()};
 /* Unterbereiche Training */
 let TSUB=store.get("imTsub","plan");
@@ -1974,27 +1954,8 @@ function wikiDesc(k){const e=WIKI.find(x=>x[0].toLowerCase().startsWith(k.toLowe
 function renderWiki(){const q=($("wikiQ").value||"").toLowerCase();$("wikiList").innerHTML=WIKI.filter(e=>!q||(e[0]+" "+e[1]).toLowerCase().includes(q)).map(e=>`<details class="wk"><summary>${esc(e[0])}</summary><p>${esc(e[1])}</p></details>`).join("")||'<div class="empty">Nichts gefunden</div>'}
 $("wikiQ").addEventListener("input",renderWiki);renderWiki();
 /* Details: Einheit */
-function actInfo(a){
-  const n=a.id?noteBy("Coach Einheit "+a.id):null,o=n?kv(n.text):null,ai=hasAi()&&isLive();
-  const rows=[["Datum",fDL(a.date)],["Dauer",fH(a.secs)+" h"],["Distanz",nf(a.km,a.sport==="swim"?2:1)+" km"],a.sport==="run"&&a.km>0?["Pace",fT(a.secs/a.km)+" /km"]:null,a.sport==="swim"&&a.km>0?["Tempo",fT(a.secs/(a.km*10))+" /100 m"]:null,a.sport==="bike"&&a.km>0?["Tempo",nf(a.km/(a.secs/3600),1)+" km/h"]:null,
-    a.hr?["Ø Puls",Math.round(a.hr)+" /min"]:null,a.maxhr?["Max. Puls",Math.round(a.maxhr)+" /min"]:null,a.np?["NP",Math.round(a.np)+" W"]:null,a.if?["IF",nf(a.if,2)]:null,a.load?["Trainingslast",nf(a.load)]:null,a.dec!=null?["Entkopplung",nf(a.dec,1)+" %"]:null,a.elev?["Höhenmeter",Math.round(a.elev)+" m"]:null].filter(Boolean);
-  info(`<div class="act" style="margin:0 0 14px"><div class="ico" style="background:${SPORTS[a.sport].c}">${svgI(a.sport,"#fff")}</div><div class="m"><b>${esc(a.name)}</b><span>${SPORTS[a.sport].n}</span></div></div>
-   <div class="kv">${rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}</div>
-   ${o?`<h3 style="margin:16px 0 4px">${esc(o.title)}${o.rating?` <span class="tag">${esc(o.rating)}</span>`:""}</h3><ul class="cx-why" style="--cxc:${SPORTS[a.sport].c}">${o.pts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}`,null,
-   ai&&a.id?`<button class="btn wide" id="iAct" style="margin-top:12px">${o?"Neu bewerten lassen":"Von der KI bewerten lassen"}</button><div class="err" id="iErr"></div>`:"");
-  if($("iAct"))$("iAct").onclick=async()=>{const b=$("iAct");b.disabled=true;b.textContent="Die KI bewertet …";try{await aiActivity(a,true);actInfo(DATA.activities.find(x=>x.id===a.id)||a)}catch(e){$("iErr").textContent=e.message;b.disabled=false}};
-}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||!DATA)return;const a=DATA.activities.find(x=>String(x.id)===el.dataset.act);if(a)actInfo(a)});
 /* Details: Kennzahlen */
-function kpiInfo(i){
-  const D=DATA,t=today(),K=[
-   ["Fitness (CTL)","var(--ctl)",w=>w.ctl,D.pmc?nf(D.pmc.ctl):"–"],["Ermüdung (ATL)","var(--atl)",w=>w.atl,D.pmc?nf(D.pmc.atl):"–"],["Form (TSB)","var(--tsb)",w=>w.ctl!=null?w.ctl-w.atl:null,D.pmc?nf(D.pmc.tsb):"–"],
-   ["HRV","var(--hrv)",w=>w.hrv,D.hrvStat.r?nf(D.hrvStat.r)+" ms":"–"],["Ruhepuls","var(--rhr)",w=>w.rhr,D.rhrStat.now?D.rhrStat.now+" /min":"–"],["Schlaf","var(--sleep)",w=>w.sleepH,D.sleepNow!=null?nf(D.sleepNow,1)+" h":"–"]];
-  if(i>=K.length){const mon=monday(t),wk=[];for(let k=11;k>=0;k--){const m=addDays(mon,-7*k);let s=0;D.activities.forEach(a=>{if(monday(a.date)===m)s+=a.secs});wk.push([m,s/3600])}
-    info(`<h3>Wochenstunden</h3><div class="ibig">${fH(wk[11][1]*3600)} h</div><p class="hint">diese Woche bis heute</p><div class="kv">${wk.slice().reverse().slice(0,8).map(w=>`<div><span>Woche ab ${fD(w[0])}</span><b>${nf(w[1],1)} h</b></div>`).join("")}</div>`);return}
-  const k=K[i],s=series90(k[2]);
-  info(`<h3>${k[0]}</h3><div class="ibig" style="color:${k[1]}">${k[3]}</div><p>${esc(wikiDesc(k[0].split(" ")[0]))}</p>`,{dates:s.dates,zero:i<3,band:i===3&&D.hrvStat.r?[D.hrvStat.lo,D.hrvStat.hi]:null,series:[{name:k[0],c:k[1],area:true,dec:i===5?1:0,v:s.v}]},'<p class="hint">Letzte 90 Tage</p>');
-}
 /* Details: Bestwerte */
 /* Details: geplante Einheit */
 function fuelHint(min,int){const h=min/60;if(h<1.25)return"";const c=h<2?"30 bis 45":h<2.5?"30 bis 60":"60 bis 90";return`Verpflegung: ${c} g Kohlenhydrate und 400 bis 750 ml pro Stunde.`}
@@ -2165,12 +2126,6 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-wk]");if(
 const CAT={rec:{n:"Regeneration",d:"Fördert die Erholung, kaum Trainingsreiz.",c:"#9a9a9a"},base:{n:"Grundlage",d:"Baut aerobe Ausdauer und Fettstoffwechsel auf.",c:"#3db2ff"},long:{n:"Lange Grundlage",d:"Ausdauer und Ermüdungsresistenz für lange Distanzen.",c:"#00c27a"},
   tempo:{n:"Tempo",d:"Zügiges Dauertempo, nah am Wettkampftempo der Langdistanz.",c:"#ffcc33"},thr:{n:"Schwelle",d:"Hebt die Schwelle, also das Tempo, das du lange halten kannst.",c:"#ff9f1a"},int:{n:"Intervalle",d:"Harte Wiederholungen für VO2max und Tempohärte.",c:"#ff4d5e"},
   str:{n:"Kraft",d:"Kraft und Stabilität, beugt Überlastung vor.",c:"#c04dff"},oth:{n:"Sonstiges",d:"",c:"#9a9a9a"}};
-function catOf(a){if(a.sport==="other")return/weight|strength/i.test(a.type||"")?CAT.str:CAT.oth;
-  const hz=a.hz,tot=hz?hz.reduce((s,v)=>s+(v||0),0):0,long=(a.sport==="run"&&a.secs>=5400)||(a.sport==="bike"&&a.secs>=9000)||(a.sport==="swim"&&a.km>=3);
-  if(!tot||tot<a.secs*.3)return long?CAT.long:CAT.base;
-  const hi=hz.slice(3).reduce((s,v)=>s+(v||0),0)/tot,mid=(hz[2]||0)/tot,lo=(hz[0]||0)/tot;
-  const reps=isReps(a);
-  if(hi>=.12&&reps)return CAT.int;if(hi>=.18)return CAT.thr;if(mid+hi>=.3)return CAT.tempo;if(long)return CAT.long;if(lo>=.85&&a.secs<=3300)return CAT.rec;return CAT.base}
 function actRow(a){const c=catOf(a),n=a.id?noteBy("Coach Einheit "+a.id):null,o=n?kv(n.text):null;
   return`<div class="act tap" data-act="${esc(String(a.id||""))}"><div class="ico" style="background:${SPORTS[a.sport].c}">${svgI(a.sport,"#fff")}</div><div class="m"><b>${esc(a.name)}</b><span>${fDL(a.date)} · <em class="ctg" style="--cc:${c.c}">${c.n}</em>${a.hr?" · Ø "+Math.round(a.hr)+" bpm":""}</span>${o?`<span class="cm">Coach: ${esc(o.title)}${o.rating?" · "+esc(o.rating):""}</span>`:""}</div><div class="r"><b>${fH(a.secs)} h</b><span>${a.km?nf(a.km,a.sport==="swim"?2:1)+" km":""}</span></div></div>`}
 /* Verlauf: Suche und Filter */
@@ -2230,16 +2185,12 @@ async function loadStreams(a){const box=$("acCh");if(!box)return;
     C.forEach((c,i)=>streamChart("sc"+i,xs,c));
     const ll=g("latlng");if(ll&&ll.data&&ll.data2)drawMap(ll.data,ll.data2,cssv(a.sport==="run"?"--run":a.sport==="bike"?"--bike":"--swim"));
   }catch(e){if($("acCh"))$("acCh").innerHTML=`<div class="hint">Verlauf konnte nicht geladen werden (${esc(e.message)}).</div>`}}
-function leaflet(){if(window.L)return Promise.resolve(window.L);if(LEAF)return LEAF;LEAF=new Promise((res,rej)=>{const l=document.createElement("link");l.rel="stylesheet";l.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(l);const s=document.createElement("script");s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";s.onload=()=>res(window.L);s.onerror=()=>{LEAF=null;rej(new Error("Karte nicht ladbar"))};document.head.appendChild(s)});return LEAF}
 async function drawMap(lat,lng,col){const el=$("acMap");if(!el)return;const pts=[],st=Math.max(1,Math.floor(lat.length/900));for(let i=0;i<lat.length;i+=st)if(lat[i]&&lng[i])pts.push([lat[i],lng[i]]);if(pts.length<2)return;el.style.display="";
   try{const L=await leaflet();if(!$("acMap"))return;if(MAP){MAP.remove();MAP=null}MAP=L.map(el,{zoomControl:false,scrollWheelZoom:false});const dark=document.documentElement.dataset.theme==="dark";
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:19,className:dark?"osmdark":""}).addTo(MAP);
     const line=L.polyline(pts,{color:col,weight:4,opacity:.95}).addTo(MAP);L.circleMarker(pts[0],{radius:6,color:"#fff",weight:2,fillColor:"#00c27a",fillOpacity:1}).addTo(MAP);L.circleMarker(pts[pts.length-1],{radius:6,color:"#fff",weight:2,fillColor:"#ff4d5e",fillOpacity:1}).addTo(MAP);
     MAP.fitBounds(line.getBounds(),{padding:[18,18]});setTimeout(()=>MAP&&MAP.invalidateSize(),120)}catch(e){el.style.display="none"}}
 /* Geplante Einheiten: Details, Verschieben, Löschen */
-async function movePlanned(id,date){const p=DATA.planned.find(x=>String(x.id)===String(id));if(!p||p.date===date)return;const old=p.date;p.date=date;renderNext(DATA);if(!isLive())return;
-  try{await api("/events/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({start_date_local:date+"T00:00:00"})});load()}catch(e){p.date=old;renderNext(DATA);$("banner").innerHTML=`<div class="banner err"><b>Verschieben fehlgeschlagen:</b> ${esc(e.message)}</div>`}}
-async function delPlanned(id){if(!isLive()){DATA.planned=DATA.planned.filter(x=>String(x.id)!==String(id));renderNext(DATA);return}await api("/events/"+encodeURIComponent(id),{method:"DELETE"});await load()}
 function plInfo(p){const si=SPORTS[p.sport];
   info(`<div class="wch" style="--wc:${si.c};margin-bottom:6px"><div class="wci">${svgI(p.sport,"#fff")}</div><div><div class="wck">${fDL(p.date)} · ${si.n}${p.secs?" · "+fH(p.secs)+" h":""}</div><h3 style="margin:0">${esc(p.name||si.n)}</h3></div></div>
    <p class="hint">${p.coach?"Von der KI geplant":"Aus deinem Kalender (eigener Plan)"}</p>${woHTML(p.desc,p.sport)}${fuelHint(p.secs/60)?`<div class="cx-box"><div>${fuelHint(p.secs/60)}</div></div>`:""}`,null,
@@ -2261,17 +2212,6 @@ function renderNext(D){const t=today();let h="";
   const end=()=>{if(!dg)return;const d=dg;dg=null;d.gh.remove();d.it.classList.remove("dragging");document.querySelectorAll(".dday.over").forEach(x=>x.classList.remove("over"));if(d.over&&d.over!==d.from)movePlanned(d.id,d.over)};
   document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end)})();
 /* Ziel */
-function goalInfo(D){const t=today(),g=store.get("imGoal",{}),R=(D&&D.races)||[],up=R.filter(r=>r.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),main=up.find(r=>r.prio==="A")||up[0];
-  let race=g.gRace?R.find(r=>String(r.id)===String(g.gRace)):null;if(!race&&!g.gSet&&!g.gDate&&main)race=main;
-  const date=race?race.date:g.gDate||"",name=race?race.name:((g.gDist?g.gDist+" ":"")+(g.gSport||"")).trim()||"Eigenes Ziel";
-  return{g,race,main,date,name,has:!!(race||g.gDate||g.gSet),src:g.gSrc||"claude"}}
-function fillRaceSel(){const t=today(),R=((DATA&&DATA.races)||[]).filter(r=>r.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),s=$("gRace"),v=s.value;
-  s.innerHTML=R.map(r=>`<option value="${esc(String(r.id))}">${esc(r.name)} · ${fDY(r.date)}</option>`).join("")+'<option value="">Eigenes Ziel ohne Wettkampf</option>';if(v!==undefined)s.value=v}
-function goalUI(){const own=$("gRace").value==="";$("gOwn").style.display=own?"":"none";$("gSrcHint").textContent=$("gSrc").value==="extern"?"Die KI plant nichts dazu, wertet aber täglich aus und passt die Empfehlung an deinen Plan an.":"Die KI plant den Weg bis zum Ziel. Du startest das selbst auf der Trainingsseite."}
-function openGoal(){fillRaceSel();loadGoal();const g=store.get("imGoal",{}),gi=goalInfo(DATA);
-  $("gRace").value=g.gRace!==undefined&&g.gRace!==null&&(g.gRace===""||[...$("gRace").options].some(o=>o.value===String(g.gRace)))?String(g.gRace):(gi.race?String(gi.race.id):"");
-  $("gSrc").value=g.gSrc||"claude";if(!$("gDays").value)$("gDays").value=weekArr({}).join(",");renderDays();goalUI();
-  const h=DATA?avgHours(DATA):0;$("gHoursHint").textContent=`Leer lassen: Die KI plant den Umfang, der für dein Ziel sinnvoll ist, und steigert ihn schrittweise vom aktuellen Stand aus (zuletzt im Schnitt ${nf(h,1)} h pro Woche). Mit Angabe plant sie höchstens so viel.`;open("mGoal")}
 $("gRace").addEventListener("change",()=>{goalUI();saveGoal()});$("gSrc").addEventListener("change",()=>{goalUI();saveGoal()});
 $("gDone").onclick=$("gClose").onclick=()=>{$("gSet").value="1";saveGoal();close("mGoal");if(DATA)render()};
 async function delPlan(b){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Alle Einheiten von der KI ab heute löschen?";b.classList.add("red");return}
@@ -2364,15 +2304,6 @@ async function wx(){const o=$("fWx"),inside=$("fWhere").value==="in";$("fOutRow"
   catch(e){WX=null;o.innerHTML=`Wetter nicht verfügbar (${esc(e.message)}). Wetter unten selbst wählen.`}fuel()}
 const wxSoon=()=>{clearTimeout(wxT);wxT=setTimeout(wx,500)};
 function heatNow(){const s=$("fHeat").value;if(s!=="auto")return s;if($("fWhere").value==="in")return"warm";if(!WX)return"normal";let f=WX.fx;if(WX.h>70&&f>20)f+=3;return f<10?"kuehl":f<22?"normal":f<27?"warm":"heiss"}
-function fuel(){
-  const h=+$("fDur").value||0,int=$("fInt").value,heat=heatNow(),wt=DATA?bench(DATA).wt||70:70;
-  let c=h<1?[0,0]:h<2?[30,45]:h<2.5?[30,60]:[60,90];if(int==="locker"&&h<2.5)c=[0,30];if(int==="rennen"&&h>=2.5)c=[75,90];
-  const FLD={kuehl:[300,500],normal:[400,750],warm:[500,800],heiss:[600,1000]},NA={kuehl:[300,600],normal:[300,600],warm:[400,800],heiss:[500,1000]},fl=FLD[heat],na=NA[heat];
-  const tot=[Math.round(c[0]*h),Math.round(c[1]*h)],HL={kuehl:"kühl",normal:"normal",warm:"warm",heiss:"heiß"};
-  $("fuelOut").innerHTML=`<div class="hint" style="margin:10px 0 0">Gerechnet mit Wetter: <b>${HL[heat]}</b>${$("fHeat").value==="auto"?" (automatisch)":""}</div><div class="brow"><div><b>${c[0]===c[1]?c[0]:c[0]+"–"+c[1]} g</b><span>Kohlenhydrate pro Stunde</span></div><div><b>${fl[0]}–${fl[1]} ml</b><span>Trinken pro Stunde</span></div><div><b>${na[0]}–${na[1]} mg</b><span>Natrium pro Stunde</span></div></div>
-  ${h>=1?`<p class="hint">Gesamt etwa ${tot[0]}–${tot[1]} g Kohlenhydrate und ${Math.round(fl[0]*h/100)/10}–${Math.round(fl[1]*h/100)/10} l Flüssigkeit. Beispiel pro Stunde: ${c[1]>=60?"1 Gel (ca. 25 g) + 500 ml Iso-Getränk (ca. 30 g) + ½ Riegel (ca. 20 g)":c[1]>=30?"500 ml Iso-Getränk (ca. 30 g) oder 1 Gel mit Wasser":"Wasser genügt, optional ein Gel"}. ${c[1]>60?"Mehr als 60 g pro Stunde nur mit Glukose-Fruktose-Mischungen und vorher im Training ausprobiert.":""}</p>`:'<p class="hint">Unter einer Stunde reicht in der Regel Wasser.</p>'}
-  ${$("fSport").value==="ironman"?`<p class="hint"><b>Ironman-Renntag:</b> Schwimmen ohne Verpflegung, 2 bis 3 Stunden vorher ein kohlenhydratreiches Frühstück. Rad: 80 bis 90 g Kohlenhydrate und ${fl[0]}–${fl[1]} ml pro Stunde, gleichmäßig alle 15 bis 20 Minuten. Laufen: 50 bis 70 g pro Stunde über Gels, Iso und Cola an den Verpflegungsstellen. Bei ${nf(wt)} kg Körpergewicht nach Durst trinken, nicht darüber hinaus.</p>`:""}
-  <p class="hint">Deine Schweißrate findest du, indem du dich vor und nach einer Stunde Training ohne Kleidung wiegst: 1 kg weniger entspricht etwa 1 Liter Schweiß (getrunkene Menge dazurechnen). Richtwerte nach Jeukendrup (2014, Sports Medicine) und der ACSM-Stellungnahme zu Flüssigkeit (Sawka et al., 2007).</p>`}
 ["fWhere","fDate","fTime","fCity","fDur"].forEach(k=>$(k).addEventListener("input",wxSoon));$("fHeat").addEventListener("input",fuel);
 $("fLoc").onclick=()=>{if(!navigator.geolocation){$("fWx").textContent="Standort wird von diesem Gerät nicht unterstützt.";return}$("fWx").textContent="Ermittle Standort …";
   navigator.geolocation.getCurrentPosition(p=>{FL={name:"Aktueller Standort",lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),gps:true};$("fCity").value="Aktueller Standort";wx()},()=>{$("fWx").textContent="Standort nicht freigegeben. Ort bitte eintippen."},{timeout:10000,maximumAge:6e5})};
@@ -2442,11 +2373,6 @@ function renderAsk(){const H=store.get("imAskH",null)||(store.get("imAsk",null)?
   <div class="qsug">${QS.map(s=>`<button data-qq="${esc(s)}">${esc(s)}<span>›</span></button>`).join("")}</div>
   <div class="qrow"><textarea id="qIn" rows="1" placeholder="Eigene Frage stellen …"></textarea><button class="qsend" id="qSend" aria-label="Fragen">${ICSEND}</button></div><div class="err" id="qErr"></div><div id="qOut"></div>`;
   renderAsk()})();
-async function ask(qs){qs=(qs||"").trim().slice(0,600);if(!qs)return;{const AQ=store.get("imAskN",{});if(AQ.d!==today()){AQ.d=today();AQ.n=0}if(AQ.n>=ASK_MAX&&!settings.dev){$("qErr").textContent="Für heute sind alle Fragen aufgebraucht. Morgen geht es weiter.";return}AQ.n++;store.set("imAskN",AQ)}const b=$("qSend");b.disabled=true;b.classList.add("busy");$("qErr").textContent="";
-  $("qOut").insertAdjacentHTML("afterbegin",`<div class="qa2" id="qPend"><div class="qq">${esc(qs)}</div><div class="qa">Die KI denkt nach …</div></div>`);
-  try{const t=today(),pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+"\n\nGEPLANT NÄCHSTE 7 TAGE\n"+(DATA.planned.filter(p=>p.date>=t&&p.date<=addDays(t,6)).map(p=>`${p.date} ${SPORTS[p.sport].n}: ${p.name}${p.secs?", "+fH(p.secs)+" h":""}`).join("\n")||"nichts")+askCtx()+`\n\nFRAGE\n${qs}\n\nAntworte direkt, konkret und kurz (max. 120 Wörter), als Fließtext ohne Markdown. Nenne keine Gerätehersteller oder Plattformen.`;
-    const a=(await claude(pr,1500)).trim();const H=store.get("imAskH",[]);H.unshift({q:qs,a});store.set("imAskH",H.slice(0,5));$("qIn").value="";renderAsk()}
-  catch(e){const p=$("qPend");if(p)p.remove();$("qErr").textContent=e.message}finally{b.disabled=false;b.classList.remove("busy")}}
 $("qSend").onclick=()=>ask($("qIn").value);
 $("qIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask($("qIn").value)}});
 $("qIn").addEventListener("input",()=>{const el=$("qIn");el.style.height="auto";el.style.height=Math.min(140,el.scrollHeight)+"px"});
@@ -2455,7 +2381,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qq]");if(b
 (function(){const m=document.createElement("div");m.className="modal";m.id="mFuel";m.innerHTML='<div class="sheet"><button class="ib sx" id="fClose" title="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';document.body.appendChild(m);
   const w=$("wFuel"),ph=document.createElement("div");ph.className="card";ph.style.marginTop="16px";ph.innerHTML='<h2>Verpflegung berechnen</h2><div class="sub">Kohlenhydrate, Trinken und Natrium für eine Einheit, mit dem Wetter am Trainingsort</div><button class="btn wide" data-fuel="{}">Rechner öffnen</button>';
   w.before(ph);m.querySelector(".sheet").appendChild(w);w.classList.remove("card");w.style.marginTop="0";$("fClose").onclick=()=>close("mFuel");m.addEventListener("click",e=>{if(e.target===m)close("mFuel")})})();
-function openFuel(o){close("mInfo");if(o.h)$("fDur").value=o.h;if(o.int)$("fInt").value=o.int;if(o.where)$("fWhere").value=o.where;$("fDate").value=o.date||today();if(o.time)$("fTime").value=o.time;if($("fSport").value==="ironman"&&!o.ironman)$("fSport").value="einheit";open("mFuel");wx()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fuel]");if(!b)return;let o={};try{o=JSON.parse(b.dataset.fuel)}catch(_){}openFuel(o)});
 function plInfo(p){const si=SPORTS[p.sport],h=Math.round(p.secs/900)/4;
   info(`<div class="wch" style="--wc:${si.c};margin-bottom:6px"><div class="wci">${svgI(p.sport,"#fff")}</div><div><div class="wck">${fDL(p.date)} · ${si.n}${p.secs?" · "+fH(p.secs)+" h":""}</div><h3 style="margin:0">${esc(p.name||si.n)}</h3></div></div>
@@ -2493,9 +2418,6 @@ function goalInfo(D){const t=today(),g=store.get("imGoal",{}),R=(D&&D.races)||[]
   return{g,race,main,date,name,has:!!(race||g.gDate||g.gSet),src:g.gSrc||"claude"}}
 function fillRaceSel(){const t=today(),R=((DATA&&DATA.races)||[]).filter(r=>r.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),s=$("gRace"),v=s.value;
   s.innerHTML=R.map(r=>`<option value="${esc(String(r.id))}">${esc(r.name)} · ${fDY(r.date)}</option>`).join("")+'<option value="__new">Neuen Wettkampf eintragen …</option><option value="">Eigenes Ziel ohne Wettkampf</option>';if(v!==undefined&&[...s.options].some(o=>o.value===v))s.value=v}
-function goalUI(){const v=$("gRace").value;$("gOwn").style.display=v===""?"":"none";$("gNewRace").style.display=v==="__new"?"":"none";
-  $("gSrcHint").textContent=$("gSrc").value==="extern"?"Die KI plant nichts dazu, wertet aber täglich aus und richtet die Empfehlung nach deinem Plan.":"Die KI plant den Weg bis zum Ziel in Phasen.";
-  $("gDone").textContent=GMODE==="plan"&&$("gSrc").value==="claude"&&hasAi()&&isLive()?"Speichern und Plan erstellen":"Fertig"}
 let GMODE="";
 function openGoal(mode){GMODE=typeof mode==="string"?mode:"";fillRaceSel();loadGoal();const g=store.get("imGoal",{}),gi=goalInfo(DATA);
   const gv=g.gRace==="__new"?undefined:g.gRace;$("gRace").value=gv!==undefined&&gv!==null&&(gv===""||[...$("gRace").options].some(o=>o.value===String(gv)))?String(gv):(gi.race?String(gi.race.id):"");
@@ -2622,8 +2544,6 @@ const SPOPT=[["run","Laufen"],["bike","Radfahren"],["swim","Schwimmen"],["kraft"
 function userSports(){const s=settings.sports;return Array.isArray(s)&&s.length?s:["run","bike","swim","kraft"]}
 function allowedKeys(){const u=userSports(),k=u.slice();if(["run","bike","swim"].filter(x=>u.includes(x)).length>=2&&!isHealth())k.push("kombi");return k}
 function sportsText(){const u=userSports().map(k=>(SPOPT.find(x=>x[0]===k)||[0,k])[1]);if(settings.extraSports)u.push(settings.extraSports);return u.join(", ")}
-function extraText(){const g=store.get("imGoal",{}),x=String(g.gExtra||"").split(",").filter(Boolean),n=+g.gExtraN||0;if(!x.length)return"";
-  const N={kraft:"Krafttraining",stabi:"Stabi und Rumpf",mobil:"Mobilität und Dehnen"};return`${x.map(k=>N[k]||k).join(", ")}, zusammen ${n||2}x pro Woche. Diese Einheiten dürfen am selben Tag wie eine lockere Ausdauereinheit liegen (sport WeightTraining, eigene Einheit, 20 bis 35 Minuten).`}
 function applyOwn(D){const o=settings.own||{};if(!D)return D;D.zones=D.zones||{};const Z=D.zones;
   const zz=k=>Z[k]=Z[k]||{hr:null,lthr:null,max:null,ftp:null,pz:null,tp:null};
   if(o.lthr||o.max){["run","bike","swim"].forEach(k=>{const z=zz(k);if(o.max)z.max=o.max;if(o.lthr){z.lthr=o.lthr;z.hr=[.85,.89,.94,.99,1.02,1.06].map(f=>Math.round(o.lthr*f)).concat([z.max||Math.round(o.lthr*1.1)])}else if(z.hr&&o.max)z.hr[z.hr.length-1]=o.max})}
@@ -2987,7 +2907,6 @@ function renderRecent(){if(!DATA)return;const q=($("rq").value||"").toLowerCase(
 /* Farbschemata */
 const PAL={nacht:["Nacht (Blau, Orange)","#378ADD","#0C447C","#85B7EB","#EF9F27"],see:["See (Petrol, Koralle)","#1D9E75","#085041","#9FE1CB","#F0997B"],tartan:["Tartanbahn (Rotbraun, Sand)","#D85A30","#712B13","#F5C4B3","#FAC775"],abend:["Abend (Violett, Mint)","#7F77DD","#26215C","#AFA9EC","#5DCAA5"],klassik:["Klassisch (Hellblau)","#3db2ff","#0C447C","#85B7EB","#EF9F27"]};
 function palOf(){return PAL[settings.pal]||PAL.nacht}
-function applyPal(){const p=palOf(),r=document.documentElement.style;r.setProperty("--acc",p[1]);r.setProperty("--lg1",p[2]);r.setProperty("--lg2",p[3]);r.setProperty("--lg3",p[4]);document.querySelectorAll(".onlogo").forEach(()=>{})}
 applyPal();
 
 /* Einstellungen: Sportarten und eigene Werte */
@@ -3019,7 +2938,6 @@ function openSettings(own){
 const LOGO='<svg viewBox="0 0 64 64" class="onlogo" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--lg1)"/><path d="M8 40 q4 -5 8 0 t8 0" style="stroke:var(--lg2)" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="34" r="8" stroke="#fff" stroke-width="4" fill="none"/><path d="M42 34 L52 24" style="stroke:var(--lg3)" stroke-width="4.5" stroke-linecap="round"/><circle cx="54" cy="22" r="3" style="fill:var(--lg3)"/></svg>';
 let OB={i:0,v:{}};
 (function(){const m=document.createElement("div");m.className="modal";m.id="mOnb";m.innerHTML='<div class="sheet"><div id="obBody"></div></div>';document.body.appendChild(m)})();
-function openOnb(){OB={i:0,v:{purpose:settings.mode==="gesundheit"?"health":"",sports:userSports().slice(),extra:settings.extraSports||"",key:settings.apiKey||"",ai:settings.aiKey||""}};obDraw();open("mOnb")}
 const OBN=6;
 function obDraw(){const v=OB.v,dots=`<div class="obdots">${Array.from({length:OBN},(_,i)=>`<i class="${i===OB.i?"on":i<OB.i?"done":""}"></i>`).join("")}</div>`;let h="";
   if(OB.i===0)h=`<div class="obc">${LOGO}<h2>Willkommen</h2><p>Diese App zeigt dir jeden Tag, welches Training heute zu dir passt. Sie nutzt die Daten deiner Sportuhr: Training, Schlaf, Ruhepuls und Herzfrequenzvariabilität.</p><p class="hint">Die Einrichtung dauert etwa fünf Minuten. Alles bleibt auf deinem Gerät gespeichert.</p></div>
@@ -3044,8 +2962,6 @@ function obDraw(){const v=OB.v,dots=`<div class="obdots">${Array.from({length:OB
   if(OB.i===5)h=`<div class="obc">${LOGO}<h3>Fertig eingerichtet</h3><p>${v.purpose==="race"?"Trag jetzt deinen Wettkampf ein. Dann kann ein Plan bis zum Wettkampftag entstehen.":v.purpose==="health"?"Du kannst dir ein Bewegungsziel setzen oder direkt loslegen.":"Leg ein Ziel fest oder starte direkt."}</p></div>
    <button class="btn blue wide" data-ob="goal">${v.purpose==="race"?"Wettkampf und Ziel eintragen":"Ziel festlegen"}</button><button class="btn wide" data-ob="tour" style="margin-top:8px">Erst die App kennenlernen</button><button class="lnk obskip" data-ob="done">Direkt starten</button>`;
   $("obBody").innerHTML=`${OB.i>0?`<button class="ib obback" data-ob="back" title="Zurück"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>`:""}${dots}${h}`}
-function obSave(final){const v=OB.v;if($("obExtra"))v.extra=$("obExtra").value.trim();if($("obKey"))v.key=$("obKey").value.trim();if($("obAi"))v.ai=$("obAi").value.trim();
-  if(final){settings.mode=v.purpose==="health"?"gesundheit":"sport";settings.sports=v.sports.length?v.sports:null;settings.extraSports=v.extra;if(v.key)settings.apiKey=v.key;settings.forceDemo=false;settings.aiKey=v.ai||settings.aiKey||"";store.set("imSettings",settings);store.set("imOnb",true);load()}}
 $("mOnb").addEventListener("click",e=>{const p=e.target.closest("[data-pur]");if(p){OB.v.purpose=p.dataset.pur;obDraw();return}
   const s=e.target.closest("[data-sp]");if(s){const k=s.dataset.sp,a=OB.v.sports;OB.v.sports=a.includes(k)?a.filter(x=>x!==k):a.concat(k);s.classList.toggle("on");return}
   const b=e.target.closest("[data-ob]");if(!b)return;const a=b.dataset.ob;obSave(false);
@@ -3065,7 +2981,6 @@ const TOUR=[["heute","#hero","Hier steht dein nächstes Ziel mit Countdown."],["
 let TI=0;
 function startTour(){TI=0;if(!$("tour")){const d=document.createElement("div");d.id="tour";d.innerHTML='<div class="tspot"></div><div class="tbox"><div class="ttxt"></div><div class="tnav"><span class="tpos"></span><button class="lnk" id="tEnd">Beenden</button><button class="btn blue sm" id="tNext">Weiter</button></div></div>';document.body.appendChild(d);
   $("tEnd").onclick=endTour;$("tNext").onclick=()=>{TI++;tourStep()}}$("tour").style.display="block";tourStep()}
-function endTour(){const t=$("tour");if(t)t.style.display="none";setTab("heute");store.set("imTour",true)}
 function tourStep(){while(TI<TOUR.length){const s=TOUR[TI];if(TAB!==s[0])setTab(s[0]);const el=document.querySelector(s[1]);if(el&&el.offsetParent!==null&&el.getBoundingClientRect().height>0)break;TI++}
   if(TI>=TOUR.length){endTour();return}const s=TOUR[TI],el=document.querySelector(s[1]);el.scrollIntoView({block:"center"});
   setTimeout(()=>{const r=el.getBoundingClientRect(),sp=document.querySelector("#tour .tspot"),bx=document.querySelector("#tour .tbox"),pad=6,H=Math.min(r.height+pad*2,innerHeight*.5);
@@ -3159,12 +3074,6 @@ function reviewList(D){const t=today(),L=[],first=D.activities.map(x=>x.date).so
   let m=addDays(t.slice(0,8)+"01",-1).slice(0,8)+"01";for(let i=0;i<12;i++){const e=addDays(addDays(m,32).slice(0,8)+"01",-1);if(e<first)break;if(D.activities.some(x=>x.date>=m&&x.date<=e))L.push({k:"m",a:m,b:e,n:MON[+m.slice(5,7)-1]+" "+m.slice(0,4)});m=addDays(m,-1).slice(0,8)+"01"}
   const y=+t.slice(0,4),Y=[];if(+t.slice(5,7)===12||settings.devWrap)Y.push(y);if(first<=(y-1)+"-10-01")Y.push(y-1);
   Y.forEach(yy=>L.unshift({k:"y",a:yy+"-01-01",b:yy===y?t:yy+"-12-31",n:"Jahresrückblick "+yy,y:yy}));return L}
-function monthInfo(r){const s=statsRange(DATA,r.a,r.b);if(!s)return;const pa=addDays(r.a,-1).slice(0,8)+"01",ps=statsRange(DATA,pa,addDays(r.a,-1)),dh=ps?s.h-ps.h:null;
-  const sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h);
-  info(`<div class="rvh"><span>Monatsrückblick</span><h3>${r.n}</h3></div><div class="rvbig">${fH(s.h)} h<small>${s.n} Einheiten an ${s.days} Tagen</small></div>
-   ${dh!=null?`<p class="hint">${dh>=0?"+":"−"}${fH(Math.abs(dh))} h gegenüber dem Vormonat</p>`:""}
-   <div class="kv">${sp.map(([k,v])=>`<div><span>${esc(k)}</span><b>${fH(v.h)} h${v.km>0?" · "+nf(v.km,v.km<20?1:0)+" km":""}</b></div>`).join("")}</div>
-   <div class="kv" style="margin-top:10px"><div><span>Längste Einheit</span><b>${esc(s.longest.name)} · ${fH(s.longest.secs)} h</b></div><div><span>Längste Serie</span><b>${s.streak} Tage am Stück</b></div>${s.ctl0!=null&&s.ctl1!=null?`<div><span>Fitness</span><b>${nf(s.ctl0)} → ${nf(s.ctl1)}</b></div>`:""}${s.races.length?`<div><span>Wettkämpfe</span><b>${s.races.map(x=>esc(x.name)).join(", ")}</b></div>`:""}</div>`)}
 function renderReviews(D){const L=reviewList(D),t=today();let el=$("revCard");
   if(!el){const rc=$("recent").closest(".card");el=document.createElement("div");el.className="card wide";el.id="revCard";rc.parentNode.insertBefore(el,rc)}
   if(!L.length){el.style.display="none"}else{el.style.display="";el.innerHTML=`<h2>Rückblicke</h2><div class="rvl">${L.map((r,i)=>`<button data-rv="${i}" class="${r.k==="y"?"yr":""}">${r.k==="y"?`<b>${r.y}</b><span>Dein Jahr</span>`:`<b>${MON[+r.a.slice(5,7)-1].slice(0,3)}</b><span>${r.a.slice(0,4)}</span>`}</button>`).join("")}</div>`;window.__rv=L}
@@ -3229,17 +3138,6 @@ function extraText(){const g=store.get("imGoal",{}),x=String(g.gExtra||"").split
   sh.insertAdjacentHTML("beforeend",`<div class="sver" id="cVer">Version ${VERSION}</div>`);
   pl.addEventListener("click",e=>{const b=e.target.closest("[data-pal]");if(!b)return;$("cPal").value=b.dataset.pal;settings.pal=b.dataset.pal;applyPal();drawPals()})})();
 function drawPals(){const cur=$("cPal").value||settings.pal||"nacht";$("cPals").innerHTML=Object.entries(PAL).map(([k,p])=>`<button data-pal="${k}" class="${k===cur?"on":""}"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${p[2]}"/><path d="M8 40 q4 -5 8 0 t8 0" stroke="${p[3]}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="34" r="8" stroke="#fff" stroke-width="4" fill="none"/><path d="M42 34 L52 24" stroke="${p[4]}" stroke-width="4.5" stroke-linecap="round"/><circle cx="54" cy="22" r="3" fill="${p[4]}"/></svg><b>${p[0].replace(/\s*\(.*$/,"")}</b><span>${[p[1],p[3],p[4]].map(c=>`<i style="background:${c}"></i>`).join("")}</span></button>`).join("")}
-function drawTier(){const t=tierNow();$("cTier").innerHTML=`<div class="tiercur"><span>Dein Abo</span><b>${TIERN[t]}</b>${settings.tier?'<em>über Entwickleroptionen gesetzt</em>':""}</div>
-  <div class="tiers">${TIERS.map(k=>`<div class="tier ${k===t?"on":""}"><b>${TIERN[k]}</b>${TIERF.filter(f=>TIERS.indexOf(f[1])<=TIERS.indexOf(k)&&(k==="free"||f[1]===k)).map(f=>`<span>${f[0]}</span>`).join("")}${k!=="free"?`<span class="hint">und alles aus ${TIERN[TIERS[TIERS.indexOf(k)-1]]}</span>`:""}</div>`).join("")}</div>
-  <div class="hint">In der Testphase sind Abos noch nicht buchbar.</div>`}
-function drawDev(){const el=$("sgDev");if(!settings.dev){el.style.display="none";return}el.style.display="";
-  el.innerHTML=`<div class="sgh"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg><b>Entwickleroptionen</b></div>
-  <label class="f" for="dTier">Abo erzwingen</label><select id="dTier"><option value="">Automatisch (${TIERN[settings.aiKey?"max":"free"]})</option>${TIERS.map(k=>`<option value="${k}"${settings.tier===k?" selected":""}>${TIERN[k]}</option>`).join("")}</select>
-  <label class="switch">Jahresrückblick schon jetzt anbieten<input type="checkbox" id="dWrap"${settings.devWrap?" checked":""}></label>
-  <div class="devb"><button class="btn sm" data-dev="wrap">Jahresrückblick öffnen</button><button class="btn sm" data-dev="month">Monatsrückblick öffnen</button><button class="btn sm" data-dev="onb">Einrichtung</button><button class="btn sm" data-dev="tour">App-Führung</button><button class="btn sm" data-dev="rvreset">Rückblicke wieder als neu zeigen</button><button class="btn sm" data-dev="exart">Übungsbilder neu erstellen</button><button class="btn sm" data-dev="off">Entwickleroptionen ausblenden</button></div>
-  <div class="hint">KI-Verbrauch dieses Monats: ${spend().usd.toFixed(2).replace(".",",")} $ · Übungsbilder im Speicher: ${Object.keys(store.get("imExArt",{})).length}</div>`;
-  $("dTier").onchange=()=>{settings.tier=$("dTier").value||undefined;store.set("imSettings",settings);drawTier();if(DATA)render()};
-  $("dWrap").onchange=()=>{settings.devWrap=$("dWrap").checked;store.set("imSettings",settings);if(DATA)renderReviews(DATA)}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dev]");if(!b)return;const a=b.dataset.dev,y=+today().slice(0,4);
   if(a==="wrap"){close("mSet");wrapOpen({k:"y",a:y+"-01-01",b:today(),y,n:"Jahresrückblick "+y})}
   else if(a==="month"){const L=reviewList(DATA).filter(r=>r.k==="m");if(L[0]){close("mSet");monthInfo(L[0])}}
@@ -3265,7 +3163,6 @@ function askTab(W,t){const aw=store.get("imAskW",null);if(aw&&aw.date===t&&aw.w&
 /* Farbschemata: deutlicher und ohne Doppelung */
 delete PAL.klassik;if(settings.pal==="klassik")settings.pal="nacht";
 PAL.wald=["Wald (Grün, Gelb)","#3B6D11","#173404","#C0DD97","#EF9F27"];
-function applyPal(){const p=palOf(),r=document.documentElement.style;r.setProperty("--acc",p[1]);r.setProperty("--lg1",p[2]);r.setProperty("--lg2",p[3]);r.setProperty("--lg3",p[4]);r.setProperty("--ctl",p[1])}
 applyPal();
 
 /* Verpflegung: erst das Ergebnis, die Werte zum Anpassen eingeklappt */
@@ -3306,8 +3203,6 @@ function pmcSum(D){const el=$("pmcSum");if(!el||!D.pmc)return;const t=today(),w6
   const lab=document.querySelector('label[for="cAi"]'),nx=$("cAi").nextElementSibling;[lab,$("cAi"),nx&&nx.classList.contains("hint")?nx:null,$("cDemo").closest("label")].filter(Boolean).forEach(e=>st.appendChild(e));
   st.insertAdjacentHTML("afterbegin",'<h4 class="cx-sh">Schlüssel und Testdaten</h4>');
   $("cProfEdit").onclick=()=>{close("mSet");openOnb();OB.prof=true;OB.i=1;obDraw()}})();
-function drawProfile(){const el=$("cProf");if(!el)return;const P={race:"Auf einen Wettkampf vorbereiten",fit:"Fitter und schneller werden",health:"Gesund bleiben, mehr bewegen"},pu=settings.purpose||(settings.mode==="gesundheit"?"health":"race");
-  el.innerHTML=`<div class="prow"><span>Ziel</span><b>${P[pu]}</b></div><div class="prow"><span>Sportarten</span><b>${esc(sportsText())}</b></div>`}
 function drawDev(){const el=$("sgDev");if(!settings.dev){el.style.display="none";return}el.style.display="";
   $("sgDevDyn").innerHTML=`<div class="sgh"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg><b>Entwickleroptionen</b></div>
   <label class="f" for="dTier">Abo erzwingen</label><select id="dTier"><option value="">Automatisch (${TIERN[settings.aiKey?"max":"free"]})</option>${TIERS.map(k=>`<option value="${k}"${settings.tier===k?" selected":""}>${TIERN[k]}</option>`).join("")}</select>
@@ -3518,8 +3413,6 @@ function insights(D){const t=today(),O=[],W=D.wm||{},C=store.get("imCheck",{}),l
 
 /* Kalender: Liste mit mehr Tagen oder Monatsansicht */
 var CAL={v:store.get("imCalV","list"),n:7,m:today().slice(0,7),sel:today()};
-function ddayHTML(D,d,lab){const ps=D.planned.filter(p=>p.date===d),dn=d<=today()?D.activities.filter(a=>a.date===d):[];
-  return`<div class="dday" data-day="${d}"><div class="ddh">${lab}</div><div class="ddl">${ps.length?ps.map(p=>`<div class="pi" data-pl="${esc(String(p.id))}" style="--wc:${SPORTS[p.sport].c}">${p.id?'<span class="grip" title="Ziehen zum Verschieben" aria-label="Verschieben">⠿</span>':""}<i class="pic">${svgI(p.sport,"#fff")}</i><div class="m"><b>${esc(p.name||SPORTS[p.sport].n)}</b><span>${p.secs?fH(p.secs)+" h":""}${p.coach?"":" · eigener Plan"}${p.secs>=4500?" · Verpflegung":""}</span></div></div>`).join(""):dn.length?"":'<div class="dfree">frei</div>'}${dn.length&&d<today()?`<div class="ddone">${dn.map(a=>`${esc(a.name||SPORTS[a.sport].n)} ${fH(a.secs)} h`).join(" · ")}</div>`:""}</div></div>`}
 function renderNext(D){const box=$("nextList");if(!box)return;const card=box.closest(".card"),t=today();
   const h2=card.querySelector("h2");if(h2)h2.textContent="Kalender";const sub=card.querySelector(".sub");
   let bar=$("calBar");if(!bar){bar=document.createElement("div");bar.id="calBar";bar.className="calbar";h2.after(bar)}
@@ -3568,18 +3461,6 @@ function heatMonth(D,a,b,col){const m=dayHours(D,a,b),mx=Math.max(1,...Object.va
 function heatYear(D,y,col){const a=y+"-01-01",b=y+"-12-31",m=dayHours(D,a,b),mx=Math.max(1,...Object.values(m)),start=monday(a),cols=[];let d=start;while(d<=b){const c=[];for(let i=0;i<7;i++){c.push(d);d=addDays(d,1)}cols.push(c)}
   return`<div class="hmy">${cols.map((c,j)=>`<div style="--d:${j*14}ms">${c.map(x=>{const v=m[x]||0,o=x<a||x>b;return`<i style="--a:${o?0:v?.3+.7*v/mx:0};--c:${col||"#fff"}"></i>`}).join("")}</div>`).join("")}</div><div class="hmyl">${MON.map(x=>`<span>${x.slice(0,1)}</span>`).join("")}</div>`}
 function cu(v,dec){return`<span class="cu" data-cu="${v}" data-dec="${dec||0}">${nf(v,dec||0)}</span>`}
-function monthInfo(r){const D=DATA,s=statsRange(D,r.a,r.b);if(!s)return;const p=palOf(),pa=addDays(r.a,-1).slice(0,8)+"01",ps=statsRange(D,pa,addDays(r.a,-1)),dh=ps?(s.h-ps.h)/3600:null;
-  const sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h),top=sp[0],mn=MON[+r.a.slice(5,7)-1],h=s.h/3600,WD=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],wd=s.wd.indexOf(Math.max(...s.wd));
-  const dIn=diffDays(r.a,r.b)+1;
-  WR={i:0,mo:true,S:[
-   [`linear-gradient(160deg,${p[2]},${p[1]})`,`<span class="wsm">Dein Monat</span><div class="wbig wmn">${mn}</div><div class="wsm">${r.a.slice(0,4)}</div>`],
-   [`linear-gradient(200deg,${p[1]},${p[2]})`,`<span class="wsm">Trainiert</span><div class="whuge">${cu(h,h<10?1:0)}<small> Stunden</small></div><p>${s.n} Einheiten an ${s.days} von ${dIn} Tagen.</p>${dh!=null?`<span class="wpill ${dh>=0?"up":"dn"}">${dh>=0?"+":"−"}${nf(Math.abs(dh),1)} h zum Vormonat</span>`:""}`],
-   [`linear-gradient(160deg,#10243a,${p[2]})`,`<span class="wsm">Dein ${mn} Tag für Tag</span>${heatMonth(D,r.a,r.b,p[3])}<p class="wsmall">Je heller, desto länger trainiert. Längste Serie: ${s.streak} ${s.streak===1?"Tag":"Tage"} am Stück.</p>`],
-   [`linear-gradient(200deg,${p[2]},#1a1a1a)`,`<span class="wsm">Deine Sportarten</span><div class="wbig">${esc(top[0])}</div><div class="wbars">${sp.slice(0,5).map(([k,v],i)=>`<div><span>${esc(k)}</span><i style="width:${Math.max(4,v.h/top[1].h*100)}%;--d:${200+i*120}ms"></i><b>${fH(v.h)} h</b></div>`).join("")}</div>${s.km>0?`<p class="wsmall">Zusammen ${nf(s.km,s.km<20?1:0)} km.</p>`:""}`],
-   [`linear-gradient(160deg,${p[1]},#0d0d0d)`,`<span class="wsm">Highlights</span><div class="whl"><div><em>Längste Einheit</em><b>${esc(s.longest.name)}</b><span>${fH(s.longest.secs)} h am ${fD(s.longest.date)}</span></div><div><em>Lieblingstag</em><b>${WD[wd]}</b></div>${s.ctl0!=null&&s.ctl1!=null?`<div><em>Fitness</em><b>${nf(s.ctl0)} → ${nf(s.ctl1)}</b><span>${s.ctl1>=s.ctl0?"gestiegen":"gesunken"}</span></div>`:""}${s.races.length?`<div><em>Wettkämpfe</em><b>${s.races.map(x=>esc(x.name)).join(", ")}</b></div>`:""}</div>`],
-   [`linear-gradient(200deg,${p[2]},${p[1]})`,`<span class="wsm">${mn} in Zahlen</span><div class="wsum"><div><b>${cu(h,1)}</b><span>Stunden</span></div><div><b>${cu(s.n)}</b><span>Einheiten</span></div><div><b>${cu(Math.round(s.km))}</b><span>km</span></div><div><b>${cu(s.days)}</b><span>Trainingstage</span></div></div><button class="btn wide wshare" data-wshare="1">Teilen</button>`]],
-   txt:`Mein ${mn} ${r.a.slice(0,4)}: ${nf(h,1)} Stunden Training, ${s.n} Einheiten an ${s.days} Tagen. Am meisten: ${top[0]}.`};
-  open("mWrap");wrDraw()}
 wrapOpen=(o=>function(r){o(r);if(!WR||!WR.S)return;const p=palOf();WR.S.splice(Math.min(3,WR.S.length-1),0,[`linear-gradient(160deg,#0f1f30,${p[2]})`,`<span class="wsm">Dein Jahr in Tagen</span>${heatYear(DATA,r.y,p[3])}<p class="wsmall">Jedes Kästchen ist ein Tag. Je heller, desto länger trainiert.</p>`]);
   WR.S.forEach(s=>{s[1]=s[1].replace(/<div class="whuge">(\d+)(<small>)/,(m,n,sm)=>`<div class="whuge">${cu(+n)}${sm}`);if(!/gradient/.test(s[0]))s[0]=`linear-gradient(160deg,${s[0]},#0b0b0b)`});wrDraw()})(wrapOpen);
 function wrDraw(){const s=WR.S[WR.i];$("wrBody").innerHTML=`<div class="wst" style="background:${s[0]}"><div class="wblob"></div><div class="wprog">${WR.S.map((_,i)=>`<i class="${i<WR.i?"d":i===WR.i?"on":""}"></i>`).join("")}</div><button class="wx2" data-wclose="1" aria-label="Schließen">×</button><div class="wcont">${s[1]}</div></div>`;
@@ -3854,13 +3735,6 @@ renderChkCard=(o=>function(D){o(D);const c=$("chkCard"),h=new Date().getHours();
 /* Heute erledigt: sofort sichtbar, mit Ermunterung */
 const CKI='<svg viewBox="0 0 24 24" class="cki"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function recSport(){try{const t=today(),n=noteBy("Coach "+t),o=n?parseNote(n.text||n.description||""):ruleNote(DATA),c=typeof choiceOf==="function"?choiceOf(t):null,w=c||o.wo;if(!w)return null;const s=String(w.sport||"");return/rest/i.test(s)?"rest":/strength|weight|kraft/i.test(s)?"kraft":sportOf(s)}catch(e){return null}}
-function actKey(a){return/weight|strength/i.test(a.type||"")?"kraft":a.sport}
-function doneMsg(D,dn){const t=today(),r=recSport(),seed=+t.replace(/-/g,"")%3,pick=a=>a[seed%a.length],ks=dn.map(actKey),tot=dn.reduce((s,a)=>s+a.secs,0),pl=D.planned.filter(p=>p.date===t).reduce((s,p)=>s+(p.secs||0),0);
-  if(r==="rest")return["Eigentlich war Ruhetag","Bewegung tut trotzdem gut. Gönn dir heute Abend genug Schlaf und Essen, damit du morgen erholt bist."];
-  if(dn.length>=2)return[pick(["Starker Tag!","Doppelt erledigt!","Fleißig heute!"]),`${dn.length} Einheiten, zusammen ${fH(tot)} h. Jetzt zählt die Erholung.`];
-  if(r&&ks.includes(r))return[pick(["Erledigt, genau nach Plan!","Training geschafft!","Sauber abgehakt!"]),pl&&tot>=pl*.9?"Volles Programm. Dein Körper passt sich jetzt an, Erholung ist Teil des Trainings.":"Jede Einheit bringt dich deinem Ziel näher. Gut gemacht."];
-  if(r)return[pick(["Gut gemacht!","Bewegung zählt!","Stark, dass du trainiert hast!"]),"Nicht ganz der Vorschlag, aber jede Einheit hilft. Der Coach berücksichtigt das morgen."];
-  return[pick(["Gut gemacht!","Training geschafft!","Stark!"]),"Jede Einheit bringt dich weiter. Gönn dir jetzt Erholung."]}
 function doneRow(a){const c=a.manual?"var(--acc)":SPORTS[a.sport].c;return`<div class="pi pidone" data-act="${esc(String(a.id||""))}" style="--wc:${c}"><i class="pic">${CKI}</i><div class="m"><b>${esc(a.name||SPORTS[a.sport].n)}</b><span>${fH(a.secs)} h${a.km?" · "+nf(a.km,a.km<20?1:0)+" km":""}${a.tm?" · "+a.tm+" Uhr":""}</span></div><span class="chev">›</span></div>`}
 function renderDone(D){const t=today(),dn=D.activities.filter(a=>a.date===t).sort((a,b)=>String(a.tm).localeCompare(String(b.tm)));let c=$("doneCard");
   if(!dn.length){if(c)c.style.display="none";return}
@@ -4562,9 +4436,6 @@ const VOL={
  "Mitteldistanz (70.3)":"Minimum 6 bis 7 h, empfohlen 8 bis 10 h, Fortgeschritten 8 bis 12 h, Spitzenwochen 12 bis 14 h",
  "Langdistanz (Ironman)":"Einsteiger 11 bis 14 h, Grundlage 8 bis 14 h, Aufbau 14 bis 18 h, ehrgeizige Zielzeiten (10 bis 11 h) einzelne Spitzenwochen bis 18 h"};
 const VOLH="Gesundheit (WHO): 150 bis 300 min mäßige oder 75 bis 150 min intensive Ausdauerbewegung pro Woche, dazu Kraft für alle großen Muskelgruppen an mindestens 2 Tagen. Das ist auch die Untergrenze für „fitter werden“ und Kraftziele ohne Wettkampf.";
-function goalDist(){const g=store.get("imGoal",{});if(g.gDist&&VOL[g.gDist])return g.gDist;const gi=goalInfo(DATA),n=((gi&&gi.name)||"")+" "+(g.gDist||"");
-  if(/70[.,]3|mitteldistanz|half ?iron/i.test(n))return"Mitteldistanz (70.3)";if(/ironman|langdistanz|challenge roth/i.test(n))return"Langdistanz (Ironman)";if(/olymp|kurzdistanz/i.test(n))return"Olympisch";if(/sprint/i.test(n))return"Sprint";
-  if(/halbmarathon|half marathon|21[.,]1/i.test(n))return"Halbmarathon";if(/marathon/i.test(n)&&!/rad/i.test(n))return"Marathon";if(/\b10 ?km|10k/i.test(n))return"10 km";if(/\b5 ?km|5k/i.test(n))return"5 km";if(/ultra|trail/i.test(n))return"Ultra (über 42 km)";return""}
 planRules=(f=>function(){let s=f.apply(this,arguments);const g=store.get("imGoal",{}),h=+g.gHours||0,d=goalDist(),EN={neu:"Einsteiger",mittel:"Fortgeschritten",erfahren:"Ambitioniert"},lv=EN[g.gExp]||"aus den Daten einschätzen";
   const ref=(d&&VOL[d]?`Richtwerte für ${d} (Spitzenwochen, aus etablierten Trainingsplänen): ${VOL[d]}. Stufe des Nutzers: ${lv}, Zielzeit: ${g.gTime||"ankommen"}. Wähle die Stufe nach Erfahrung, Zielzeit und bisherigen Daten.`:`Kein Distanzziel. Richte den Umfang am Ziel und an den bisherigen Daten aus.`)+" "+VOLH;
   s=s.replace(/Richtwerte Langdistanz:[^\n]*?Kürzere Ziele entsprechend weniger\./,"Richtwerte siehe RICHTWERTE UMFANG.");
