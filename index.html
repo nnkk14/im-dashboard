@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-NjgilVd1TgWoBHrI/DT7eQMEMEHtAXggeC+QdxAeMeA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-1kLm7u1YYBXb8jiPTQy0YUgEaYROqh93ik3mEM4wsLA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1069,6 +1069,12 @@ h3>.tag,.cx-h>.tag{display:table;margin:8px 0 2px;font-size:12px}
 body.uhrinfo #mInfo{z-index:30}
 /* v100 */
 .mth{flex-wrap:wrap}
+/* v101 */
+.gar101{display:block;font-size:12px;line-height:1.35;color:var(--muted);margin:2px 0 6px;overflow-wrap:anywhere;white-space:normal}
+.act .m .gar101{margin:1px 0 0}
+.gar101k{grid-column:1/-1;margin:0 2px}
+.gar101h{text-align:center;margin:-4px 0 8px}
+.wst .wgar{position:absolute;left:18px;right:18px;bottom:14px;margin:0;color:rgba(255,255,255,.85);z-index:3}
 </style>
 </head>
 <body>
@@ -1251,7 +1257,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="100";
+const VERSION="101";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -6545,6 +6551,44 @@ function hartErledigt(a){if(!a)return false;if(raceAct(a))return true;const z=a.
 /* ---------- v100 ---------- */
 /* 6.35: „Ohne KI weiter“ gilt nur für dieses Gerät (Entscheidung Noah 01.12.), imKonsNein wird weder gesichert noch wiederhergestellt. */
 SYNC_AUS.add("imKonsNein");
+
+/* ---------- v101 ---------- */
+/* 6.34 Garmin-Hinweis. Grundlage: API-Bedingungen von intervals.icu (Abschnitt 1.1) und Garmin API Brand Guidelines (V 6.30.2025):
+   Wo Daten von Garmin-Geräten stehen oder einfließen, steht direkt unter der Überschrift „Garmin [Modell]“ als Text (kein Logo, nicht gekürzt),
+   bei einem Modell, das die Schnittstelle nicht nennt, nur „Garmin“. Einheiten: device_name enthält „garmin“ (Hinweis von intervals.icu).
+   Listen: je Eintrag. Übersichten, Auswertungen und KI: Garmin als Quelle („Aus Daten von“, „Teils aus Daten von“).
+   Erholungswerte haben keine Quelle je Wert, dort „Kann Daten von … enthalten“ (wie intervals.icu). Geteilter Rückblick und Export tragen den Hinweis mit. */
+const DEV101={};
+api=(f=>async function(p){const r=await f.apply(this,arguments);try{if(typeof p==="string"&&/^\/activities\?/.test(p)&&Array.isArray(r))r.forEach(a=>{if(a&&a.id!=null&&a.device_name)DEV101[a.id]=String(a.device_name)})}catch(e){}return r})(api);
+loadLive=(f=>async function(){const D=await f.apply(this,arguments);try{(D.activities||[]).forEach(a=>{if(DEV101[a.id])a.dev=DEV101[a.id]})}catch(e){}return D})(loadLive);
+function gar101(a){const d=String(a&&a.dev||"").trim();if(!/garmin/i.test(d))return"";return/^garmin\b/i.test(d)?"Garmin"+d.slice(6):"Garmin"}
+function gar101Quelle(kann){if(!DATA||!isLive())return"";const A=DATA.activities||[],g=A.map(gar101).filter(Boolean),n=[...new Set(g)].join(", ");
+  if(kann)return n||(window.__ath&&window.__ath.garmin)?`Kann Daten von ${n||"Garmin"} enthalten`:"";
+  return n?(g.length===A.length?"Aus Daten von ":"Teils aus Daten von ")+n:""}
+function gar101Zeile(el,t){if(!el)return;let z=el.querySelector(".gar101c");if(!t){if(z)z.remove();return}
+  if(z&&z.textContent===t)return;if(!z){z=document.createElement("div");z.className="gar101 gar101c"}z.textContent=t;
+  const h=el.querySelector("h2");if(h)h.after(z);else el.prepend(z)}
+/* Karten: Überschrift oder Kennung, kann = nur „kann enthalten“ */
+const GAR101=[["#adHeute"],["#revNew"],["#weekNew"],["#coachCard"],["#ampel"],["#askCard"],["#recCard",1],["#loadCard"],["Wochenstunden"],["Bestwerte"],["Prognosen"],["Wochenrückblick"],["#totTitle"],["Fitness, Ermüdung und Form"],["Deine Form"],["Rückblicke"],["Letzte Einheit"],["#adVerlauf"],["Was deine Daten zeigen"],["Kalender"],["Letzte Einheiten"],["HRV in der Nacht",1],["Ruhepuls",1],["Schlaf",1]];
+function gar101Karten(){try{const t0=gar101Quelle(),t1=gar101Quelle(1);
+  GAR101.forEach(([k,kann])=>{let C=[];if(k[0]==="#"){const e=document.querySelector(k),c=e&&(e.classList.contains("card")?e:e.closest(".card"));if(c)C=[c]}else C=[...document.querySelectorAll("section .card")].filter(x=>{const h=x.querySelector("h2");return h&&h.textContent.trim()===k});
+    C.forEach(c=>gar101Zeile(c,kann?t1:t0))});
+  const kp=$("kpis");if(kp&&kp.parentNode){let z=kp.previousElementSibling;if(!(z&&z.classList.contains("gar101k"))){if(!t1)return;z=document.createElement("div");z.className="gar101 gar101k";kp.before(z)}if(!t1)z.remove();else if(z.textContent!==t1)z.textContent=t1}
+  const dh=document.querySelector("#hero>.dhead");if(dh){let z=dh.nextElementSibling;if(!(z&&z.classList.contains("gar101"))){z=null}if(!t0){if(z)z.remove()}else{if(!z){z=document.createElement("div");z.className="gar101 gar101h";dh.after(z)}if(z.textContent!==t0)z.textContent=t0}}
+  /* Jede Zeile mit einer Einheit (Heute, Verlauf, Woche): Gerät direkt unter dem Namen */
+  const A={};(DATA.activities||[]).forEach(a=>A[a.id]=a);
+  document.querySelectorAll("[data-act]").forEach(r=>{const b=r.querySelector(".m>b");if(!b)return;const t=gar101(A[r.dataset.act]),n=b.nextElementSibling,ist=n&&n.classList.contains("gar101");
+    if(!t){if(ist)n.remove()}else if(!ist)b.insertAdjacentHTML("afterend",`<span class="gar101">${esc(t)}</span>`);else if(n.textContent!==t)n.textContent=t});
+}catch(e){}}
+(function(){let w=0;const mo=new MutationObserver(()=>{if(w)return;w=requestAnimationFrame(()=>{w=0;gar101Karten()})});const r=document.querySelector(".wrap");if(r)mo.observe(r,{childList:true,subtree:true})})();
+/* Einheit: Gerät unter dem Namen */
+actInfo=(f=>function(a){const r=f.apply(this,arguments);try{const t=gar101(a),b=document.querySelector("#iBody .act .m b");if(t&&b)b.insertAdjacentHTML("afterend",`<span class="gar101">${esc(t)}</span>`)}catch(e){}return r})(actInfo);
+weekInfo=(f=>function(w){const r=f.apply(this,arguments);try{const end=addDays(w,6),A=(DATA.activities||[]).filter(a=>a.date>=w&&a.date<=end),g=A.map(gar101).filter(Boolean),h=document.querySelector("#iBody h3");
+  if(g.length&&h)h.insertAdjacentHTML("afterend",`<div class="gar101">${g.length===A.length?"Aus Daten von ":"Teils aus Daten von "}${esc([...new Set(g)].join(", "))}</div>`)}catch(e){}return r})(weekInfo);
+/* Rückblick: auf jeder Seite und im geteilten Text */
+wrDraw=(f=>function(){const r=f.apply(this,arguments);try{const t=gar101Quelle(),st=document.querySelector("#wrBody .wst");if(t&&st)st.insertAdjacentHTML("beforeend",`<div class="gar101 wgar">${esc(t)}</div>`);
+  if(t&&WR&&WR.txt&&WR.txt.indexOf(t)<0)WR.txt+=" "+t+"."}catch(e){}return r})(wrDraw);
+daten93=(f=>function(){const o=f.apply(this,arguments);try{const t=gar101Quelle();if(t)o.datenquelle=t}catch(e){}return o})(daten93);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
