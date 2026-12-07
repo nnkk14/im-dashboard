@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-ZTjSalMJTbXcM01JN7LXGpq7bGo1bslDN+NnlOaPPJ8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-NjgilVd1TgWoBHrI/DT7eQMEMEHtAXggeC+QdxAeMeA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1067,6 +1067,8 @@ h3>.tag,.cx-h>.tag{display:table;margin:8px 0 2px;font-size:12px}
 .uhrst:empty{display:none}
 .uhrst .lnk{padding:0;margin-left:2px;font-size:13px;line-height:1.45}
 body.uhrinfo #mInfo{z-index:30}
+/* v100 */
+.mth{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1249,7 +1251,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="99";
+const VERSION="100";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -6539,6 +6541,10 @@ renderPlanTab=(f=>function(D){f.apply(this,arguments);try{if(goalInfo(D).src!=="
    Ein Tag ist hart, wenn er eine harte Einheit hat. Bewusst anders: Rückmeldung („intensive Einheit“, Anteil der Zeit), Prognose („wettkampfnah“, 90 Prozent der Schwelle). */
 function hartGeplant(x){return!!x&&gHard({sport:x.sport||"",description:x.description||x.desc||""})>=5}
 function hartErledigt(a){if(!a)return false;if(raceAct(a))return true;const z=a.hz||[];if(z.some(v=>v>0))return z.slice(3).reduce((s,v)=>s+(v||0),0)>=300;if(a.rpe!=null&&a.rpe!=="")return+a.rpe>=7;return(a.if||0)>=.88}
+
+/* ---------- v100 ---------- */
+/* 6.35: „Ohne KI weiter“ gilt nur für dieses Gerät (Entscheidung Noah 01.12.), imKonsNein wird weder gesichert noch wiederhergestellt. */
+SYNC_AUS.add("imKonsNein");
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
