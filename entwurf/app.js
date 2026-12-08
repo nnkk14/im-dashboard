@@ -5,7 +5,8 @@
 'use strict';
 const D = window.ENTWURF, S = D.screens;
 const has = id => Object.prototype.hasOwnProperty.call(S, id);
-const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BW = window.BW;
+const RM = () => BW.rm();
 
 /* ---------- Zustand ---------- */
 const NEU = () => ({v:'E', abo:'plus', checkin:false, krank:false, fieber:false, krankSeen:0, ki:true, rb:true, done:false,
@@ -27,6 +28,7 @@ let pal = 'gelb';
 try { const f = localStorage.getItem('mt-farbe'); if (f && PAL[f]) pal = f; } catch (e) {}
 const ACC = (v = st.v) => PAL[pal][v === 'G' ? 'G' : 'E'].acc;
 const ACC_TXT = (v = st.v) => PAL[pal][v === 'G' ? 'G' : 'E'].txt;
+BW.konfig({acc: () => ACC(), v: () => st.v});
 function umfaerben(html, v) {
   if (pal === 'gelb') return html;
   const b = PAL.gelb[v === 'G' ? 'G' : 'E'], p = PAL[pal][v === 'G' ? 'G' : 'E'], rx = x => new RegExp(x, 'gi');
@@ -183,7 +185,7 @@ const M = {
     ['fertig', () => trFertig()]],
 
   /* Training */
-  'KA-1*': [['~nächste woche', 'toast:Die nächste Woche klappt auf. Im Entwurf nicht gestaltet.'], ...TAGE],
+  'KA-1*': [['~nächste woche', 'toast:Die nächste Woche klappt auf. Im Entwurf nicht gestaltet.'], ['~passt die woche noch', 'KA-5*'], ...TAGE],
   'KA-2*': [['voriger monat', 'toast:' + T_OFFEN], ['nächster monat', 'toast:' + T_OFFEN], ...TAGE],
   'KA-3*': [['~nächste woche', 'toast:Die nächste Woche klappt auf. Im Entwurf nicht gestaltet.'], ...TAGE],
   'KA-4*': [['~passt die woche noch', 'KA-5*'], ['rückgängig', () => { toast('Rückgängig gemacht'); return 'repl:KA-1*'; }], ...TAGE],
@@ -191,9 +193,9 @@ const M = {
     ['so lassen', '@training'], ['gut', '@training'], ...TAGE],
   'KA-6*': [['einheit ansehen', () => st.gehalten ? einheitVon(st.gehalten.text) : 'ST-GE*-3'],
     ['~mit einem anderen tag tauschen', 'toast:Wähl oben einen Tag zum Tauschen.'],
-    ['~in die nächste woche', () => { toast('In die nächste Woche gelegt'); return 'repl:KA-4*'; }],
-    ['einheit löschen', 'KA-7*'],
-    ...['mo','di','mi','do','fr','sa','so'].map(t => [t, () => { toast('Auf ' + WT[t] + ' gelegt'); return 'repl:KA-4*'; }]),
+    ['~in die nächste woche', () => ausWoche('naechste') || (toast('In die nächste Woche gelegt'), 'repl:KA-4*')],
+    ['einheit löschen', () => ausWoche('loeschen') || 'KA-7*'],
+    ...['mo','di','mi','do','fr','sa','so'].map(t => [t, () => ausWoche('move', t) || (toast('Auf ' + WT[t] + ' gelegt'), 'repl:KA-4*')]),
     ...TAGE],
   'KA-7*': [['löschen', () => { toast('Einheit gelöscht'); return '@training'; }]],
   'KA-8*': [['einheit eintragen', 'repl:KA-9*'], ['krank oder pause eintragen', 'repl:KA-10*'], ['wettkampf eintragen', 'repl:KA-11*'], ...TAGE],
@@ -253,7 +255,7 @@ const M = {
   'EI-1E': [['zu leicht', 'chip'], ['passend', 'chip'], ['zu schwer', 'chip'], ['~angeben', 'toast:Hier erscheint der Regler von 0 bis 10.']],
   'EI-2*': [['von der ki bewerten lassen', 'toast:Die KI bewertet die Einheit. Das dauert ein paar Sekunden.']],
   'EI-3E': [['ja, triathlon', 'repl:DE-3E'], ['nein, einzeln', 'back']],
-  'EI-4*': [['löschen', 'toast:Eintrag gelöscht'], ['einheit eintragen', 'KA-9*']],
+  'EI-4*': [['löschen', el => BW.eintragLoeschen(el) ? 'none' : 'toast:Eintrag gelöscht'], ['einheit eintragen', 'KA-9*']],
 
   /* Verlauf und Fortschritt */
   'RB-0-Verlauf': [['~woche 48', () => '@story'], ['~november', 'toast:Monatsrückblick noch offen'],
@@ -298,7 +300,7 @@ const M = {
   /* Einstellungen */
   'ES-0*': [['~über dich', 'ES-1*'], ['~ziel und sportarten', 'ES-9*'],
     ['~garmin', 'ES-2*'], ['~apple health', 'ES-2*'], ['~einheiten der app auf die uhr', 'switch'], ['~check-in am morgen', 'switch'],
-    ['~animationen reduzieren', 'switch'], ['~einwilligung', 'ES-5*'], ['~code einlösen', () => R.abo()], ['~abo', () => R.abo()],
+    ['~animationen reduzieren', el => { schalter(el); const s = el.getAttribute('role') === 'switch' ? el : el.querySelector('[role=switch]'); BW.setRm(s && s.getAttribute('aria-checked') === 'true'); return 'none'; }], ['~einwilligung', 'ES-5*'], ['~code einlösen', () => R.abo()], ['~abo', () => R.abo()],
     ['~sicherung', 'ES-3*'], ['~deine daten', 'ES-4*'], ['~feedback geben', 'ES-7*'], ['~hilfe und begriffe', 'ES-8*'],
     ['~datenschutz und impressum', 'toast:Texte folgen']],
   'ES-1*': [['speichern', () => { toast('Gespeichert'); return 'back'; }], ...TAGWAHL],
@@ -349,9 +351,35 @@ for (const [k, r0] of Object.entries(M)) {
 const STORY = {E:['RB-A1-Plakat-Summe','RB-A2-Plakat-Kalender','RB-A2c-Plakat-Strecke','RB-A3-Plakat-Bestzeit'],
   G:['RB-G1-Glas-Gesund','RB-G2-Glas-Uebersicht']};
 const istStory = id => /^RB-[ABCG]/.test(id) && id !== 'RB-C4-Teilen-Auswahl';
-const LANG_DRUECKEN = new Set(['KA-1E','KA-1G','KA-2E','KA-2G','KA-5E','KA-5G','ST-GEE-6','ST-GEG-6']);
+const LANG_DRUECKEN = new Set(['KA-2E','KA-2G','KA-5E','KA-5G','ST-GEE-6','ST-GEG-6']);
 const MULTI = new Set(['EN-2E','EN-2G','RB-C4-Teilen-Auswahl','PL-K2E','PL-K2G','ES-9E','ES-9G','KA-9bE','KA-9bG']);
 
+/* Woche (Runde 14): halten, ziehen, ablegen, löschen mit Rückgängig. Änderungen bleiben, solange der Entwurf offen ist. */
+function ausWoche(art, tag) {
+  const vorher = hist[hist.length - 2];
+  if (!st.gehalten || !st.gehalten.id || !/^KA-1/.test(vorher || '')) return null;
+  st.ausstehend = {art, id: st.gehalten.id, tag: tag ? tag[0].toUpperCase() + tag[1] : null};
+  return 'back';
+}
+const KI_KARTE = {};
+function wocheKontext() {
+  const v = st.v;
+  return {
+    laden: () => st.woche && st.woche[v],
+    speichern: z => { st.woche = st.woche || {}; st.woche[v] = z; },
+    halten: info => { st.gehalten = {tag: WT[(info.tag || '').toLowerCase()] || '', text: info.text, id: info.id};
+      absicht = {art: 'vor', punkt: info.punkt, karte: null}; go(vn('KA-6*')); absicht = null; },
+    karte: () => KI_KARTE[v] || null
+  };
+}
+async function kiKarteHolen(v) {
+  if (KI_KARTE[v]) return;
+  try {
+    const d = new DOMParser().parseFromString(umfaerben(await holen('KA-4' + v), v), 'text/html');
+    const s = d.querySelector('.scr'); const k = s && [...s.children].find(x => /passt die woche noch/i.test(x.textContent));
+    if (k) KI_KARTE[v] = k.outerHTML;
+  } catch (e) {}
+}
 function einheitVon(text) { const t = nk(text || ''); for (const [p, a] of TAGE) if (t.includes(p.slice(1))) return a.startsWith('toast:') ? 'none' : a; return 'ST-GE*-3'; }
 function uebernehmen() { st.tausch = st.v === 'E' ? 'Rad, 60 Minuten locker.' : 'Lauf, 25 Minuten locker.'; toast('Für heute übernommen'); return '@heute'; }
 function trFertig() { st.done = true; st.abschnitt = 2; toast('Einheit geschafft'); return '@heute'; }
@@ -373,41 +401,102 @@ async function holen(id) {
   const r = await fetch('s/' + id + '.html'); const t = await r.text(); cache.set(id, t); return t;
 }
 function scrollJetzt() { try { return frames[aktiv].contentWindow.scrollY || 0; } catch (e) { return 0; } }
+/* Wie ein Bildschirm geöffnet wurde, bestimmt, wie er wieder geht (Runde 14) */
+let absicht = null, wie = [];
+const RUECK = {vor: 'zurueck', aufklappen: 'zuklappen', overlay: 'overlayZu'};
+const gegen = w => w ? Object.assign({}, w, {art: RUECK[w.art] || 'zurueck'}) : {art: 'zurueck'};
+function artFuer(o) {
+  if (o.art) return {art: o.art};
+  const a = absicht;
+  if (a && (a.art === 'navtab' || a.art === 'tab')) return Object.assign({}, a);
+  if (a && o.replace) return {art: 'ersetzen'};
+  if (a) return a.karte ? {art: 'aufklappen', rect: a.karte.rect, rad: a.karte.rad, quelle: a.karte.el, punkt: a.punkt} : {art: 'vor', punkt: a.punkt};
+  return {art: o.replace ? 'ersetzen' : 'fade'};
+}
 function go(id, o = {}) {
   if (!id || id === 'none') return;
+  const w = artFuer(o);
   if (hist.length) pos[hist.length - 1] = scrollJetzt();
-  if (o.reset) { hist = [id]; pos = [0]; }
-  else if (o.replace && hist.length) { hist[hist.length - 1] = id; pos[hist.length - 1] = 0; }
-  else { hist.push(id); pos[hist.length - 1] = 0; }
-  show(id);
+  if (o.reset) { hist = [id]; pos = [0]; wie = [w]; }
+  else if (o.replace && hist.length) { hist[hist.length - 1] = id; pos[hist.length - 1] = 0; w.vorher = wie[hist.length - 1]; wie[hist.length - 1] = w; }
+  else { hist.push(id); pos[hist.length - 1] = 0; wie[hist.length - 1] = w; }
+  show(id, 0, w);
 }
 function back() {
-  if (hist.length > 1) { hist.pop(); show(hist[hist.length - 1], pos[hist.length - 1] || 0); }
+  if (hist.length > 1) {
+    let w = wie[hist.length - 1];
+    if (w && w.art === 'ersetzen' && w.vorher) w = w.vorher;
+    hist.pop(); wie.length = hist.length;
+    show(hist[hist.length - 1], pos[hist.length - 1] || 0, gegen(w));
+  }
   else go(R.heute(), {reset:true});
 }
 function schliessen() {
   /* X beendet einen ganzen Ablauf (Plan erstellen, Führung, Geschichte), sonst wie Zurück */
-  if (/^PL-/.test(cur)) { PLAN_WEG(); if (!hist.length || /^PL-/.test(hist[hist.length - 1])) return go(R.training(), {reset:true}); return show(hist[hist.length - 1], pos[hist.length - 1] || 0); }
+  const w = gegen(wie[hist.length - 1]);
+  const hin = () => { wie.length = hist.length; return show(hist[hist.length - 1], pos[hist.length - 1] || 0, w); };
+  if (/^PL-/.test(cur)) { PLAN_WEG(); if (!hist.length || /^PL-/.test(hist[hist.length - 1])) return go(R.training(), {reset:true}); return hin(); }
   if (/^FU-/.test(cur)) return act(fuEnde());
-  if (istStory(cur)) { while (hist.length > 1 && istStory(hist[hist.length - 1])) hist.pop(); if (istStory(hist[hist.length - 1]) || hist[hist.length - 1] === 'RB-1-Heute') return go(R.heute(), {reset:true}); return show(hist[hist.length - 1]); }
+  if (istStory(cur)) { while (hist.length > 1 && istStory(hist[hist.length - 1])) hist.pop(); if (istStory(hist[hist.length - 1]) || hist[hist.length - 1] === 'RB-1-Heute') return go(R.heute(), {reset:true}); return hin(); }
   back();
 }
+const ZURUECK = new Set(['zurueck', 'zuklappen', 'overlayZu']);
+const signatur = () => { const x = Object.assign({}, st); ['gehalten', 'ausstehend', 'krankSeen', 'woche', 'kaWahl', 'zielWahl'].forEach(k => delete x[k]); return JSON.stringify(x) + pal; };
 let ladeNr = 0;
-async function show(id, y = 0) {
+async function show(id, y = 0, w = null) {
   if (!has(id)) { toast('Bildschirm fehlt: ' + id); return; }
   const nr = ++ladeNr; clearTimeout(timer); clearTimeout(storyT);
+  w = w || {art: 'fade'};
+  /* 10 Umentscheiden: läuft die Bewegung noch, läuft sie einfach rückwärts */
+  const L = BW.lauf();
+  if (L && !L.beendet && ZURUECK.has(w.art) && L.alt && L.alt.dataset.id === id && L.umkehrbar && !L.umgekehrt) {
+    BW.umkehren(); aktiv = frames.indexOf(L.alt); cur = id; nachher(id, L.alt.contentDocument, true); return;
+  }
+  /* Zurück, bevor der neue Bildschirm überhaupt da war: einfach stehen bleiben */
+  if (id === cur && ZURUECK.has(w.art) && !(L && !L.beendet)) return;
+  BW.abschliessen();
+  const alt = frames[aktiv], neu = frames[1 - aktiv];
+  /* Zurück zum Bildschirm, der noch im anderen Rahmen liegt: nicht neu laden */
+  if (ZURUECK.has(w.art) && neu.dataset.id === id && neu.dataset.sig === signatur() && neu.contentDocument && neu.contentDocument.__bw) {
+    return uebergang(neu, id, y, w, true);
+  }
+  if (alt.contentDocument && alt.contentDocument.__bwOverlay) { BW.undurchsichtig(alt.contentDocument); neu.classList.remove('sicht'); }
+  if (/^KA-1/.test(id)) await kiKarteHolen(S[id].v);
   const html = await holen(id); if (nr !== ladeNr) return;
-  const neu = frames[1 - aktiv], alt = frames[aktiv];
   neu.onload = () => {
     if (nr !== ladeNr) return;
-    cur = id;
+    neu.dataset.id = id; neu.dataset.sig = signatur();
     verbinden(neu, id);
     if (y) try { neu.contentWindow.scrollTo(0, y); } catch (e) {}
-    neu.classList.add('an'); alt.classList.remove('an'); aktiv = 1 - aktiv;
-    try { history.replaceState(null, '', '#' + id); } catch (e) {}
-    nachLaden(id, neu.contentDocument); melden(id);
+    uebergang(neu, id, y, w, false);
   };
+  neu.classList.remove('an', 'sicht');
   neu.srcdoc = umfaerben(html, S[id].v);
+}
+function uebergang(neu, id, y, w, wieder) {
+  const alt = frames[aktiv], ad = alt.contentDocument, nd = neu.contentDocument;
+  cur = id;
+  let art = w.art;
+  const o = {rect: w.rect, rad: w.rad, quelle: w.quelle, punkt: w.punkt, dir: w.dir, labels: w.labels};
+  if ((art === 'vor' || art === 'aufklappen') && BW.istOverlay(nd)) { art = w.art = 'overlay'; o.durchsichtig = !/^FU-/.test(id); }
+  if (art === 'zuklappen' && !o.rect) art = 'zurueck';
+  if (wieder) { if (y) try { neu.contentWindow.scrollTo(0, y); } catch (e) {} melden(id); document.getElementById('ort').textContent = id + ' · ' + S[id].t; }
+  else nachLaden(id, nd);
+  if (ad && nd && ad !== nd) {
+    if (art === 'ersetzen' || art === 'tab') BW.zahlen(ad, nd);
+    if (art === 'ersetzen' || art === 'tab' || art === 'overlay') BW.symbole(ad, nd);
+    if (art === 'overlayZu') BW.symboleZu(ad, nd);
+  }
+  const L = BW.wechsel(alt, neu, art, o);
+  aktiv = frames.indexOf(neu);
+  if (art === 'navtab') BW.leisteVon(nd, w.altIdx);
+  if (art === 'tab') BW.tabGleiten(nd, w);
+  L.nachher = (ziel, umgekehrt) => { if (!umgekehrt) nachher(id, nd, false); };
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+/* Nach dem Ankommen: ausstehende Änderung der Woche zeigen */
+function nachher(id, d, umgekehrt) {
+  if (/^KA-1/.test(id) && st.ausstehend && d) { const a = st.ausstehend; st.ausstehend = null; if (!umgekehrt) BW.woche.ausfuehren(d, a); }
 }
 function nachLaden(id, d) {
   if (/^PL-4/.test(id)) timer = setTimeout(() => { if (cur === id) go(R.planErgebnis(), {replace:true}); }, 6500);
@@ -415,7 +504,9 @@ function nachLaden(id, d) {
   const seq = STORY[st.v === 'G' ? 'G' : 'E'], i = seq.indexOf(id);
   if (i >= 0 && !RM()) storyT = setTimeout(() => storyWeiter(1), 7000);
   anpassen(id, d);
+  if (/^KA-1/.test(id)) BW.woche.einrichten(d, wocheKontext());
   document.getElementById('ort').textContent = id + ' · ' + S[id].t;
+  melden(id);
 }
 function melden(id) { if (window.ENTWURF_LOG) window.ENTWURF_LOG.push(id); }
 
@@ -429,16 +520,17 @@ function anpassen(id, d) {
   if (!d) return;
   if (/^ST-Q1|^RB-1-Heute/.test(id) && st.tausch) { const h = d.querySelector('h1'); if (h) h.textContent = st.tausch; }
   if (/^ES-0/.test(id) && st.abo === 'free') texte(d, [[/^Plus$/, 'Free']]);
+  if (/^ES-0/.test(id) && BW.rmApp) { const z = [...d.querySelectorAll('a')].find(a => /animationen reduzieren/i.test(a.textContent)); const s = z && z.querySelector('[role=switch]'); if (s && s.getAttribute('aria-checked') !== 'true') schalter(s); }
   if (/^DE-4b/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + (st.saetze + 1) + ' von 3']]);
   if (/^DE-4c/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + Math.min(3, st.saetze + 1) + ' von 3']]);
   if (id === 'WZ-3bE' && st.wk) { const h = d.querySelector('h1'); if (h) { h.textContent = st.wk[0]; const p = h.nextElementSibling; if (p) p.textContent = st.wk[1]; } }
-  if (/^KA-6/.test(id) && st.gehalten) { const h = d.querySelector('h1'); if (h) h.textContent = st.gehalten.text; texte(d, [[/^Samstag, 12\.12\.$/, st.gehalten.tag]]); }
+  if (/^KA-6/.test(id) && st.gehalten) { const hs = d.querySelectorAll('h1'), h = hs[hs.length - 1]; if (h) h.textContent = st.gehalten.text; texte(d, [[/^Samstag, 12\.12\.$/, st.gehalten.tag]]); }
   if (/^TR-2/.test(id) && st.abschnitt === 3) abschnitt3(d);
   /* Hauptknopf bleibt sichtbar, wenn ein Formular länger als der Bildschirm ist */
   const scr = d.querySelector('.scr');
   if (scr && !scr.querySelector(':scope>nav') && scr.scrollHeight > d.defaultView.innerHeight + 4) {
     const l = scr.lastElementChild;
-    if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'linear-gradient(to bottom, rgba(0,0,0,0), #000 22px)', marginBottom:'0', paddingBottom:'22px'});
+    if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'linear-gradient(to bottom, rgba(0,0,0,0), #000 20px)', marginBottom:'0', paddingBottom: BW.regelnAn() ? '20px' : '22px'});
   }
 }
 function abschnitt3(doc) {
@@ -482,11 +574,16 @@ function verbinden(f, id) {
   const ohneLeiste = d.createElement('style');
   ohneLeiste.textContent = 'html,body,*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}';
   d.head.appendChild(ohneLeiste);
+  BW.einrichten(d, id);
   felder(d); regler(d); begriffe(d, id); quer(d); gummi(d, w); if (istStory(id)) wischen(d);
 }
 function tippen(e, d, id, nachLang) {
   if (nachLang) { e.preventDefault(); e.stopPropagation(); return; }
+  if (e.target.closest && e.target.closest('[data-bw-eigen]')) return;
+  if (d.__bwKlickWeg && Date.now() - d.__bwKlickWeg < 700) { d.__bwKlickWeg = 0; e.preventDefault(); e.stopPropagation(); return; }
   const t = e.target, ctl = t.closest(CTL);
+  /* Runde 14: wie getippt wurde (Leiste, Reiter, Karte), bestimmt die Bewegung */
+  const los = (a, el) => { absicht = BW.absicht(e, d, ctl, el); try { return act(a, el); } finally { absicht = null; } };
   if (ctl && ctl.matches('input,textarea,select,[contenteditable]')) return;
   e.preventDefault();
   const L = ctl ? lab(ctl) : '';
@@ -495,13 +592,13 @@ function tippen(e, d, id, nachLang) {
     if (L === 'teilen') return go('RB-C4-Teilen-Auswahl');
     return storyTippen(e, d, id);
   }
-  if (/^FU-/.test(id) && /beenden/.test(L)) return act(fuEnde());
+  if (/^FU-/.test(id) && /beenden/.test(L)) return los(fuEnde());
   const regeln = MAP[id] || [];
   if (ctl) {
-    for (const [p, a] of regeln) if (p[0] !== '~' && p === L) return act(a, ctl);
-    if (Object.prototype.hasOwnProperty.call(GL, L)) return act(GL[L], ctl);
+    for (const [p, a] of regeln) if (p[0] !== '~' && p === L) return los(a, ctl);
+    if (Object.prototype.hasOwnProperty.call(GL, L)) return los(GL[L], ctl);
     if (/^schritt \d/.test(L)) return;
-    for (const [p, a] of regeln) if (p[0] === '~' && L.includes(p.slice(1))) return act(a, ctl);
+    for (const [p, a] of regeln) if (p[0] === '~' && L.includes(p.slice(1))) return los(a, ctl);
   }
   if (/^KA-2/.test(id) && ctl && /^\d+$/.test((ctl.innerText || '').trim())) return monatTag(ctl, d);
   const H = d.defaultView.innerHeight;
@@ -510,12 +607,12 @@ function tippen(e, d, id, nachLang) {
     if (n.getBoundingClientRect().height > H * 0.55) break;
     if (knopf && !ctl.contains(n)) break;
     const tx = norm(n.getAttribute('aria-label') || n.innerText);
-    for (const [p, a] of regeln) if (p[0] === '~' && tx.includes(p.slice(1))) return act(a, n);
+    for (const [p, a] of regeln) if (p[0] === '~' && tx.includes(p.slice(1))) return los(a, n);
   }
   if (!ctl) return;
   if (ctl.getAttribute('role') === 'switch' || ctl.querySelector('[role=switch]')) return schalter(ctl);
   if (/^(button|a)$/i.test(ctl.tagName) || /tab|button/.test(ctl.getAttribute('role') || '')) {
-    if (chip(ctl)) return;
+    if (chipGleit(ctl)) return;
     toast(T_OFFEN); offen(id, L);
   }
 }
@@ -525,7 +622,7 @@ function act(a, el) {
   if (!a || a === 'none') return;
   if (a === 'back') return back();
   if (a === 'schliessen') return schliessen();
-  if (a === 'chip') return void chip(el.closest('button,a,[role=tab]') || el);
+  if (a === 'chip') return void chipGleit(el.closest('button,a,[role=tab]') || el);
   if (a === 'switch') return schalter(el);
   if (a === 'tag') return tag(el);
   if (a === 'haken') return haken(el);
@@ -568,6 +665,8 @@ function chip(el) {
   setzeAn(el); an.forEach(x => anwenden(x, lookAus)); return true;
 }
 /* Trainingstage: frei, Training, lange Einheit */
+/* 2 Auswahl wandert hinüber (Runde 14) */
+function chipGleit(el) { const alt = BW.vorWahl(el); const r = chip(el); if (r) BW.nachWahl(alt, el); return r; }
 function tag(el) {
   const b = el.closest('button'); if (!b) return;
   const bg = cs(b).backgroundColor, lang = b.querySelector('span');
@@ -588,6 +687,7 @@ function haken(el) {
   box.dataset.an = an ? '0' : '1';
   box.style.background = an ? 'transparent' : acc; box.style.borderColor = an ? '#4A4C53' : acc;
   box.innerHTML = an ? '' : '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (!an) BW.haken(box);
   const alle = [...d.querySelectorAll('[data-an]')], btn = d.querySelector('button[disabled]') || d.querySelector('button[data-war-aus]');
   if (!btn) return;
   const fertig = alle.length >= 2 && alle.every(x => x.dataset.an === '1');
@@ -605,7 +705,7 @@ function schalter(el) {
 /* Zielzeit nur, wenn Zielzeit gewählt ist */
 function zielzeit(el, an) {
   const grid = el.closest('div'); const feld = grid && grid.parentElement && grid.parentElement.querySelector('[data-zielzeit]');
-  if (feld) feld.style.display = an ? '' : 'none';
+  if (feld) BW.zeigen(feld, an);
 }
 /* Felder zum Tippen, Geburtsjahr als Auswahl */
 function felder(d) {
@@ -676,12 +776,19 @@ function regler(d) {
 function begriffe(d, id) {
   if (!/^WZ-4/.test(id)) return;
   const items = [...d.querySelectorAll('[data-begriff]')];
-  items.forEach(it => { it.style.cursor = 'pointer'; it.addEventListener('click', () => {
-    const m = it.querySelector('[data-mehr]'); if (!m) return; const auf = m.style.display === 'none';
-    m.style.display = auf ? 'inline' : 'none'; const z = it.querySelector('p span[aria-hidden]'); if (z) z.textContent = auf ? '−' : '+'; }); });
+  items.forEach(it => {
+    it.style.cursor = 'pointer'; it.dataset.bwTipp = '';
+    const z = it.querySelector('p span[aria-hidden]'); BW.plusMinus(z, false);
+    it.addEventListener('click', () => {
+      const m = it.querySelector('[data-mehr]'); if (!m) return; const auf = m.style.display === 'none';
+      BW.hoehe(it, () => { m.style.display = auf ? 'inline' : 'none'; });
+      if (auf && !RM()) m.animate([{opacity: 0}, {opacity: 1}], {duration: 220, delay: 60, fill: 'backwards'});
+      BW.plusMinus(z, auf);
+    });
+  });
   d.addEventListener('input', () => {
     const q = norm((d.querySelector('[contenteditable]') || {}).textContent || '');
-    items.forEach(it => { it.style.display = !q || norm(it.innerText).includes(q) ? '' : 'none'; });
+    items.forEach(it => { const ja = !q || norm(it.innerText).includes(q); if (ja !== (it.style.display !== 'none')) BW.zeigen(it, ja); });
   });
 }
 /* Waagrecht scrollende Reihen mit der Maus ziehen (Laptop) */
@@ -767,7 +874,7 @@ function coachFrage(text) {
   const v = d.querySelector('[data-verlauf]'), ti = d.getElementById('t-ich'), tk = d.getElementById('t-ki'); if (!v || !ti || !tk) return 'none';
   v.style.overflowY = 'auto'; v.style.justifyContent = 'flex-start'; v.style.scrollbarWidth = 'none';
   if (v.firstElementChild) v.firstElementChild.style.marginTop = 'auto';
-  const neu = (tpl, txt) => { const n = tpl.content.firstElementChild.cloneNode(true); const p = n.querySelectorAll('p'); p[p.length - 1].textContent = txt; v.appendChild(n); return n; };
+  const neu = (tpl, txt) => { const n = tpl.content.firstElementChild.cloneNode(true); const p = n.querySelectorAll('p'); p[p.length - 1].textContent = txt; v.appendChild(n); BW.rein(n, {ursprung: tpl === ti ? '100% 100%' : '0% 100%'}); return n; };
   neu(ti, frage.trim());
   if (ein) { ein.textContent = ''; ein.blur(); }
   const a = ANTWORT[norm(frage)];
@@ -775,13 +882,13 @@ function coachFrage(text) {
   v.scrollTop = v.scrollHeight;
   setTimeout(() => {
     const ps = tipp.querySelectorAll('p');
-    ps[ps.length - 1].textContent = a ? (a[st.v] || a.E || a.G) : 'Im Entwurf antwortet hier noch keine KI. In der App kommt die Antwort nach ein paar Sekunden.';
+    BW.hoehe(tipp, () => { ps[ps.length - 1].textContent = a ? (a[st.v] || a.E || a.G) : 'Im Entwurf antwortet hier noch keine KI. In der App kommt die Antwort nach ein paar Sekunden.'; });
     if (a && a.karte) {
-      const k = d.createElement('div'); k.style.marginTop = '10px';
+      const k = d.createElement('div'); k.style.marginTop = '12px';
       const acc = ACC(), r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
       const bg = st.v === 'E' ? 'background:#16171A' : 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
-      k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;
-      v.appendChild(k);
+      k.innerHTML = `<div style="${bg};border-radius:${r};padding:12px 16px 16px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;
+      v.appendChild(k); BW.rein(k, {ursprung: '0% 100%'});
     }
     v.scrollTop = v.scrollHeight;
   }, 700);
@@ -910,5 +1017,5 @@ if (tiefe && has(tiefe)) { setV(S[tiefe].v); st.checkin = true; start.splash = f
 else neuStart(true);
 /* Alles vorladen, damit Wechsel sofort gehen */
 setTimeout(() => { Object.keys(S).reduce((p, id) => p.then(() => holen(id).catch(() => {})), Promise.resolve()); }, 1500);
-window.ENTWURF_API = {go, back, holen, get cur() { return cur; }, get st() { return st; }, set st(x) { st = x; }, MAP, R, vn, hist: () => hist};
+window.ENTWURF_API = {go, back, holen, neuZeigen: () => show(cur, scrollJetzt()), get cur() { return cur; }, get st() { return st; }, set st(x) { st = x; }, MAP, R, vn, hist: () => hist};
 })();

@@ -12,9 +12,10 @@ html,body{margin:0;background:#0B0B0C;color:#E8E8EA;font:15px/1.45 system-ui,-ap
 .wrap{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:20px}
 .stage{position:sticky;top:20px;flex:none}
 .phone{position:relative;width:390px;height:var(--ph);zoom:var(--s);border-radius:46px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #1C1C1E,0 0 0 11px #2C2C2E,0 30px 80px rgba(0,0,0,.6)}
-.phone iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;pointer-events:none;transition:opacity .14s ease}
+.phone iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;opacity:0;pointer-events:none}
+.phone iframe.sicht{opacity:1}
 .phone iframe.an{opacity:1;pointer-events:auto}
-.toast{position:absolute;left:22px;right:22px;bottom:96px;z-index:5;padding:12px 16px;border-radius:12px;background:rgba(40,41,46,.96);color:#fff;font-size:15px;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast{position:absolute;left:20px;right:20px;bottom:96px;z-index:5;padding:12px 16px;border-radius:12px;background:rgba(40,41,46,.96);color:#fff;font-size:15px;text-align:center;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.55),0 12px 32px rgba(0,0,0,.45)}
 .toast.an{opacity:1;transform:none}
 .zurnotiz{display:none}
 body.schmal .zurnotiz{display:block;width:100%;height:44px;border:0;background:#16171A;color:#FFD60A;font:inherit;font-weight:600;cursor:pointer}
@@ -94,6 +95,17 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
     <p><b>Farbe</b></p>
     <div class="seg farben" id="farben" role="group" aria-label="Farbe"></div>
     <p class="small">Die Farbe ist noch nicht entschieden. Probier alle aus und sag uns im Fragebogen, welche dir am besten gefällt.</p>
+    <p><b>Leiste unten</b></p>
+    <div class="seg" id="leiste" role="group" aria-label="Leiste unten">
+      <button type="button" aria-pressed="true" data-l="aktiv">Name nur beim aktiven Bereich</button>
+      <button type="button" aria-pressed="false" data-l="alle">Alle Namen</button>
+    </div>
+    <p><b>Gestaltungsregeln vom 08.12.</b></p>
+    <div class="seg" id="regeln" role="group" aria-label="Gestaltungsregeln">
+      <button type="button" aria-pressed="true" data-r="an">An</button>
+      <button type="button" aria-pressed="false" data-r="aus">Aus (zum Vergleich)</button>
+    </div>
+    <p class="small">4er-Raster, konzentrische Ecken, hellere Flächen für Näheres, Schatten nur für Schwebendes. Bewegung siehst du überall beim Tippen, Wechseln, Aufklappen, Ziehen und Löschen.</p>
     <p style="margin-top:14px"><b>Springen zu</b></p>
     <div class="row" id="sprung">
       <button type="button" data-go="einstieg">Einrichtung</button>
@@ -118,7 +130,8 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
       <li>Finde heraus, warum heute genau diese Einheit dran ist.</li>
       <li>Du willst heute lieber Rad fahren. Frag den Coach und übernimm seinen Vorschlag.</li>
       <li>Starte die Einheit und geh sie bis zum Ende durch. Gib danach an, wie sie war.</li>
-      <li>Wie viel hast du diese Woche schon trainiert? Leg eine Einheit auf einen anderen Tag.</li>
+      <li>Wie viel hast du diese Woche schon trainiert? Halte eine Einheit gedrückt und zieh sie auf einen anderen Tag.</li>
+      <li>Lösch eine Einheit in der Woche und hol sie gleich danach zurück.</li>
       <li>Trag eine Krafteinheit selbst ein.</li>
       <li>Du bist erkältet. Trag das ein und melde dich danach wieder gesund.</li>
       <li>Wie gut bist du heute erholt, und warum?</li>
@@ -164,8 +177,25 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
   <div class="inhalt"></div>
 </dialog>
 <script src="screens.js"></script>
+<script src="bewegung.js"></script>
+<script src="regeln.js"></script>
 <script>document.addEventListener('click',e=>{if(e.target.id==='zurnotiz')document.querySelector('.note').scrollIntoView({behavior:'smooth'})});</script>
 <script src="app.js"></script>
+<script>
+/* Schalter neben dem Handy: Leiste und Gestaltungsregeln (Runde 14) */
+(() => {
+  const L = document.getElementById('leiste'), G = document.getElementById('regeln'), A = window.ENTWURF_API;
+  const zeig = () => {
+    L.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === BW.leisteModusJetzt())));
+    G.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.r === 'an') === BW.regelnAn())));
+  };
+  zeig();
+  L.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    BW.leisteModus(b.dataset.l, [...document.querySelectorAll('.phone iframe')].map(f => f.contentDocument)); zeig(); });
+  G.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    BW.regelnSetzen(b.dataset.r === 'an'); zeig(); if (A && A.cur) A.neuZeigen(); });
+})();
+</script>
 <script>
 /* Fragebogen */
 (() => {
