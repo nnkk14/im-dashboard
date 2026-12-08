@@ -452,6 +452,10 @@ function verbinden(f, id) {
     }
   });
   /* Links behalten ihr href (Unterstreichung wie im Canvas), das Klicken fängt tippen() ab */
+  /* Keine Scrollleiste am Rand, auf keinem Gerät (Noah 08.12.) */
+  const ohneLeiste = d.createElement('style');
+  ohneLeiste.textContent = 'html,body,*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}';
+  d.head.appendChild(ohneLeiste);
   felder(d); regler(d); begriffe(d, id); quer(d); gummi(d, w); if (istStory(id)) wischen(d);
 }
 function tippen(e, d, id, nachLang) {
