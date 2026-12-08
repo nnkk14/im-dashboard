@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-NPSQSPZDY7+jEhGZPdEO4ZEd3x8tiHDhK0FxVEwFqUE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-bFFv0R9Kxwgxf+bs/R3s16e0WqO08xrQTErCvRQsUD4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1257,7 +1257,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="103";
+const VERSION="104";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1676,11 +1676,11 @@ $("sickList").onclick=async ev=>{
   try{
     if(!isLive()){
       let l=store.get("imDemoSick",[]);
-      if(del)l=l.filter(s=>s.id!==del);else l.forEach(s=>{if(s.id===heal)s.end=addDays(today(),-1)<s.start?s.start:addDays(today(),-1)});
+      if(del)l=l.filter(s=>s.id!==del);
       store.set("imDemoSick",l);
+      if(heal){const s=l.find(x=>x.id===heal);if(s)await sickEnd(s,addDays(today(),-1))} /* v104: über sickEnd, heute begonnen wird gelöscht */
     }else if(del)await api("/events/"+encodeURIComponent(del),{method:"DELETE"});
-    else{const s=DATA.sick.find(x=>String(x.id)===heal);const e=addDays(today(),-1)<s.start?s.start:addDays(today(),-1);
-      await api("/events/"+encodeURIComponent(heal),{method:"PUT",body:JSON.stringify({end_date_local:addDays(e,1)+"T00:00:00"})})}
+    else{const s=DATA.sick.find(x=>String(x.id)===heal);if(s)await sickEnd(s,addDays(today(),-1))}
     load();
   }catch(e){$("banner").innerHTML=`<div class="banner err"><b>Fehler:</b> ${esc(e.message)}</div>`}
 };
@@ -1807,7 +1807,7 @@ async function aiWeekly(mon,manual){
   }catch(e){unlock(k);if(manual)throw e}
 }
 async function aiProg(manual){
-  const t=today(),k="prog"+t.slice(0,7);if(!manual&&!lockOnce(k))return;
+  const t=today(),k="prog"+t;if(!manual&&!lockOnce(k))return; /* v104: Sperre je Tag, alle zwei Wochen regelt der Aufrufer */
   try{
     const b=bench(DATA),pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+`\n\nBESTWERTE\n${benchText(b)||"keine"}\n\nAUFGABE\nSchätze realistische Zeiten für meine Ziele und Wettkämpfe zum jeweiligen Termin (bei Fortsetzung des Trainings) und für Standardstrecken passend zu meinen Sportarten (z. B. 5 km, 10 km, Halbmarathon, 1500 m Schwimmen, 40 km Rad, bei Triathlon auch Teilzeiten). Nenne eine Spanne und worauf die Schätzung beruht. Grundlage für das Laufen sind die Bestzeiten draußen oben (90 Tage und insgesamt, mit Datum) und die Wettkämpfe. Liegt eine Prognose langsamer als die Bestzeit der letzten 12 Monate auf derselben Strecke, nenne den konkreten Grund in basis (z. B. Bestzeit älter, weniger Training seit dem Marathon). Antworte nur mit JSON in einem json-Codeblock: {"items":[{"label":"z. B. Ironman Frankfurt (27.06.2027)","value":"12:45 h","range":"12:00 bis 13:30 h","basis":"max. 70 Zeichen"}],"comment":"ein Satz, wo das größte Potenzial liegt"}. Höchstens 8 Einträge.`;
     const o=jsonFrom(await claude(pr,3500));
@@ -2549,7 +2549,7 @@ function plSteps(o){const S=[];
 function beep(f,d){try{const A=PL&&(PL.ac||(PL.ac=new (window.AudioContext||window.webkitAudioContext)())),o=A.createOscillator(),g=A.createGain();o.frequency.value=f||880;g.gain.value=.12;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+(d||.12))}catch(e){}}
 function startPlay(i){const o=PLAYS[i];if(!o)return;const S=plSteps(o);if(!S.length)return;close("mInfo");
   PL={o,S,i:0,left:0,run:false,t0:Date.now(),last:0};plGo(0);open("mPlay");try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>PL&&(PL.wake=w)).catch(()=>{})}catch(e){}beep(660,.05)}
-function plGo(i){if(!PL)return;if(i>=PL.S.length){plDone();return}PL.i=Math.max(0,i);const s=PL.S[PL.i];PL.left=s.secs?s.secs*(s.k==="ex"&&s.side?2:1):0;PL.run=s.k!=="ex"||!s.reps?true:false;if(s.k==="dist")PL.run=false;PL.last=Date.now();plDraw()}
+function plGo(i){if(!PL)return;if(i>=PL.S.length){clearInterval(PL.tm);PL.run=false;plDone();return} /* v104: Uhr anhalten, sonst piept es nach dem Ende alle 250 ms */PL.i=Math.max(0,i);const s=PL.S[PL.i];PL.left=s.secs?s.secs*(s.k==="ex"&&s.side?2:1):0;PL.run=s.k!=="ex"||!s.reps?true:false;if(s.k==="dist")PL.run=false;PL.last=Date.now();plDraw()}
 function plDone(){const m=Math.round((Date.now()-PL.t0)/60000);$("plBody").innerHTML=`<div class="pl-done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><h2>Geschafft</h2><p>${esc(PL.o.title||"Training")} · ${m} min</p><button class="btn blue wide" id="plEnd">Schließen</button></div>`;$("plEnd").onclick=plStop;beep(990,.3);if(navigator.vibrate)navigator.vibrate([200,100,200])}
 function plStop(){if(PL){clearInterval(PL.tm);try{PL.wake&&PL.wake.release()}catch(e){}}PL=null;close("mPlay")}
 function plDraw(){const s=PL.S[PL.i],nx=PL.S[PL.i+1],e=s.k==="ex"?exFind(s.name):null,col=s.z?ZC[s.z-1]:s.k==="rest"?"var(--muted)":"#c04dff";
@@ -3931,7 +3931,7 @@ function wkFix(desc,type){if(!desc)return desc;const t=String(type||""),str=/wei
     if(str){const m=/^-\s*(.+?)\s+(\d+)x(\d+)(s)?\b(.*)$/i.exec(l);if(m){const[,name,S,R,sec,rest]=m,sets=+S,rep=+R,side=/je Seite/i.test(rest),p=/Pause\s*(\d+)\s*s\b/i.exec(rest),pause=p?+p[1]:0;
         const work=(sec?rep:rep*3.5)*(side?2:1),min=Math.max(1,Math.ceil((sets*(work+pause)+30)/60));
         O.push(`- ${min}m ${name} ${sets} ${sets===1?"Satz":"Sätze"} à ${rep}${sec?" Sekunden":""}${rest.replace(/(\d+)\s*s\b/g,"$1 Sekunden")}`);return}}
-    else if(hr)l=l.replace(/\b(Z[1-7](?:\s*-\s*Z?[1-7])?)\b(?!\s*(?:HR|Pace|LTHR|%))/gi,"$1 HR");
+    else if(hr)l=l.replace(/\b(Z[1-7](?:\s*-\s*Z?[1-7])?)\b(?!\s*(?:-|HR|Pace|LTHR|%))/gi,"$1 HR"); /* v104: „-“ im Ausschluss, sonst wird aus Z2-Z3 HR „Z2 HR-Z3 HR“ */
     O.push(l)});
   while(O.length&&O[O.length-1]==="")O.pop();return O.join("\n")}
 function unFix(desc){return String(desc||"").split("\n").map(l=>{const m=/^-\s*\d+m\s+(.+?)\s+(\d+)\s+S(?:ä|a)tze?\s+à\s+(\d+)( Sekunden)?(.*)$/.exec(l.trim());return m?`- ${m[1]} ${m[2]}x${m[3]}${m[4]?"s":""}${m[5].replace(/(\d+) Sekunden/g,"$1s")}`:l}).join("\n")}
@@ -4019,7 +4019,9 @@ function sickNow(D){const t=today();return((D&&D.sick)||[]).filter(s=>t>=s.start
 function sickJust(D){const t=today();return((D&&D.sick)||[]).filter(s=>s.end<t&&s.end>=addDays(t,-2)).sort((a,b)=>b.end.localeCompare(a.end))[0]||null}
 async function sickAdd(type,start,end,note){if(!isLive()){const l=store.get("imDemoSick",[]);l.push({id:"d"+Date.now(),start,end,type,note});store.set("imDemoSick",l);return}
   await api("/events",{method:"POST",body:JSON.stringify({category:type==="verletzung"?"INJURED":"SICK",start_date_local:start+"T00:00:00",end_date_local:addDays(end,1)+"T00:00:00",name:type==="verletzung"?"Verletzt":type==="pause"?"Trainingspause":"Krank",description:(type==="verletzung"?"":"["+type+"] ")+(note||"")})})}
-async function sickEnd(s,end){if(!isLive()){const l=store.get("imDemoSick",[]);l.forEach(x=>{if(String(x.id)===String(s.id))x.end=end});store.set("imDemoSick",l);return}
+/* v104: Ende vor dem Beginn (heute eingetragen, heute wieder gesund): Eintrag ganz löschen */
+async function sickEnd(s,end){const weg=end<s.start;if(!isLive()){let l=store.get("imDemoSick",[]);if(weg)l=l.filter(x=>String(x.id)!==String(s.id));else l.forEach(x=>{if(String(x.id)===String(s.id))x.end=end});store.set("imDemoSick",l);return}
+  if(weg)return api("/events/"+encodeURIComponent(s.id),{method:"DELETE"});
   await api("/events/"+encodeURIComponent(s.id),{method:"PUT",body:JSON.stringify({end_date_local:addDays(end,1)+"T00:00:00"})})}
 function renderSickBar(D){const sec=document.querySelector('section[data-tab="heute"]');if(!sec)return;let b=$("sickBar");
   const s=sickNow(D),j=!s&&sickJust(D),ask=j&&store.get("imSickAsk","")!==String(j.id);
@@ -4035,7 +4037,7 @@ renderDone=(f=>function(D){f.apply(this,arguments);try{renderSickBar(D)}catch(e)
 document.addEventListener("click",async e=>{const h=e.target.closest("[data-sbheal],[data-sbmore],[data-sbok]");if(!h)return;e.preventDefault();
   const id=h.dataset.sbheal||h.dataset.sbmore||h.dataset.sbok,s=((DATA&&DATA.sick)||[]).find(x=>String(x.id)===id);if(!s)return;
   if(h.dataset.sbok){store.set("imSickAsk",id);renderSickBar(DATA);return}
-  h.disabled=true;try{if(h.dataset.sbheal){const y=addDays(today(),-1);await sickEnd(s,y<s.start?s.start:y);store.set("imSickAsk",id)}else{await sickEnd(s,addDays(today(),1));store.set("imSickAsk","")}await load()}
+  h.disabled=true;try{if(h.dataset.sbheal){await sickEnd(s,addDays(today(),-1));store.set("imSickAsk",id)}else{await sickEnd(s,addDays(today(),1));store.set("imSickAsk","")}await load()}
   catch(er){h.disabled=false;$("banner").innerHTML=`<div class="banner err"><b>Fehler:</b> ${esc(er.message)}</div>`}});
 
 /* Coach: Krankheit erkennen, nachfragen, eintragen */
@@ -4058,7 +4060,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-qact
   if(b.dataset.qact==="no"){fin("");return}b.disabled=true;
   try{if(b.dataset.qact==="pause"){await sickAdd("pause",a.start,a.end,a.note);if(isLive())for(const p of (DATA.planned||[]).filter(p=>p.coach&&p.date>=a.start&&p.date<=a.end))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});fin("Eingetragen. Du findest die Pause unter Erholung, im Kalender und ab dem ersten Tag oben auf Heute.")}
     else if(b.dataset.qact==="sick"){await sickAdd(a.type,a.start,today(),a.note);fin("Eingetragen. Du findest es unter Erholung und oben auf Heute.")}
-    else{const s=sickNow(DATA);if(s){const y=addDays(today(),-1);await sickEnd(s,y<s.start?s.start:y);store.set("imSickAsk",String(s.id))}fin("Ausgetragen. Schön, dass es dir besser geht.")}
+    else{const s=sickNow(DATA);if(s){await sickEnd(s,addDays(today(),-1));store.set("imSickAsk",String(s.id))}fin("Ausgetragen. Schön, dass es dir besser geht.")}
     await load()}catch(er){b.disabled=false;$("qErr").textContent=er.message}});
 
 /* ---------- v38 ---------- */
@@ -4560,7 +4562,7 @@ function renderFbAdj(D){let el=$("fbAdj");const s=fbState(D),ac=$("actCard");if(
   if(!el){el=document.createElement("div");el.id="fbAdj";el.className="card";ac.parentNode.insertBefore(el,ac.nextSibling)}
   const ai=hasAi()&&isLive(),t=today(),fut=(D.planned||[]).filter(p=>p.coach&&p.date>t&&p.date<=addDays(t,14));
   if(FAR){const o=FAR;el.innerHTML=`<div class="cx-k" style="color:var(--acc)">Plan anpassen</div><div class="cx-h" style="font-size:17px">${o.changes.length?"Die KI schlägt Änderungen vor":"Plan passt so"}</div><p class="sub" style="margin:6px 0">${esc(o.comment||"")}</p>
-    ${o.changes.length?`<ul class="pcl">${o.changes.map(c=>{const p=D.planned.find(x=>String(x.id)===String(c.id));return p?`<li><b>${esc(cleanT(p.name))}</b> ${c.action==="delete"?"löschen":c.action==="move"?"auf "+fDL(c.date):"ändern: "+esc(c.name||"")+(c.minutes?", "+c.minutes+" min":"")}<span>${esc(c.reason||"")}</span></li>`:""}).join("")}</ul><div class="btnrow"><button class="btn blue" id="faApply">Übernehmen</button><button class="btn" id="faNo">Nein danke</button></div>`:`<button class="btn sm" id="faNo">Ausblenden</button>`}<div class="err" id="faErr"></div>`;
+    ${o.changes.length?`<ul class="pcl">${o.changes.map(c=>{const p=D.planned.find(x=>String(x.id)===String(c.id));return p?`<li><b>${esc(cleanT(p.name))}</b> ${c.action==="delete"?"löschen":c.action==="move"?"auf "+fDL(c.date):"ändern: "+esc(c.name||"")+(+c.minutes>0?", "+Math.round(+c.minutes)+" min":"")}<span>${esc(c.reason||"")}</span></li>`:""}).join("")}</ul><div class="btnrow"><button class="btn blue" id="faApply">Übernehmen</button><button class="btn" id="faNo">Nein danke</button></div>`:`<button class="btn sm" id="faNo">Ausblenden</button>`}<div class="err" id="faErr"></div>`;
     if($("faApply"))$("faApply").onclick=applyFA;$("faNo").onclick=()=>{FAR=null;store.set("imFbSeen",{st:s.st,d:t});renderFbAdj(DATA)};return}
   const seen=store.get("imFbSeen",{});if(seen.st===s.st&&seen.d>=addDays(t,-6)){el.remove();return}
   const hd=s.st==="schwer"?"Deine Einheiten waren zuletzt zu schwer":"Deine Einheiten waren zuletzt zu leicht";
@@ -4880,8 +4882,10 @@ storySlides=(f=>function(D,r,s,kind){const S=f.apply(this,arguments);if(kind!=="
 /* Rückblick: Tippen auf der letzten Seite schließt */
 (function(){const m=$("mWrap");if(!m)return;m.addEventListener("click",e=>{if(!WR||e.target.closest("button,a"))return;const r=m.getBoundingClientRect();if(e.clientX<r.left+r.width*.3)return;if(WR.i>=WR.S.length-1){e.stopImmediatePropagation();close("mWrap")}},true)})();
 /* Verpflegung: Wettkämpfe auch weiter in der Zukunft, Ironman als Renntag */
-function tSec(s){const m=String(s||"").match(/(\d{1,2})[:.,h]\s*(\d{2})/);return m?(+m[1]*3600+ +m[2]*60):null}
-fuelList=(f=>function(){const L=f.apply(this,arguments).filter(x=>!/^Wettkampf /.test(x.lab)),t=today(),gi=goalInfo(DATA),gt=tSec(gi.g&&gi.g.gTime);
+/* v104: „45:00“ bei 5 und 10 km (und ab 24 vorne) sind Minuten, nicht Stunden */
+function tSec(s,dist){s=String(s||"").trim();const p=s.split(/[:.]/);if(p.length===3&&p.every(x=>/^\d+$/.test(x)))return+p[0]*3600+ +p[1]*60+ +p[2];
+  const m=s.match(/(\d{1,2})[:.,h]\s*(\d{2})/);if(!m)return null;const kurz=!/h/i.test(s)&&(+m[1]>=24||/(^|\D)(5|10)\s*km/i.test(dist||""));return kurz?+m[1]*60+ +m[2]:+m[1]*3600+ +m[2]*60}
+fuelList=(f=>function(){const L=f.apply(this,arguments).filter(x=>!/^Wettkampf /.test(x.lab)),t=today(),gi=goalInfo(DATA),gt=tSec(gi.g&&gi.g.gTime,gi.g&&gi.g.gDist);
   ((DATA&&DATA.races)||[]).filter(r=>r.date>=t&&r.date<=addDays(t,400)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4).forEach(r=>{let h=null;const im=/ironman|langdistanz|140\.6/i.test(r.name)&&!/70\.3|halb|half|mittel/i.test(r.name);
     try{if(gi.race&&String(gi.race.id)===String(r.id)&&gt)h=Math.round(gt/900)/4;else if(im)h=13;else{const k=/halb|half|21/i.test(r.name)?"e21":/marathon/i.test(r.name)?"e42":/10\s*km/i.test(r.name)?"e10":null;if(k){const e=runEst(DATA).find(z=>z.k===k);if(e)h=Math.round(e.v/900)/4}}}catch(e){}
     L.push({lab:`Wettkampf ${fD(r.date)}: ${r.name}${h?" (etwa "+fDur(h*3600)+")":""}`,d:Object.assign({int:"rennen",where:"out",date:r.date,ironman:im},h?{h}:{})})});return L})(fuelList);
@@ -5736,7 +5740,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-px],
   b.disabled=true;const id=b.dataset.px||b.dataset.pxback||b.dataset.lkx,s=((DATA&&DATA.sick)||[]).find(x=>String(x.id)===id);
   try{if(b.dataset.px&&s)await pbTake(id,"pause",pauseUnits(s));
     else if(b.dataset.lkx){const L=sportLocks().find(x=>x.sid===id);if(L)await pbTake(id,"lock",lockUnits(L))}
-    else if(b.dataset.pxback)await pbBack(id,k=>true);
+    else if(b.dataset.pxback)await pbBack(id,(it,k)=>k==="pause"&&!lockedOn(it.sport,it.date)); /* v104: gesperrte Einheiten bleiben draußen */
     await load()}catch(er){b.disabled=false;alert37("Hat nicht geklappt: "+er.message)}});
 /* KI: Sperre kennen, Regelprüfung meldet Einheiten der gesperrten Sportart, Reparatur entfernt sie */
 function lockKI(){const LS=sportLocks();if(!LS.length)return"";return"\nEINSCHRÄNKUNG NACH DER PAUSE: "+LS.map(L=>`kein ${LKN[L.k]} bis einschließlich ${L.until}${L.note?" ("+L.note+")":""}`).join(", ")+". Bis dahin keine Einheiten und keine Tests dieser Sportart planen, danach locker und kürzer wieder einsteigen."}
@@ -6240,15 +6244,18 @@ async function fb89Schicken(p,bilder,id){
       if(r.status>=500)throw 0}
     catch(e){return{netz:true,id,rest:bilder.slice(i).map((x,k)=>x&&Object.assign({i:x.i!=null?x.i:i+k},x)).filter(Boolean)}}}
   return{ok:true,id}}
-async function fb89Merken(p,rest,id){const Q=store.get("imFbQueue",[])||[];let bs=[],summe=0;
-  for(const x of rest||[]){const b64=x.b64||await fb89B64(x.blob);summe+=b64.length;if(summe>1600000)break;bs.push({i:x.i,b64})}
-  Q.push({t:Date.now(),p,id:id||null,bilder:id?bs:(rest||[]).length,b:bs});store.set("imFbQueue",Q.slice(-5))}
+/* v104: Bilder in der Warteschlange zusammen höchstens etwa 1,5 MB, damit der Gerätespeicher nicht voll läuft. Passt es trotzdem nicht, nur der Text */
+async function fb89Merken(p,rest,id){const Q=(store.get("imFbQueue",[])||[]).slice(-4);let bs=[],summe=Q.reduce((n,q)=>n+(q.b||[]).reduce((m,x)=>m+String(x.b64||"").length,0),0);
+  for(const x of rest||[]){const b64=x.b64||await fb89B64(x.blob);summe+=b64.length;if(summe>1500000)break;bs.push({i:x.i,b64})}
+  const neu={t:Date.now(),p,id:id||null,bilder:id?bs:(rest||[]).length,b:bs};store.set("imFbQueue",Q.concat(neu));
+  if(!(store.get("imFbQueue",[])||[]).some(q=>q.t===neu.t)){neu.b=[];store.set("imFbQueue",Q.concat(neu))}}
 let FB89_LAEUFT=false;
 async function fb89Nachholen(){if(FB89_LAEUFT||!fb89An()||!navigator.onLine)return;const Q=store.get("imFbQueue",[])||[];if(!Q.length)return;FB89_LAEUFT=true;
-  try{const bleibt=[];for(const q of Q){const bil=(q.b||[]).map(x=>({i:x.i,b64:x.b64}));
+  try{const bleibt=[];let da=0,fehl="";for(const q of Q){const bil=(q.b||[]).map(x=>({i:x.i,b64:x.b64}));
       const r=await fb89Schicken(q.p,q.id?bil:bil.concat(Array(Math.max(0,(q.bilder||0)-bil.length)).fill(null)),q.id);
-      if(r.netz){bleibt.push(Object.assign({},q,{id:r.id||q.id,b:(r.rest||[]).filter(x=>x&&x.b64).map(x=>({i:x.i,b64:x.b64}))}))}}
-    store.set("imFbQueue",bleibt);if(bleibt.length<Q.length)toast("Dein Feedback von vorhin ist jetzt angekommen.")}
+      if(r.netz){bleibt.push(Object.assign({},q,{id:r.id||q.id,b:(r.rest||[]).filter(x=>x&&x.b64).map(x=>({i:x.i,b64:x.b64}))}))}
+      else if(r.f){bleibt.push(q);fehl=r.f}else da++} /* v104: abgelehnt (z. B. Tagesgrenze) bleibt in der Warteschlange */
+    store.set("imFbQueue",bleibt);if(da)toast("Dein Feedback von vorhin ist jetzt angekommen.");else if(fehl)toast(fehl)}
   finally{FB89_LAEUFT=false}}
 window.addEventListener("online",()=>setTimeout(fb89Nachholen,1500));
 setTimeout(fb89Nachholen,6000);
@@ -6607,6 +6614,10 @@ window.fetch=(f=>function(u,o){try{const h=o&&o.headers;if(h&&typeof h==="object
 /* ---------- v103 ---------- */
 /* Prüfung 08.12., Paket 1 (Datenverlust): Fehler direkt an der Stelle behoben, jeweils mit Kommentar „v103“.
    Sicherung (Löschen auf anderem Gerät, Widerruf, gzip, Zurückholen), Tausch für die Uhr, erst anlegen dann löschen in intervals.icu, App-Einheiten. */
+
+/* ---------- v104 ---------- */
+/* Prüfung 08.12., Paket 2: Fehler direkt an der Stelle behoben, jeweils mit Kommentar „v104“. Player hält am Ende an, Zonen-Regel, Zielzeit in Minuten,
+   Prognose je Tag, „Wieder gesund“ am ersten Tag, Zurückholen ohne gesperrte Einheiten, Feedback-Warteschlange, Minuten aus der KI als Zahl. Dazu sw.js. */
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
