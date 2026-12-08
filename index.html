@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-5EvH24aazd83vshWQP45XgUxrqabizuN8OZfEd2n8PM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-c5yuUjKddgLT8d5KbpP7CBbo/Rtz5d1u/HIqvWLMufw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1256,7 +1256,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="105";
+const VERSION="106";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1776,7 +1776,7 @@ function bench(D){
   const sN=best(win(sw,90,0),p100),sO=best(win(sw,180,90),p100);
   const rides=A.filter(a=>a.sport==="bike"&&a.np&&a.secs>=2400);
   const bN=best(win(rides,90,0),a=>a.np,mx),bO=best(win(rides,180,90),a=>a.np,mx);
-  const ftp=(A.slice().reverse().find(a=>a.ftp)||{}).ftp||null;
+  const ftp=(A.filter(a=>a.ftp).sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0]||{}).ftp||null;/* v106: neuester Wert nach Datum */
   const wt=(()=>{for(let i=0;i<30;i++){const w=D.wm[addDays(t,-i)];if(w&&w.weight)return w.weight}return null})();
   const cN=(D.wm[t]||D.wm[addDays(t,-1)]||{}).ctl,cO=(D.wm[addDays(t,-90)]||{}).ctl;
   const ctlM=months.map(m=>{const v=Object.values(D.wm).filter(w=>w.date&&w.date.slice(0,7)===m&&w.ctl!=null).map(w=>w.ctl);return v.length?mean(v):null});
@@ -2324,7 +2324,7 @@ function renderPlanTab(D){
     ${!isExt?phasesHTML(ph):""}
     <div class="btnrow">${!isExt&&ai?`<button class="btn blue" id="btnAiPlan">${ov?"Plan neu erstellen":"Plan erstellen"}</button>`:""}<button class="btn" id="gEdit">Ziel und Tage bearbeiten</button>${!isExt&&(cw.length||ov)?'<button class="btn" id="btnDelPlan">Plan löschen</button>':""}</div>
     <div class="hint" id="coachHint">${isExt?"Die KI plant nichts dazu. Die tägliche Auswertung richtet sich nach deinem Plan.":ai?(ov?"Neu erstellen ersetzt die Einheiten von der KI ab morgen. Danach plant die App automatisch weiter.":"Vor dem Erstellen siehst du noch einmal Ziel, Trainingstage und Umfang."):planLockHTML()}</div>`;
-  $("gEdit").onclick=()=>openGoal();if($("btnAiPlan"))$("btnAiPlan").onclick=()=>openGoal("plan");if($("btnDelPlan"))$("btnDelPlan").onclick=e=>delPlan(e.currentTarget);
+  $("gEdit").onclick=()=>openGoal();if($("btnAiPlan"))$("btnAiPlan").onclick=e=>e.currentTarget.dataset.sure==="1"?aiPlan(true).catch(()=>{}):openGoal("plan"); /* v106: bestätigte Rückfrage erstellt den Plan, statt den Zieldialog neu zu öffnen */if($("btnDelPlan"))$("btnDelPlan").onclick=e=>delPlan(e.currentTarget);
   if($("btnRaceInfo"))$("btnRaceInfo").onclick=()=>aiRaceInfo(gi.race);
   $("goalCard").querySelectorAll("[data-ph]").forEach(el=>el.onclick=()=>phInfo(ph[+el.dataset.ph]));
   if(gi.race&&ai&&!raceInfo(gi.race)&&!RACEBUSY&&lockOnce("race"+gi.race.id))setTimeout(()=>aiRaceInfo(gi.race),800);
@@ -2383,7 +2383,7 @@ function dualChart(id,dates,A,B){const el=$(id);if(!el)return;const W=cw(id),H=2
 /* ---------- v17 ---------- */
 /* Sportarten, eigene Werte */
 SPX.kraft={n:"Kraft",c:"#c04dff"};
-function spKey(s){s=String(s||"").toLowerCase();if(/rest|ruhe|pause|frei/.test(s))return"rest";if(/kombi|brick|koppel/.test(s))return"kombi";if(/strength|kraft|weight|stabi|rumpf|mobil|gymnast/.test(s))return"kraft";if(/swim|schwimm/.test(s))return"swim";if(/ride|rad|bike|cycl|zwift/.test(s))return"bike";if(/run|lauf/.test(s))return"run";return"other"}
+function spKey(s){s=String(s||"").toLowerCase();if(/\brest\b|ruhetag|^ruhe\b|^pause\b|trainingspause|trainingsfrei|freier tag|^frei\b/.test(s))return"rest"; /* v106: „Gehpausen“, „Freistil“ sind kein Ruhetag */if(/kombi|brick|koppel/.test(s))return"kombi";if(/strength|kraft|weight|stabi|rumpf|mobil|gymnast/.test(s))return"kraft";if(/swim|schwimm/.test(s))return"swim";if(/ride|rad|bike|cycl|zwift/.test(s))return"bike";if(/run|lauf/.test(s))return"run";return"other"}
 SPAPI.kraft="WeightTraining";
 const SPOPT=[["run","Laufen"],["bike","Radfahren"],["swim","Schwimmen"],["kraft","Kraft und Stabi"]];
 function allowedKeys(){const u=userSports(),k=u.slice();if(["run","bike","swim"].filter(x=>u.includes(x)).length>=2&&!isHealth())k.push("kombi");return k}
@@ -2471,8 +2471,8 @@ how: 2 bis 3 kurze Sätze zur Ausführung, Deutsch, ohne Gedankenstriche.
 Übungen: ${names.join(", ")}
 Antworte nur mit JSON: {"items":[{"name":"","A":[...],"B":[...],"how":""}]}`;
     const o=jsonFrom(await claude(pr,3000)),C2=store.get("imExArt",{});
-    (o.items||[]).forEach((it,i)=>{const n=names.find(x=>exKey(x)===exKey(it.name))||names[i];const ok=a=>Array.isArray(a)&&a.length===22&&a.every(v=>typeof v==="number"&&v>=-5&&v<=115);if(n&&ok(it.A))C2[exKey(n)]={A:it.A,B:ok(it.B)?it.B:it.A,how:String(it.how||"").slice(0,300)}});
-    store.set("imExArt",C2);document.querySelectorAll("[data-exname]").forEach(el=>{el.innerHTML=exArt(el.dataset.exname)})}
+    (o.items||[]).forEach((it,i)=>{const n=names.find(x=>exKey(x)===exKey(it.name))||names[i];const ok=a=>Array.isArray(a)&&a.length===22&&a.every(v=>typeof v==="number"&&v>=-5&&v<=115);if(n&&ok(it.A))C2[exKey(n)]={A:it.A,B:ok(it.B)?it.B:it.A,how:String(it.how||"").slice(0,300)};else if(n)C2[exKey(n)]={fail:true}});/* v106: unbrauchbare Pose nicht jedes Mal neu anfragen */
+    store.set("imExArt",C2);document.querySelectorAll("[data-exname]").forEach(el=>{el.innerHTML=exArt(el.dataset.exname,el.closest(".pl-art")?"fig big":undefined)})}/* v106: große Figur bleibt groß */
   catch(e){}finally{EXBUSY=false}}
 
 /* Kraft-Einheiten lesen */
@@ -2618,7 +2618,7 @@ function wcard(w,i){const cx=window.__cx||{},k=spKey(w.label&&i?w.label:w.sport|
   ${w.old||k==="rest"?"":`<div class="wcm">${w.minutes?`<span>${fDur(w.minutes*60)}</span>`:""}${z&&k!=="kraft"?`<span class="zc" style="--zc:${ZC[z-1]}">Z${z} ${ZN[z-1]}</span>`:""}${z&&k!=="kraft"&&zoneRange(sp,z)?`<span>${zoneRange(sp,z)}</span>`:""}</div>
   ${w.purpose?`<div class="wcp"><b>Nutzen</b>${esc(w.purpose)}</div>`:""}
   ${w.description&&k!=="kraft"&&parseWo(w.description,sp).length?`<div class="wop-wrap">${woSvg(parseWo(w.description,sp))}</div>`:""}
-  ${w.description&&k==="kraft"&&isStr(w.description,"kraft",w.title)?`<div class="exmini">${parseStr(w.description).filter(x=>!x.warm).slice(0,6).map(x=>`<span data-exname="${esc(x.name)}" title="${esc(x.name)}">${exArt(x.name)}</span>`).join("")}</div>`:""}
+  ${w.description&&k==="kraft"&&isStr(w.description,"kraft",w.title)?`<div class="exmini">${parseStr(w.description).filter(x=>!x.warm&&!x.wu).slice(0,6).map(x=>`<span data-exname="${esc(x.name)}" title="${esc(x.name)}">${exArt(x.name)}</span>`).join("")}</div>`:""}
   ${fuelNote(w.minutes,fuelData(w))}
   <div class="wca">${w.description?`<button class="btn sm" data-wd="${i}">Ablauf</button>`:""}${w.description?playBtn(w.description,k==="kraft"?"kraft":sp,w.title).replace("btn blue wide plb","btn sm blue"):""}${w.minutes>=60&&w.minutes<75?`<button class="btn sm" data-fuel="${fuelData(w)}">Verpflegung</button>`:""}
   ${i&&!chosen?`<button class="btn sm" data-choose="${i}">Stattdessen machen</button>`:""}${chosen&&i?`<button class="btn sm" data-choose="-1">Zurück zur Empfehlung</button>`:""}</div>`}</div>`}
@@ -3229,7 +3229,7 @@ function renderReviews(D){const L=reviewList(D),t=today();let el=$("revCard");
       return`<button data-rv="${i}" class="rvc"><span class="rvk">${r.a.slice(0,4)}</span><b>${MON[+r.a.slice(5,7)-1]}</b><em>${fH(s.h)} h · ${s.n} Einheiten</em><span class="rvsp">${W.map(v=>`<i style="height:${Math.max(6,v/mx*100)}%"></i>`).join("")}</span></button>`}).join("")}</div>`;window.__rv=L}
   const nc=$("revNew");const lastM=L.find(r=>r.k==="m"),y=L.find(r=>r.k==="y"),pick=y&&!store.get("imRvSeen",{})[y.n]&&(+t.slice(5,7)===12||+t.slice(5,7)===1||settings.devWrap)?y:lastM&&+t.slice(8)<=10&&!store.get("imRvSeen",{})[lastM.n]?lastM:null;
   let box=nc;if(!box){box=document.createElement("div");box.className="card";box.id="revNew";$("weekNew").after(box)}
-  if(!pick){box.style.display="none";return}box.style.display="";const s=statsRange(D,pick.a,pick.b),p=palOf();
+  if(!pick){box.style.display="none";return}box.style.display="";const s=statsRange(D,pick.a,pick.b),p=palOf();if(!s){box.style.display="none";return}/* v106 */
   box.innerHTML=`<div class="rvt2" style="background:linear-gradient(135deg,${p[2]},${p[1]})"><div><span>${pick.k==="y"?"Dein Jahr ist da":"Dein Monatsrückblick ist da"}</span><b>${pick.k==="y"?pick.y:MON[+pick.a.slice(5,7)-1]}</b><em>${fH(s.h)} h · ${s.n} Einheiten · ${s.days} Tage</em></div><button class="btn sm" data-rvopen="1">Ansehen</button></div><button class="lnk" data-rvhide="1">Ausblenden</button>`;window.__rvPick=pick}
 
 /* Onboarding: ohne Sportuhr (v105: alte Hüllen aus V20 entfernt) */
@@ -3732,7 +3732,7 @@ function pbPick(c,acts,w,pw){if(!c)return null;const X=pw?c.secs:c.distance;if(!
   const aid=c.activity_id?c.activity_id[i]:null,a=aid&&acts?acts[aid]:null;return{v:c.values[i],aid,date:a?String(a.start_date_local).slice(0,10):null,name:a?a.name:""}}
 async function loadPB(){if(!DATA||!isLive()||!settings.apiKey)return;const y=addDays(today(),-1),us=userSports(),PB={};
   await Promise.all(Object.entries(PBD).filter(([k])=>us.includes(k)).map(async([k,d])=>{try{const r=await api(`/${d.pw?"power":"pace"}-curves.json?type=${d.t}&curves=all,r.2000-01-01.${y}`);
-    const L=r.list||[],A=r.activities||{};PB[k]=d.pts.map(([w,lab])=>{const n=pbPick(L[0],A,w,d.pw),p=pbPick(L[1],A,w,d.pw);return n?Object.assign(n,{lab,prev:p?p.v:null}):null}).filter(Boolean)}catch(e){}}));
+    const L=r.list||[],A=r.activities||{};PB[k]=d.pts.map(([w,lab])=>{const n=pbPick(L[0],A,w,d.pw),p=pbPick(L[1],A,w,d.pw);return n?Object.assign(n,{lab,prev:p?p.v:null}):null}).filter(Boolean)}catch(e){DATA.pbFail=1}}));
   DATA.pb=PB;store.set("imPB",{t:Date.now(),pb:PB});renderPB(DATA);renderDone(DATA)}
 function demoPB(){const t=today();return{run:[["1 km",235],["1 Meile",385],["5 km",1300],["10 km",2710],["Halbmarathon",6090]].map(([lab,v],i)=>({lab,v,prev:v+(i?0:4),date:i?addDays(t,-40-i*9):t,aid:null})),
   bike:[["5 s",980],["1 min",520],["5 min",330],["20 min",285],["1 h",262]].map(([lab,v],i)=>({lab,v,prev:v,date:addDays(t,-30-i*7),aid:null})),
@@ -3917,7 +3917,7 @@ renderRecent=(f=>function(){if(RF!=="kraft"&&RF!=="other")return f.apply(this,ar
 function pbKey(){const A=(DATA&&DATA.activities)||[];let n="";A.forEach(a=>{const k=a.date+"|"+(a.id||"");if(k>n)n=k});return n+"|"+A.length+"|"+userSports().join(",")}
 loadPB=(f=>async function(force){if(!DATA||!isLive()||!settings.apiKey)return;const c=store.get("imPB2",null),k=pbKey();
   if(!force&&c&&c.day===today()&&c.key===k&&c.pb){DATA.pb=c.pb;DATA.pb90=c.pb90||null;try{renderPB(DATA);renderBench(DATA);renderDone(DATA);renderLocks&&renderLocks(DATA)}catch(e){}return}
-  if(loadPB.busy)return;loadPB.busy=true;try{await f.apply(this,arguments);store.set("imPB2",{day:today(),key:k,pb:DATA.pb||{},pb90:DATA.pb90||null})}finally{loadPB.busy=false}})(loadPB);
+  if(loadPB.busy)return;loadPB.busy=true;try{DATA.pbFail=0;await f.apply(this,arguments);if(!DATA.pbFail)store.set("imPB2",/* v106: Tagescache nur bei vollständigem Abruf */{day:today(),key:k,pb:DATA.pb||{},pb90:DATA.pb90||null})}finally{loadPB.busy=false}})(loadPB);
 /* Hinweis auf neue Version */
 var UPCHK=0;
 async function upCheck(){if(location.protocol!=="https:"||Date.now()-UPCHK<10*60*1000)return;UPCHK=Date.now();
@@ -4296,14 +4296,15 @@ function renderTestCard(D){let el=$("testCard");const a=testFound(D);if(!a){if(e
   el.innerHTML=`<div class="cx-k" style="color:var(--acc)">Einstufungstest erkannt</div><div class="cx-h">${esc(n)} am ${fD(a.date)}</div><p class="hint" style="margin-top:4px">Trag die Werte von deiner Uhr ein. Die App berechnet daraus deine Schwelle und passt Zonen und Plan an.${lg?" Der Puls ist aus deinen Runden geschätzt, bitte prüfen.":""}</p><div class="tsf">${fields}</div><div id="tsOut" class="hint"></div><div class="btnrow" style="margin-top:10px"><button class="btn blue" id="tsSave">Übernehmen</button><button class="btn" id="tsNo">War kein Test</button></div>`;
   const calc=()=>{const v=id=>{const e=$(id);return e?e.value.trim():""};const r={};
     if(a.sport==="run"){if(+v("tsHr"))r.lthr=Math.round(+v("tsHr"));if(msP(v("tsPace")))r.runPace=msP(v("tsPace"))}
-    if(a.sport==="bike"){if(+v("tsW"))r.ftp=Math.round(+v("tsW")*0.95);if(+v("tsHr")&&!o.lthr)r.lthr=Math.round(+v("tsHr"))}
+    if(a.sport==="bike"){if(+v("tsW"))r.ftp=Math.round(+v("tsW")*0.95);if(+v("tsHr"))r.lthrBike=Math.round(+v("tsHr"))} /* v106: Radtest nur für die Radschwelle */
     if(a.sport==="swim"){const t4=msP(v("tsT4")),t2=msP(v("tsT2"));if(t4&&t2&&t4>t2)r.css=Math.round((t4-t2)/2)}
-    const L=[];if(r.lthr)L.push(`Schwellenpuls ${r.lthr}`);if(r.runPace)L.push(`Schwellentempo ${fT(r.runPace)} pro km`);if(r.ftp)L.push(`FTP ${r.ftp} W`);if(r.css)L.push(`Schwimm-Schwelle ${fT(r.css)} pro 100 m`);
+    const L=[];if(r.lthr)L.push(`Schwellenpuls ${r.lthr}`);if(r.lthrBike)L.push(`Schwellenpuls Rad ${r.lthrBike}`);if(r.runPace)L.push(`Schwellentempo ${fT(r.runPace)} pro km`);if(r.ftp)L.push(`FTP ${r.ftp} W`);if(r.css)L.push(`Schwimm-Schwelle ${fT(r.css)} pro 100 m`);
     $("tsOut").textContent=L.length?"Ergebnis: "+L.join(", "):(a.sport==="swim"&&msP(v("tsT4"))&&msP(v("tsT2"))?"Die 400 m müssen länger dauern als die 200 m.":"");return r};
   el.querySelectorAll("input").forEach(i=>i.addEventListener("input",calc));calc();
   const done=()=>{const s=store.get("imTestSeen",[]);s.push(a.id);store.set("imTestSeen",s.slice(-50));el.remove()};
   $("tsNo").onclick=done;
   $("tsSave").onclick=async()=>{const r=calc();if(!Object.keys(r).length){$("tsOut").textContent="Bitte mindestens einen Wert eintragen.";return}
+    {const T=testLog();if(!T.some(x=>x.id===a.id)){T.push({id:a.id,date:a.date,sport:a.sport,manual:true});store.set("imTestLog",T.slice(-30))}} /* v106: erst nach gültiger Eingabe als Test zählen */
     settings.own=Object.assign({},settings.own||{},r);store.set("imSettings",settings);done();try{applyOwn(DATA);render()}catch(e){}}}
 render=(f=>function(){const r=f.apply(this,arguments);try{renderTestCard(DATA)}catch(e){}return r})(render);
 
@@ -4353,7 +4354,6 @@ renderTestCard=(f=>function(D){const a=testFound(D),done=store.get("imTestAuto",
         const L=testLog();L.push({id:a.id,date:a.date,sport:a.sport,vals});store.set("imTestLog",L.slice(-30));d[a.id]={state:"saved",vals,old:cur,prevOwn}}}
     store.set("imTestAuto",d);TESTBUSY=false;try{applyOwn(DATA);render()}catch(e){}}).catch(()=>{const d=store.get("imTestAuto",{});d[a.id]={state:"none"};store.set("imTestAuto",d);TESTBUSY=false;try{render()}catch(e){}})})(renderTestCard);
 /* manuell übernommene Testwerte ebenfalls im Protokoll vermerken */
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="tsSave"){const a=testFound(DATA);if(a){const L=testLog();L.push({id:a.id,date:a.date,sport:a.sport,manual:true});store.set("imTestLog",L.slice(-30))}}},true);
 /* Einstellungen: aktuelle Werte aus der Datenquelle als Platzhalter, letzter Test */
 (function(){const m=$("mSet");if(!m)return;const fill=()=>{if(!m.classList.contains("open"))return;const Z=(DATA&&DATA.zonesSrc)||{},ph=(id,v,t)=>{const e=$(id);if(e)e.placeholder=v?"Quelle: "+(t?t(v):v):(id==="oRun"?"z. B. 4:10":id==="oCss"?"z. B. 1:45":"")};
   ph("oLthr",(Z.run||{}).lthr);ph("oLthrB",(Z.bike||{}).lthr);ph("oFtp",(Z.bike||{}).ftp);ph("oMax",(Z.run||{}).max);ph("oRun",(Z.run||{}).tp?Math.round(1000/Z.run.tp):null,fT);ph("oCss",(Z.swim||{}).tp?Math.round(100/Z.swim.tp):null,fT);
@@ -4897,7 +4897,7 @@ function triLeg(tr,a){return["swim","t1","bike","t2","run"].find(k=>tr.L[k]&&Str
 function triTimes(tr){const L=tr.L,o=Object.assign({},tr.rec.off||{}),gap=(a,b)=>tS(a)!=null&&tS(b)!=null?Math.max(0,Math.round((tS(b)-tE(a))/1000)):null;
   const w={swim:aDur(L.swim),t1:L.t1?aDur(L.t1):gap(L.swim,L.bike),bike:aDur(L.bike),t2:L.t2?aDur(L.t2):gap(L.bike,L.run),run:aDur(L.run)};
   const D=Object.assign({},TRID[tr.kind].d,tr.rec.dist||{}),P=["swim","t1","bike","t2","run"];
-  const offTot=["swim","bike","run"].every(k=>o[k]!=null)?P.reduce((s,k)=>s+(o[k]||0),0):null;
+  const offTot=["swim","bike","run"].every(k=>o[k]!=null)?P.reduce((s,k)=>s+(o[k]!=null?o[k]:(w[k]||0)),0):null;/* v106: fehlender Wechsel aus der Uhr */
   return{w,o,D,offTot,watchTot:P.reduce((s,k)=>s+(w[k]||0),0)}}
 function triSave(d,fn){const S=triStore(),r=S[d]||{};fn(r);S[d]=r;store.set("imTri",S);TRIV++}
 /* Ist eine Einheit ein Wettkampf? */
@@ -5445,6 +5445,7 @@ function rampIssues(items){const I=(items||[]).filter(x=>x&&x.date).slice().sort
 planGate=(f=>function(items){const r=f.apply(this,arguments);try{r.issues=r.issues.filter(x=>x.k!=="steig").concat(rampIssues(items))}catch(e){}return r})(planGate);
 function hms(t){t=Math.round(+t||0);return`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
 function raceResult(rc){try{const A=(DATA.activities||[]).filter(a=>a.date===rc.date&&["run","bike","swim"].includes(a.sport));if(!A.length)return"";
+  if(["Sprint","Olympisch","70.3","Langdistanz"].includes(rc.kind)){const tr=typeof triOfDate==="function"?triOfDate(rc.date):null;if(tr){const T=triTimes(tr);return`Ergebnis: ${hms(T.offTot||T.watchTot)}${T.offTot?" (offizielle Zeit)":" laut Uhr mit Wechseln"}.`}}/* v106: nur die Teile des Triathlons */
   if(["Sprint","Olympisch","70.3","Langdistanz"].includes(rc.kind))return`Ergebnis: ${hms(A.reduce((s,a)=>s+(a.secs||0),0))} laut Uhr (alle Teile ohne Wechsel).`;
   const sp=rc.kind==="Rad lang"?"bike":"run",a=A.filter(x=>x.sport===sp).sort((x,y)=>(y.km||0)-(x.km||0))[0];if(!a)return"";const o=typeof offOf==="function"?offOf(a):null,tt=o&&o.t?o.t:a.secs,km=o&&o.d?o.d/1000:a.km;
   return`Ergebnis: ${hms(tt)}${km?" für "+nf(km,1)+" km":""}${o&&o.t?" (offizielle Zeit)":""}.`}catch(e){return""}}
@@ -6526,6 +6527,11 @@ window.fetch=(f=>function(u,o){try{const h=o&&o.headers;if(h&&typeof h==="object
 /* ---------- v105 ---------- */
 /* Prüfung 08.12., Paket 3: toter Code entfernt (alte Fassungen von obDraw, obSave, wrapOpen aus V17 und V20, aiWeekly-Inhalt, fuelHint, ringsHTML,
    Profil-Bearbeiten aus V40, Vergleich „vor 3 Monaten“, offizielle Zeit aus V70, überschriebene Handler im Zieldialog). Sichtbar ändert sich nichts. */
+
+/* ---------- v106 ---------- */
+/* Prüfung 08.12., B6 bis B15: Plan-Knopf, Ruhetag-Erkennung, Schwellenpuls Rad, Testprotokoll erst nach Speichern, FTP nach Datum,
+   Triathlon-Ergebnis mit Wechseln, Kraft-Vorschau ohne Aufwärmen, Übungsbilder ohne Dauerschleife, Bestzeiten-Cache, Rückblick ohne Einheiten.
+   Geändert direkt an den jeweiligen Stellen (Kommentar v106). */
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
