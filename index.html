@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-WsQpPismb048Y9jtXo9DThLfoW4aNJLbGE/ts60UE+4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-NPSQSPZDY7+jEhGZPdEO4ZEd3x8tiHDhK0FxVEwFqUE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1257,7 +1257,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="102";
+const VERSION="103";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1739,8 +1739,9 @@ loadGoal();
 async function writeNote(date,text,name){
   name=name||"Coach "+date;
   if(!isLive()){const l=store.get("imDemoNotes",[]).filter(n=>n.name!==name);l.push({id:"n"+date,date,name,text});store.set("imDemoNotes",l);await load();return 1}
-  for(const n of (DATA.notes||[]).filter(n=>n.name===name))await api("/events/"+encodeURIComponent(n.id),{method:"DELETE"});
+  const alt=(DATA.notes||[]).filter(n=>n.name===name); /* v103: erst neu anlegen, dann die alte löschen */
   await api("/events",{method:"POST",body:JSON.stringify({category:"NOTE",start_date_local:date+"T00:00:00",end_date_local:addDays(date,1)+"T00:00:00",name,description:text})});
+  for(const n of alt)await api("/events/"+encodeURIComponent(n.id),{method:"DELETE"});
   await load();return 1;
 }
 window.coach={live:()=>isLive(),version:VERSION,writeNote,summary:()=>coachText(),data:()=>DATA,importPlan:async items=>{const n=await importPlan(items);await load();return n},deletePlanned:async ids=>{for(const id of ids)await api("/events/"+encodeURIComponent(id),{method:"DELETE"});await load();return ids.length}};
@@ -1954,7 +1955,7 @@ async function aiPlan(manual){
     const rs=await planResearch(D);const o=jsonFrom(await claude(pr+rs,32000));const items=parsePlan(JSON.stringify(o.workouts||[])).filter(x=>x.date>=from);
     if(!items.length)throw new Error("Die KI hat keine Einheiten geliefert.");
     if(o.phases&&o.phases.length)await writeNote(t,[...o.phases.map(p=>`Phase: ${p.from} | ${p.to} | ${p.name} | ${p.focus||""}`),`Zieldatum: ${o.target_date||g.gDate||""}`].join("\n"),"Coach Plan Übersicht");
-    if(manual)await delCoachFrom(from);const n=await importPlan(items);ensureExArt(items.filter(x=>/weight|strength/i.test(x.sport)).flatMap(x=>parseStr(x.description).filter(y=>!y.warm)));await load();if($("coachHint"))$("coachHint").textContent=`${n} Einheiten eingetragen. ${o.note||""}`;
+    const alt=DATA.planned.filter(p=>p.coach&&p.date>=from&&p.id);const n=await importPlan(items);if(manual)await delCoachFrom(from,alt); /* v103: erst anlegen, dann löschen */ensureExArt(items.filter(x=>/weight|strength/i.test(x.sport)).flatMap(x=>parseStr(x.description).filter(y=>!y.warm)));await load();if($("coachHint"))$("coachHint").textContent=`${n} Einheiten eingetragen. ${o.note||""}`;
   }catch(e){if($("coachHint"))$("coachHint").textContent="Fehler: "+e.message;if(manual)throw e}
   finally{const bb=$("btnAiPlan");if(bb){bb.disabled=false;bb.dataset.sure=""}}
 }
@@ -2227,8 +2228,9 @@ function metricTiles(D){const h=D.hrvStat,r=D.rhrStat,sw=sleepLast(D),tsb=D.pmc?
 function fuelData(w){const k=spKey(w.sport||w.label),z=w.zone?zNum(w.zone):2,inside=/rolle|zwift|indoor|laufband|trainer/i.test((w.title||"")+" "+(w.description||""));
   return esc(JSON.stringify({h:Math.round((w.minutes||60)/15)/4,int:z<=2?"locker":"mittel",where:k==="swim"||inside?"in":"out"}))}
 async function toCal(w,btn){const t=today(),k=spKey(w.sport),sp=SPAPI[k];if(!sp)return;btn.disabled=true;btn.textContent="Trage ein …";
-  try{for(const p of DATA.planned.filter(p=>p.date===t&&p.coach&&p.id))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});
-    await importPlan([{date:t,sport:sp,name:w.title||"Training",minutes:w.minutes||0,description:w.description||""}]);await load()}
+  try{const alt=DATA.planned.filter(p=>p.date===t&&p.coach&&p.id); /* v103: erst anlegen, dann löschen */
+    await importPlan([{date:t,sport:sp,name:w.title||"Training",minutes:w.minutes||0,description:w.description||""}]);
+    for(const p of alt)await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});await load()}
   catch(e){btn.disabled=false;btn.textContent="Fehler: "+e.message}}
 $("coachCard").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const w=(window.__cw||[])[+b.dataset.cal];if(!w)return;
   if(b.dataset.sure!=="1"){const ex=DATA.planned.some(p=>p.date===today()&&p.coach);b.dataset.sure="1";b.textContent=ex?"Geplante Einheit ersetzen?":"Für heute eintragen?";return}toCal(w,b)});
@@ -2269,7 +2271,7 @@ async function aiPlanCheck(){const b=$("pcBtn");b.disabled=true;b.textContent="D
 async function applyPC(){const b=$("pcApply");b.disabled=true;b.textContent="Übernehme …";
   try{for(const c of PCR.changes){if(c.action==="delete")await api("/events/"+encodeURIComponent(c.id),{method:"DELETE"});else await api("/events/"+encodeURIComponent(c.id),{method:"PUT",body:JSON.stringify({start_date_local:c.date+"T00:00:00"})})}PCR=null;MOVED=[];await load()}
   catch(e){b.disabled=false;b.textContent="Fehler: "+e.message}}
-async function delCoachFrom(from){if(!isLive())return;for(const p of DATA.planned.filter(p=>p.coach&&p.date>=from&&p.id))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"})}
+async function delCoachFrom(from,liste){if(!isLive())return;for(const p of liste||DATA.planned.filter(p=>p.coach&&p.date>=from&&p.id))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"})}
 /* Ziel: Wettkampf direkt anlegen */
 function goalInfo(D){const t=today(),g=store.get("imGoal",{}),R=(D&&D.races)||[],up=R.filter(r=>r.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),main=up.find(r=>r.prio==="A")||up[0];
   const gr=g.gRace==="__new"?"":g.gRace;let race=gr?R.find(r=>String(r.id)===String(gr)):null;if(!race&&!g.gSet&&!g.gDate&&main)race=main;
@@ -2693,8 +2695,8 @@ REGELN
     await writeNote(t,txt.slice(0,14000));
     const w=o.workout,cp=pt.filter(p=>p.coach&&p.id);
     if(/angepasst/.test(ps.status||"")&&gi.src!=="extern"&&cp.length&&w&&w.minutes>0&&SPAPI[spKey(w.sport)]&&spKey(w.sport)!=="kombi"){
-      for(const p of cp)await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});
-      await importPlan([{date:t,sport:SPAPI[spKey(w.sport)],name:w.title||"Training",minutes:w.minutes,description:w.description||""}]);await load()}
+      await importPlan([{date:t,sport:SPAPI[spKey(w.sport)],name:w.title||"Training",minutes:w.minutes,description:w.description||""}]);
+      for(const p of cp)await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});await load()} /* v103: erst anlegen, dann löschen */
     if(w&&spKey(w.sport)==="kraft")ensureExArt(parseStr(w.description||"").filter(x=>!x.warm));
   }catch(e){aiErrMsg=e.message;if(manual)store.set("imAiDay","")}
   finally{aiBusy=false;render()}}
@@ -4006,7 +4008,9 @@ plDone=(f=>function(){PLLAST=PL?{o:PL.o,min:Math.max(1,Math.round((Date.now()-PL
 manAct=(f=>function(x){const a=f.apply(this,arguments);if(x.name)a.name=x.name;if(x.app)a.app=true;return a})(manAct);
 /* App-Eintrag entfernen, sobald die Uhr dieselbe Einheit liefert */
 prep=(o=>function(D){const M=store.get("imManual",[]);if(M.some(x=>x.app)){const real=D.activities.filter(a=>!a.manual);
-  const keep=M.filter(x=>!x.app||!real.some(a=>a.date===x.date&&(manAct(x).sport===a.sport||(x.sp==="kraft"&&actKey(a)==="kraft"))));if(keep.length!==M.length)store.set("imManual",keep)}return o(D)})(prep);
+  /* v103: nur dieselbe Einheit ersetzt den App-Eintrag: gleiche Art, Beginn höchstens 1,5 Stunden auseinander (tm ist beim App-Eintrag das Ende), Dauer ähnlich */
+  const gleich=(x,a)=>a.date===x.date&&(x.sp==="kraft"?actKey(a)==="kraft":manAct(x).sport===a.sport)&&Math.abs(+a.tm-(+x.tm-(+x.min||0)/60))<=1.5&&Math.abs((a.secs||0)/60-(+x.min||0))<=Math.max(15,(+x.min||0)*.4);
+  const keep=M.filter(x=>!x.app||!real.some(a=>gleich(x,a)));if(keep.length!==M.length)store.set("imManual",keep)}return o(D)})(prep);
 if(typeof toast!=="function")var toast=function(m){let t=$("toastV37");if(!t){t=document.createElement("div");t.id="toastV37";t.className="toast37";document.body.appendChild(t)}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),3500)};
 
 /* Krankheit: Hinweis auf Heute */
@@ -4604,17 +4608,20 @@ function watchExplain(k){const wi=watchInfo();
   return info(`<h3>Was ist auf der Uhr?</h3><p>Auf die Uhr kommt die Einheit, die heute im Plan steht. intervals.icu überträgt die geplanten Einheiten der nächsten Tage an ${provApp(wi)} und passt sie an, sobald sich der Plan ändert.</p><p>Wählst du heute etwas anderes, zum Beispiel Rad statt Laufen, oder empfiehlt die App eine leichtere Einheit, tippe auf „Stattdessen auf die Uhr“. Dann kommt die neue Einheit auf die Uhr und die alte wird aus dem Plan genommen. Mit „Plan-Einheit zurück auf die Uhr“ machst du das am selben Tag rückgängig.</p><p>Auf der Uhr erscheint die Änderung, sobald ${provApp(wi)} auf dem Handy synchronisiert hat. Öffne sie kurz, wenn es eilt.</p>${wi.last?`<p class="hint">Letzte Übertragung an Garmin: ${esc(new Date(wi.last).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} Uhr</p>`:""}`)}
 async function watchSwap(w){const D=DATA,t=today(),tp=todayPlan(D),o=tp[0]||null,m=swapAll(),rest=spKey(w.sport)==="rest";
   const keep=m[t]&&m[t].orig?m[t].orig:(o?{name:o.name,type:WTYPE[o.sport]||SPAPI[o.sport]||"Workout",desc:o.desc,secs:o.secs,coach:o.coach}:null);
+  /* v103: erst die neue Einheit anlegen und merken, dann die alte löschen. So geht bei einem Netzfehler nichts verloren */
+  let nid=null;if(!rest){const k=spKey(w.sport),r=await api("/events",{method:"POST",body:JSON.stringify({category:"WORKOUT",start_date_local:t+"T00:00:00",type:WTYPE[k]||"Workout",name:cleanT(w.title),description:w.description||"",moving_time:Math.round((w.minutes||0)*60)||undefined,external_id:"swap-"+t+"-"+Date.now().toString(36)})});nid=r&&r.id!=null?r.id:null}
+  m[t]={orig:keep,ts:Date.now(),nid};Object.keys(m).forEach(d=>{if(d<addDays(t,-10))delete m[d]});store.set("imSwap",m);
   if(o)await api("/events/"+encodeURIComponent(o.id),{method:"DELETE"});
-  if(!rest){const k=spKey(w.sport);await api("/events",{method:"POST",body:JSON.stringify({category:"WORKOUT",start_date_local:t+"T00:00:00",type:WTYPE[k]||"Workout",name:cleanT(w.title),description:w.description||"",moving_time:Math.round((w.minutes||0)*60)||undefined,external_id:"swap-"+t+"-"+Date.now().toString(36)})})}
-  m[t]={orig:keep,ts:Date.now()};Object.keys(m).forEach(d=>{if(d<addDays(t,-10))delete m[d]});store.set("imSwap",m);setChoice(rest?null:w);await load()}
+  setChoice(rest?null:w);await load()}
 async function watchUndo(){const D=DATA,t=today(),m=swapAll(),s=m[t];if(!s||!s.orig)return;
-  for(const p of todayPlan(D).filter(p=>!p.coach&&cleanT(p.name)!==cleanT(s.orig.name)))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});
   const o=s.orig;await api("/events",{method:"POST",body:JSON.stringify({category:"WORKOUT",start_date_local:t+"T00:00:00",type:o.type,name:o.name,description:o.desc||"",moving_time:o.secs||undefined,external_id:(o.coach?"coach-":"swap-back-")+t+"-r-"+Date.now().toString(36)})});
+  /* v103: nur die getauschte Einheit löschen, nie eigene Einheiten des Tages. Tausch ohne gemerkte Nummer (vor V103): nichts löschen */
+  if(s.nid!=null&&todayPlan(D).some(p=>String(p.id)===String(s.nid)))await api("/events/"+encodeURIComponent(s.nid),{method:"DELETE"});
   delete m[t];store.set("imSwap",m);setChoice(null);await load()}
 $("coachCard").addEventListener("click",async e=>{const inf=e.target.closest("[data-winfo]");if(inf){watchExplain(inf.dataset.winfo);return}
   const b=e.target.closest("[data-wswap],[data-wundo]");if(!b)return;b.disabled=true;const txt=b.textContent;b.textContent="Überträgt …";
   try{if(b.dataset.wundo)await watchUndo();else{const W=window.__cw||[],w=W[+b.dataset.wswap];if(w)await watchSwap(w)}}catch(err){b.disabled=false;b.textContent=txt;alert37("Hat nicht geklappt: "+err.message)}});
-function alert37(m){if(typeof toast37==="function")toast37(m);else{const t=$("toastV37");if(t){t.textContent=m;t.classList.add("on")}}}
+function alert37(m){toast(m)} /* v103: toast37 gab es nie, Fehler waren unsichtbar */
 coachText=(f=>function(){const s=f.apply(this,arguments),sw=swapAll()[today()];if(!sw||!sw.orig)return s;const x=`\nHEUTE GETAUSCHT: Der Nutzer hat die Plan-Einheit „${sw.orig.name}“ durch eine andere ersetzt.`;const i=s.indexOf("\nANTWORTFORMAT");return i<0?s+x:s.slice(0,i)+x+s.slice(i)})(coachText);
 
 /* ---------- v55 ---------- */
@@ -5639,7 +5646,8 @@ function pbAll(){return store.get("imPauseBak",[])||[]}
 function pbSave(L){const y=addDays(today(),-1);L.forEach(b=>{b.items=b.items.filter(x=>x.date>=y)});store.set("imPauseBak",L.filter(b=>b.items.length).slice(-20))}
 function pbItem(p){return{date:p.date,type:WTYPE[p.sport]||SPAPI[p.sport]||"Workout",name:p.name||"",desc:p.desc||"",secs:p.secs||0,sport:p.sport}}
 async function pbTake(key,kind,list){if(!list||!list.length)return 0;const L=pbAll();let b=L.find(x=>x.key===key&&x.kind===kind);if(!b){b={key,kind,items:[]};L.push(b)}let n=0;
-  for(const p of list){if(isLive())await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});else DATA.planned=DATA.planned.filter(x=>x!==p);b.items.push(pbItem(p));n++;pbSave(L)}
+  for(const p of list){const it=pbItem(p);b.items.push(it);pbSave(L); /* v103: erst sichern, dann löschen */
+    if(isLive()){try{await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"})}catch(e){b.items=b.items.filter(x=>x!==it);pbSave(L);throw e}}else DATA.planned=DATA.planned.filter(x=>x!==p);n++}
   return n}
 function pbCount(key,kind){const t=today();return pbAll().filter(b=>b.key===key&&(!kind||b.kind===kind)).reduce((s,b)=>s+b.items.filter(x=>x.date>=t).length,0)}
 async function pbBack(key,ok){const t=today(),L=pbAll();let n=0;
@@ -6027,7 +6035,7 @@ async function syncAuspacken(buf,code){const b=new Uint8Array(buf);if(b.length<5
 function syncKopf(code,x){return Object.assign({"x-zugang":code,"x-geraet":devId()},x||{})}
 function syncSpaeter(){if(!syncAn())return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(()=>syncJetzt("aenderung"),20000)}
 async function syncJetzt(grund,o){if(!syncAn()||SYNC.laeuft)return"aus";SYNC.laeuft=true;clearTimeout(SYNC.timer);SYNC.timer=null;let r="fehler";
-  try{for(let v=0;v<3;v++){r=await syncRunde(o||{});if(r!=="konflikt")break}}catch(e){SYNC.fehler="netz";r="fehler"}
+  try{for(let v=0;v<3;v++){if(v&&!syncAn())break;r=await syncRunde(o||{});if(r!=="konflikt")break}}catch(e){SYNC.fehler="netz";r="fehler"}
   finally{SYNC.laeuft=false;try{s87Zeigen()}catch(e){}}
   if(r==="neu")syncNeuDa();return r}
 async function syncRunde(o){const code=settings.aiKey,kh=srvKh(code),I=syncInfo(),gleich=I.k===kh&&!o.neu;
@@ -6035,7 +6043,8 @@ async function syncRunde(o){const code=settings.aiKey,kh=srvKh(code),I=syncInfo(
   if(g.status===401||g.status===429){SYNC.fehler=g.status===401?"zugang":"gesperrt";return"fehler"}
   if(g.status!==200&&g.status!==204){SYNC.fehler="netz";return"fehler"}
   const stand=+(g.headers.get("x-stand")||0);let R=null,rt=gleich?(I.rt||{}):{},salt=gleich&&I.salt?syncUnhex(I.salt):null;
-  if(g.status===200){const buf=await g.arrayBuffer();if(o.neu){R={};rt={}}else{try{const x=await syncAuspacken(buf,code);R=x.obj.keys||{};salt=x.salt;rt={};Object.keys(R).forEach(k=>rt[k]=R[k].t)}catch(e){SYNC.fehler="schluessel";return"fehler"}}}
+  if(g.status===200){const buf=await g.arrayBuffer();if(o.neu){R={};rt={}}else{try{const x=await syncAuspacken(buf,code);R=x.obj.keys||{};salt=x.salt;rt={};Object.keys(R).forEach(k=>rt[k]=R[k].t)}catch(e){SYNC.fehler=e&&e.message==="gzip"?"gzip":"schluessel";return"fehler"}}}
+  else if(stand===0&&gleich&&I.stand>0){store.set("imSyncOk",0);localStorage.removeItem("imSyncInfo");localStorage.removeItem("imSyncNeu");SYNC.fehler="geloescht";return"fehler"} /* v103: auf einem anderen Gerät gelöscht */
   else if(stand===0){R={};rt={}}
   if(!salt||salt.length!==16)salt=crypto.getRandomValues(new Uint8Array(16));
   const T=syncT(),P=syncLies("imSyncNeu",{})||{};let neu=false;
@@ -6075,9 +6084,9 @@ async function syncHolen(code){code=String(code||"").trim();if(!code)return{f:"B
   const setzeCode=()=>{settings.aiKey=code;store.set("imSettings",settings)};
   if(g.status===204){setzeCode();return{leer:true}}
   if(g.status!==200)return{f:"Server nicht erreichbar. Bitte versuch es später nochmal."};
-  let x;try{x=await syncAuspacken(await g.arrayBuffer(),code)}catch(e){return{f:"Die Sicherung lässt sich mit diesem Code nicht öffnen."}}
-  const R=x.obj.keys||{},T=syncT(),rt={};let n=0;
-  Object.keys(R).forEach(k=>{const r=R[k];if(!syncTeil(k)||!r)return;rt[k]=r.t;try{localStorage.setItem(k,k==="imSettings"?syncMitGeheim(r.v,code):r.v);T[k]=r.t;n++}catch(e){}});
+  let x;try{x=await syncAuspacken(await g.arrayBuffer(),code)}catch(e){return{f:e&&e.message==="gzip"?"Dieser Browser kann die Sicherung nicht öffnen. Bitte aktualisiere ihn.":"Die Sicherung lässt sich mit diesem Code nicht öffnen."}}
+  const R=x.obj.keys||{},T=syncT(),rt={},dabei=syncInfo().k===srvKh(code);let n=0;
+  Object.keys(R).forEach(k=>{const r=R[k];if(!syncTeil(k)||!r)return;rt[k]=r.t;if(dabei&&(T[k]||0)>r.t)return; /* v103: neuere Einträge auf diesem Gerät bleiben */try{localStorage.setItem(k,k==="imSettings"?syncMitGeheim(r.v,code):r.v);T[k]=r.t;n++}catch(e){}});
   if(!R.imSettings){setzeCode()}
   syncSchreib("imSyncT",T);localStorage.removeItem("imSyncNeu");
   syncSchreib("imSyncInfo",{k:srvKh(code),stand:+(g.headers.get("x-stand")||0),rt,zeit:g.headers.get("x-zeit"),salt:syncHex(x.salt)});
@@ -6124,7 +6133,7 @@ function s87Zeit(iso){try{const d=new Date(iso),h=new Date(),t=d.toLocaleTimeStr
 function s87Zeigen(){const st=$("s87Stand");if(!st)return;const an=!!store.get("imSyncOk",0),I=syncInfo(),au=$("s87Auto");if(au)au.checked=an&&srvOn();
   const F={zugang:"Der Zugangscode stimmt nicht.",gesperrt:"Zu viele falsche Versuche. Bitte später nochmal.",schluessel:"Die Sicherung lässt sich mit diesem Code nicht öffnen. Mit „Jetzt sichern“ legst du eine neue an.",
     groesse:"Deine Daten sind zu groß für die Sicherung.",tag:"Heute wurde schon sehr oft gesichert. Morgen geht es weiter.",netz:"Server gerade nicht erreichbar. Die App versucht es später nochmal.",
-    code:"Trag zuerst deinen Zugangscode ein.",aus:"Schalte zuerst „Automatisch sichern“ ein.",geloescht:"Sicherung gelöscht. Automatisch sichern ist aus."};
+    code:"Trag zuerst deinen Zugangscode ein.",aus:"Schalte zuerst „Automatisch sichern“ ein.",geloescht:"Sicherung gelöscht. Automatisch sichern ist aus.",gzip:"Dieser Browser kann die Sicherung nicht öffnen. Bitte aktualisiere ihn. Deine Sicherung bleibt unverändert."};
   let t,cls="";
   if(SYNC.fehler&&F[SYNC.fehler]){t=F[SYNC.fehler];cls=SYNC.fehler==="geloescht"?"":"bad"}
   else if(!srvOn())t=F.code;
@@ -6187,7 +6196,7 @@ setTimeout(()=>{try{if(srvOn()&&!konsensOk()&&!KONSENS_GEZEIGT&&!document.queryS
     $("cDs88").onclick=dsZeigen;$("cImp88").onclick=impZeigen}
   const g=$("sgAcc"),st=$("s87Stand"),sw=$("s87Auto")&&$("s87Auto").closest(".nwrow");if(g&&st&&!$("k88Stand")){(sw||st).insertAdjacentHTML("beforebegin",'<div class="s87st" id="k88Stand"></div><div class="setlinks"><button class="lnk" type="button" id="k88An">Einwilligung für die KI geben</button><button class="lnk s87del" type="button" id="k88Weg">Einwilligung widerrufen</button></div>');
     $("k88An").onclick=()=>{close("mSet");konsensZeigen()};
-    $("k88Weg").onclick=()=>{const k=store.get("imKonsens",{})||{};store.set("imKonsens",Object.assign(k,{widerruf:Date.now(),ki:false}));store.set("imSyncOk",0);
+    $("k88Weg").onclick=async()=>{const k=store.get("imKonsens",{})||{};store.set("imKonsens",Object.assign(k,{widerruf:Date.now(),ki:false}));try{await syncJetzt("widerruf")}catch(e){} /* v103: Widerruf erreicht die Sicherung */store.set("imSyncOk",0);
       try{s87Zeigen()}catch(e){}k88Stand();toast("Einwilligung widerrufen. KI und Sicherung sind aus. Die Sicherung auf dem Server löschst du mit „Sicherung löschen“.")}}
   const t=$("s87Text");if(t&&!$("s87Ds")){t.insertAdjacentHTML("beforeend",' <a href="#" id="s87Ds">Datenschutz</a>');$("s87Ds").onclick=e=>{e.preventDefault();e.stopPropagation();dsZeigen()}}
 }catch(e){}})();
@@ -6594,6 +6603,10 @@ daten93=(f=>function(){const o=f.apply(this,arguments);try{const t=gar101Quelle(
 /* 6.7: Zugangscode als „authorization: Bearer …“ statt „x-zugang“. Cloudflare schwärzt diese Kopfzeile in Protokollen.
    Eine Hülle um fetch ändert alle Aufrufe an einer Stelle. Der Server nimmt „x-zugang“ weiter an (ältere Versionen). */
 window.fetch=(f=>function(u,o){try{const h=o&&o.headers;if(h&&typeof h==="object"&&!(h instanceof Headers)&&h["x-zugang"]!=null){const k=Object.assign({},h);k.authorization="Bearer "+k["x-zugang"];delete k["x-zugang"];o=Object.assign({},o,{headers:k})}}catch(e){}return f.call(this,u,o)})(window.fetch);
+
+/* ---------- v103 ---------- */
+/* Prüfung 08.12., Paket 1 (Datenverlust): Fehler direkt an der Stelle behoben, jeweils mit Kommentar „v103“.
+   Sicherung (Löschen auf anderem Gerät, Widerruf, gzip, Zurückholen), Tausch für die Uhr, erst anlegen dann löschen in intervals.icu, App-Einheiten. */
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
