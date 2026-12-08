@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-bFFv0R9Kxwgxf+bs/R3s16e0WqO08xrQTErCvRQsUD4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-5EvH24aazd83vshWQP45XgUxrqabizuN8OZfEd2n8PM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -945,7 +945,6 @@ h3>.tag,.cx-h>.tag{display:table;margin:8px 0 2px;font-size:12px}
 #chkRec,#raceHid{margin-bottom:14px}
 .wos .wosm{color:var(--muted)}.qctx{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-size:14px}.qctx button{font-size:16px;padding:2px 6px}.askwo{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px}.askwo svg{width:18px;height:18px}
 .sig .src{display:none}
-.offrow{margin-top:14px;padding:12px;border-radius:14px;background:var(--card2,rgba(255,255,255,.05))}.offrow span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.offin{display:flex;gap:8px;align-items:center;margin-top:8px}.offin input{flex:1;min-width:0}
 [data-theme=dark]{color-scheme:dark}[data-theme=light]{color-scheme:light}
 #qOut{display:flex;flex-direction:column-reverse;margin:4px 0 10px}#qOut:empty{display:none}#qOut:not(:empty)+.qsug{display:none}
 .wvm{display:grid;gap:8px;margin:14px 0;text-align:left}.wvm div{display:grid;grid-template-columns:1fr auto 72px;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15)}.wvm span{opacity:.8}.wvm em{font-style:normal;text-align:right;opacity:.85}.wvm em.up{color:#7dffb0;opacity:1}.wvm em.down{color:#ffb3b3;opacity:1}
@@ -1257,7 +1256,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="104";
+const VERSION="105";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1797,15 +1796,7 @@ function noteBy(name){return(DATA&&DATA.notes||[]).find(n=>n.name===name)}
 function lockOnce(k){const v=store.get("imLock",{});if(v[k])return false;v[k]=Date.now();store.set("imLock",v);return true}
 function unlock(k){const v=store.get("imLock",{});delete v[k];store.set("imLock",v)}
 function actLine(a){return`${a.date} ${SPORTS[a.sport].n} (${a.type||""}): ${a.name}, ${fH(a.secs)} h, ${nf(a.km,2)} km${a.hr?", Ø HF "+Math.round(a.hr):""}${a.maxhr?", max HF "+Math.round(a.maxhr):""}${a.np?", NP "+Math.round(a.np)+" W":""}${a.if?", IF "+nf(a.if,2):""}${a.load?", Last "+nf(a.load):""}${a.dec!=null?", Entkopplung "+nf(a.dec,1)+" %":""}${a.elev?", "+Math.round(a.elev)+" Hm":""}${a.sport==="run"&&a.km>0?", Pace "+fT(a.secs/a.km)+" /km":""}${a.sport==="swim"&&a.km>0?", "+fT(a.secs/(a.km*10))+" /100 m":""}`}
-async function aiWeekly(mon,manual){
-  const k="week"+mon;if(!manual&&!lockOnce(k))return;
-  try{
-    const D=DATA,end=addDays(mon,6),acts=D.activities.filter(a=>a.date>=mon&&a.date<=end),pl=D.planned.filter(p=>p.date>=mon&&p.date<=end);
-    const pr=coachText().replace(/\nANTWORTFORMAT[\s\S]*$/,"")+`\n\nWOCHE ${mon} bis ${end}\nGemacht:\n${acts.map(actLine).join("\n")||"nichts"}\nGeplant:\n${pl.map(p=>`${p.date} ${SPORTS[p.sport].n}: ${p.name}${p.secs?", "+fH(p.secs)+" h":""}`).join("\n")||"kein Plan"}\n\nAUFGABE\nWochenrückblick wie ein Trainer. Antworte nur mit JSON in einem json-Codeblock: {"headline":"max. 60 Zeichen","good":["2 bis 3 Punkte, was gut lief"],"improve":["1 bis 2 Punkte, was besser geht"],"next":"ein bis zwei Sätze, worauf es nächste Woche ankommt"}`;
-    const o=jsonFrom(await claude(pr,2500));
-    await writeNote(end,[`Titel: ${o.headline||""}`,...(o.good||[]).map(x=>"+ "+x),...(o.improve||[]).map(x=>"! "+x),`Nächste: ${o.next||""}`].join("\n"),"Coach Woche "+mon);
-  }catch(e){unlock(k);if(manual)throw e}
-}
+async function aiWeekly(){} /* v105: wird in v68 ganz ersetzt (aiWeekly=withLab(async function…)) */
 async function aiProg(manual){
   const t=today(),k="prog"+t;if(!manual&&!lockOnce(k))return; /* v104: Sperre je Tag, alle zwei Wochen regelt der Aufrufer */
   try{
@@ -1876,7 +1867,6 @@ function weekText(g){const a=weekArr(g);const d=DAYN.filter((_,i)=>a[i]>0).map((
 function avgHours(D,w=6){const t=today(),mon=monday(t);let s=0;D.activities.forEach(a=>{if(a.date>=addDays(mon,-7*w)&&a.date<addDays(mon,0))s+=a.secs});return s/3600/w}
 function renderDays(){const g=store.get("imGoal",{}),a=weekArr(g);$("dayPick").innerHTML=a.map((v,i)=>`<button data-i="${i}" class="d${v}">${DAYN[i]}<small>${["frei","Training","lang"][v]}</small></button>`).join("")}
 $("dayPick").onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=store.get("imGoal",{}),a=weekArr(g);a[+b.dataset.i]=(a[+b.dataset.i]+1)%3;$("gDays").value=a.join(",");saveGoal();renderDays()};
-$("gClose").onclick=$("gDone").onclick=()=>{saveGoal();close("mGoal");if(DATA)render()};
 /* Unterbereiche Training */
 let TSUB=store.get("imTsub","plan");
 function setSub(s){TSUB=s;store.set("imTsub",s);document.querySelectorAll("[data-sub]").forEach(x=>x.classList.toggle("on",x.dataset.sub===s));document.querySelectorAll("#tseg button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));if(DATA)renderCharts()}
@@ -1922,7 +1912,6 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if
 /* Details: Kennzahlen */
 /* Details: Bestwerte */
 /* Details: geplante Einheit */
-function fuelHint(min,int){const h=min/60;if(h<1.25)return"";const c=h<2?"30 bis 45":h<2.5?"30 bis 60":"60 bis 90";return`Verpflegung: ${c} g Kohlenhydrate und 400 bis 750 ml pro Stunde.`}
 /* Erholungswert und Belastung */
 function recovery(D){const t=today(),h=D.hrvStat,r=D.rhrStat,s=D.sleepNow;if(!h.r)return null;
   const z=(h.rln-h.m)/(h.s||1);let v=60+z*20;const parts=[["HRV",Math.round(z*20)]];
@@ -2015,9 +2004,6 @@ const SPX={rest:{n:"Ruhetag",c:"var(--muted)"},kombi:{n:"Kombi",c:"var(--acc)"}}
 const spInfo=k=>SPORTS[k]||SPX[k]||SPORTS.other;
 const zNum=z=>Math.max(1,Math.min(7,+(String(z||"").match(/\d/)||[1])[0]));
 function sleepLast(D){return D.sleepW||null}
-function ringsHTML(D){return`<div class="cx-m">${ringData(D).map(x=>{const col=x.lv===2?"var(--red)":x.lv===1?"var(--yellow)":x.c;
-  return`<div class="rg tap" data-k="${x.k}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--ringbg)" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(x.f*94.2).toFixed(1)} 94.2"/></svg><div><b>${x.v}</b><span>${x.lab}</span><em style="color:${x.lv?col:"var(--muted)"}">${x.lv?"⚠ ":""}${esc(x.st)}</em></div></div>`}).join("")}</div>
-  <div class="hint rlegend">Voller Ring: oberes Ende deines Normalbereichs. Gelb oder Rot mit ⚠: außerhalb.</div>`}
 const hlNum=s=>esc(s).replace(/([+−-]?\d+(?:[.,]\d+)?(?:\s?(?:%|ms|h|min|km|W|bpm|\/min|Schläge|Tage|Nächte))?)/g,"<b>$1</b>");
 const whyTag=s=>/HRV/i.test(s)?["HRV","var(--hrv)"]:/Ruhepuls/i.test(s)?["Ruhepuls","var(--rhr)"]:/Schlaf/i.test(s)?["Schlaf","var(--sleep)"]:/krank|infekt|verletz|pause/i.test(s)?["Gesundheit","var(--red)"]:/Form|Ermüdung|Fitness|Last|CTL|ATL|TSB/i.test(s)?["Belastung","var(--form)"]:/Wettkampf|Ziel|Ironman|Plan/i.test(s)?["Plan","var(--acc)"]:null;
 const TGT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
@@ -2124,7 +2110,6 @@ document.addEventListener("click",e=>{if(e.target.closest(".grip"))return;const 
   document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end)})();
 /* Ziel */
 $("gRace").addEventListener("change",()=>{goalUI();saveGoal()});$("gSrc").addEventListener("change",()=>{goalUI();saveGoal()});
-$("gDone").onclick=$("gClose").onclick=()=>{$("gSet").value="1";saveGoal();close("mGoal");if(DATA)render()};
 async function delPlan(b){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Alle Einheiten von der KI ab heute löschen?";b.classList.add("red");return}
   b.disabled=true;b.textContent="Lösche …";const t=today(),ids=DATA.planned.filter(p=>p.coach&&p.date>=t&&p.id).map(p=>p.id);
   try{if(isLive()){for(const id of ids)await api("/events/"+encodeURIComponent(id),{method:"DELETE"});const ov=noteBy("Coach Plan Übersicht");if(ov)await api("/events/"+encodeURIComponent(ov.id),{method:"DELETE"})}await load()}
@@ -2294,7 +2279,6 @@ $("nrSave").onclick=async()=>{const name=$("nrName").value.trim(),date=$("nrDate
   b.disabled=true;b.textContent="Speichere …";try{const id=await createRace(name,date,$("nrPrio").value,$("nrSport").value);await load();fillRaceSel();
     const r=DATA.races.find(x=>String(x.id)===String(id))||DATA.races.find(x=>x.name===name&&x.date===date);$("gRace").value=r?String(r.id):"";saveGoal();goalUI();
     if(r&&hasAi()&&isLive())aiRaceInfo(r)}catch(e){$("nrErr").textContent=e.message}finally{b.disabled=false;b.textContent="Wettkampf speichern"}};
-$("gRace").addEventListener("change",goalUI);$("gSrc").addEventListener("change",goalUI);
 /* Wettkampf-Infos von der KI */
 function raceInfo(r){const n=r&&noteBy("Coach Wettkampf "+r.id);if(!n)return null;const m=n.text.match(/Daten:\s*(\{[\s\S]*\})\s*$/);try{return m?JSON.parse(m[1]):null}catch(e){return null}}
 function raceInfoText(r){const o=raceInfo(r);if(!o)return"";return[o.location&&"Ort: "+o.location,o.distances&&"Strecke: "+o.distances,o.elevation&&"Höhenmeter: "+o.elevation,o.weather&&"Wetter: "+o.weather,o.water&&"Wasser: "+o.water,(o.demands||[]).length&&"Besonderheiten: "+o.demands.join(". ")].filter(Boolean).join(". ")}
@@ -2791,37 +2775,12 @@ const LOGO='<svg viewBox="0 0 64 64" class="onlogo" aria-hidden="true"><rect wid
 let OB={i:0,v:{}};
 (function(){const m=document.createElement("div");m.className="modal";m.id="mOnb";m.innerHTML='<div class="sheet"><div id="obBody"></div></div>';document.body.appendChild(m)})();
 const OBN=6;
-function obDraw(){const v=OB.v,dots=`<div class="obdots">${Array.from({length:OBN},(_,i)=>`<i class="${i===OB.i?"on":i<OB.i?"done":""}"></i>`).join("")}</div>`;let h="";
-  if(OB.i===0)h=`<div class="obc">${LOGO}<h2>Willkommen</h2><p>Diese App zeigt dir jeden Tag, welches Training heute zu dir passt. Sie nutzt die Daten deiner Sportuhr: Training, Schlaf, Ruhepuls und Herzfrequenzvariabilität.</p><p class="hint">Die Einrichtung dauert etwa fünf Minuten. Alles bleibt auf deinem Gerät gespeichert.</p></div>
-   <button class="btn blue wide" data-ob="next">Los geht's</button><button class="lnk obskip" data-ob="skip">Ich habe schon alles eingerichtet</button>`;
-  if(OB.i===1)h=`<h3>Wofür möchtest du die App nutzen?</h3><div class="opts">${[["race","Auf einen Wettkampf vorbereiten","Plan bis zum Wettkampftag, Prognosen, Verpflegung"],["fit","Fitter und schneller werden","Abwechslungsreiches Training ohne festen Termin"],["health","Gesund bleiben, mehr bewegen","Schritte, Schlaf, lockere Bewegung, einfache Sprache"]].map(([k,n,d])=>`<button class="obopt ${v.purpose===k?"on":""}" data-pur="${k}"><b>${n}</b><span>${d}</span></button>`).join("")}</div>
-   <button class="btn blue wide" data-ob="next" ${v.purpose?"":"disabled"}>Weiter</button>`;
-  if(OB.i===2)h=`<h3>Welche Sportarten machst du?</h3><p class="hint">Der Coach schlägt dir nur diese vor. Du kannst das später in den Einstellungen ändern.</p><div class="tchips obsp">${SPOPT.map(([k,n])=>`<button data-sp="${k}" class="${v.sports.includes(k)?"on":""}">${n}</button>`).join("")}</div>
-   <label class="f" for="obExtra">Weitere Sportarten</label><input id="obExtra" value="${esc(v.extra)}" placeholder="z. B. Tennis, Wandern" autocomplete="off">
-   <button class="btn blue wide" data-ob="next" style="margin-top:16px">Weiter</button>`;
-  if(OB.i===3)h=`<h3>Deine Daten verbinden</h3><p>Die App liest deine Daten über intervals.icu. Der Dienst ist kostenlos und sammelt die Daten von Sportuhren und Apps an einer Stelle.</p>
-   <ol class="obsteps"><li><b>Konto anlegen</b><span>Kostenlos registrieren.</span><a class="btn sm" href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu öffnen</a></li>
-   <li><b>Uhr verbinden</b><span>In intervals.icu unter Settings im Bereich Connections deine Uhr oder App verbinden, z. B. Garmin, Polar, Suunto, Coros oder Wahoo.</span></li>
-   <li><b>API-Schlüssel kopieren</b><span>In intervals.icu unter Settings ganz unten bei Developer Settings den API Key erzeugen und kopieren.</span><a class="btn sm" href="https://intervals.icu/settings" target="_blank" rel="noopener">Einstellungen öffnen</a></li></ol>
-   <label class="f" for="obKey">API-Schlüssel einfügen</label><input type="password" id="obKey" value="${esc(v.key)}" autocomplete="off" placeholder="Schlüssel hier einfügen"><div class="hint">Der Schlüssel bleibt auf diesem Gerät und wird nur an intervals.icu gesendet.</div>
-   <button class="btn blue wide" data-ob="next" style="margin-top:16px">Weiter</button><button class="lnk obskip" data-ob="demo">Erst mal mit Beispieldaten ansehen</button>`;
-  if(OB.i===4)h=`<h3>KI-Coach (optional)</h3><p>Mit einem KI-Schlüssel wertet die KI jeden Morgen deine Daten aus, prüft deinen Plan und passt ihn an, erstellt Trainingspläne und beantwortet deine Fragen.</p>
-   <div class="cx-box"><div><b>Ohne KI</b><br>Die App funktioniert trotzdem. Sie empfiehlt dein Training dann mit festen Regeln aus Plan und Erholungswerten.</div></div>
-   <div class="cx-box"><div><b>Kosten</b><br>Die Nutzung der KI-Dienst kostet Geld und wird bei Anthropic abgerechnet. Die App begrenzt den Verbrauch auf ${AI_LIMIT} $ pro Monat und Gerät.</div></div>
-   <a class="btn sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="margin-top:6px">Schlüssel erstellen</a>
-   <label class="f" for="obAi">KI-Schlüssel</label><input type="password" id="obAi" value="${esc(v.ai)}" autocomplete="off" placeholder="Schlüssel hier einfügen">
-   <button class="btn blue wide" data-ob="next" style="margin-top:16px">Weiter</button><button class="lnk obskip" data-ob="noai">Ohne KI nutzen</button>`;
-  if(OB.i===5)h=`<div class="obc">${LOGO}<h3>Fertig eingerichtet</h3><p>${v.purpose==="race"?"Trag jetzt deinen Wettkampf ein. Dann kann ein Plan bis zum Wettkampftag entstehen.":v.purpose==="health"?"Du kannst dir ein Bewegungsziel setzen oder direkt loslegen.":"Leg ein Ziel fest oder starte direkt."}</p></div>
-   <button class="btn blue wide" data-ob="goal">${v.purpose==="race"?"Wettkampf und Ziel eintragen":"Ziel festlegen"}</button><button class="btn wide" data-ob="tour" style="margin-top:8px">Erst die App kennenlernen</button><button class="lnk obskip" data-ob="done">Direkt starten</button>`;
-  $("obBody").innerHTML=`${OB.i>0?`<button class="ib obback" data-ob="back" title="Zurück"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>`:""}${dots}${h}`}
 $("mOnb").addEventListener("click",e=>{const p=e.target.closest("[data-pur]");if(p){OB.v.purpose=p.dataset.pur;obDraw();return}
-  const s=e.target.closest("[data-sp]");if(s){const k=s.dataset.sp,a=OB.v.sports;OB.v.sports=a.includes(k)?a.filter(x=>x!==k):a.concat(k);s.classList.toggle("on");return}
   const b=e.target.closest("[data-ob]");if(!b)return;const a=b.dataset.ob;obSave(false);
   if(a==="next"){OB.i=Math.min(OBN-1,OB.i+1);obDraw();$("mOnb").querySelector(".sheet").scrollTop=0}
   else if(a==="back"){OB.i=Math.max(0,OB.i-1);obDraw()}
   else if(a==="skip"){store.set("imOnb",true);close("mOnb");openSettings()}
   else if(a==="demo"){OB.v.key="";OB.i=4;obDraw()}
-  else if(a==="noai"){OB.v.ai="";OB.i=5;obDraw()}
   else if(a==="goal"){obSave(true);close("mOnb");setTimeout(()=>openGoal(OB.v.purpose==="race"?"plan":""),300)}
   else if(a==="tour"){obSave(true);close("mOnb");setTimeout(startTour,600)}
   else if(a==="done"){obSave(true);close("mOnb")}});
@@ -2923,22 +2882,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rv]");if(b
 /* Jahresrückblick als Geschichte */
 let WR=null;
 (function(){const m=document.createElement("div");m.className="modal wrap";m.id="mWrap";m.innerHTML='<div class="sheet"><div id="wrBody"></div></div>';document.body.appendChild(m)})();
-function wrapOpen(r){const s=statsRange(DATA,r.a,r.b);if(!s)return;const p=palOf(),sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h),top=sp[0],WD=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"],wd=s.wd.indexOf(Math.max(...s.wd)),tm=Object.entries(s.tm).sort((a,b)=>b[1]-a[1])[0];
-  const mo=Object.entries(s.mo).sort((a,b)=>b[1]-a[1])[0],moMax=Math.max(...Object.values(s.mo));const ms=[];for(let i=1;i<=12;i++){const k=r.y+"-"+String(i).padStart(2,"0");ms.push([MON[i-1].slice(0,1),s.mo[k]||0])}
-  const typ=tm&&tm[0]==="früh"?"Frühaufsteher":wd>=5?"Wochenend-Abenteurer":tm&&tm[0]==="abends"?"Feierabend-Sportler":sp.length>=3?"Allrounder":"Gewohnheitstier";
-  const km=Math.round(s.km),eq=km>=1000?`Das ist etwa die Strecke von Flensburg nach Garmisch, ${km>1000?"und noch mehr.":"ziemlich genau."}`:km>=500?"Das ist weiter als einmal quer durch Deutschland von Nord nach Süd.":km>=100?"Das ist mehr als ein Radmarathon.":"Jeder Kilometer zählt.";
-  WR={i:0,S:[
-   [p[2],`<span class="wsm">Dein Jahr</span><div class="whuge">${r.y}</div><p>Tippe, um weiterzublättern.</p>`],
-   [p[1],`<span class="wsm">Du hast trainiert</span><div class="whuge">${Math.round(s.h/3600)}<small> Stunden</small></div><p>${s.n} Einheiten an ${s.days} Tagen. Das sind im Schnitt ${nf(s.h/3600/52,1)} Stunden pro Woche.</p>`],
-   ["#085041",`<span class="wsm">Zurückgelegt</span><div class="whuge">${nf(km)}<small> km</small></div><p>${eq}</p>`],
-   [p[2],`<span class="wsm">Deine Nummer eins</span><div class="wbig">${esc(top[0])}</div><p>${Math.round(top[1].h/3600)} Stunden${top[1].km>0?", "+nf(Math.round(top[1].km))+" km":""}, ${top[1].n} Einheiten.</p><div class="wbars">${sp.slice(0,5).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${Math.max(4,v.h/top[1].h*100)}%"></i><b>${Math.round(v.h/3600)} h</b></div>`).join("")}</div>`],
-   ["#712B13",`<span class="wsm">Deine längste Einheit</span><div class="wbig">${esc(s.longest.name)}</div><div class="whuge">${fH(s.longest.secs)}<small> h</small></div><p>${fDY(s.longest.date)}${s.longest.km?", "+nf(s.longest.km,1)+" km":""}</p>`],
-   [p[1],`<span class="wsm">Dein stärkster Monat</span><div class="wbig">${MON[+mo[0].slice(5)-1]}</div><p>${Math.round(mo[1]/3600)} Stunden</p><div class="wmon">${ms.map(([n,v])=>`<div><i style="height:${Math.max(3,v/moMax*100)}%"></i><span>${n}</span></div>`).join("")}</div>`],
-   ["#26215C",`<span class="wsm">Dein Lieblingstag</span><div class="wbig">${WD[wd]}</div>${tm?`<p>Am liebsten trainierst du ${tm[0]}.</p>`:""}<p>Längste Serie: ${s.streak} Tage am Stück.</p>`],
-   s.ctl0!=null&&s.ctl1!=null&&s.ctl1>s.ctl0?[p[2],`<span class="wsm">Fitness</span><div class="whuge">+${nf(s.ctl1-s.ctl0)}</div><p>Von ${nf(s.ctl0)} auf ${nf(s.ctl1)}. Dein Körper hat sich an deutlich mehr Training gewöhnt.</p>`]:null,
-   s.races.length?["#712B13",`<span class="wsm">Wettkämpfe</span><div class="whuge">${s.races.length}</div><p>${s.races.map(x=>esc(x.name)).join("<br>")}</p>`]:null,
-   [p[1],`<span class="wsm">Dein Trainingstyp</span><div class="wbig">${typ}</div><p>${Math.round(s.h/3600)} h · ${nf(km)} km · ${s.n} Einheiten</p><button class="btn wide wshare" data-wshare="1">Teilen</button>`]].filter(Boolean),txt:`Mein Trainingsjahr ${r.y}: ${Math.round(s.h/3600)} Stunden, ${nf(km)} km, ${s.n} Einheiten. Liebste Sportart: ${top[0]}.`};
-  wrDraw();open("mWrap")}
 $("mWrap").addEventListener("click",e=>{if(e.target.closest("[data-wclose]")){close("mWrap");return}if(e.target.closest("[data-wshare]")){if(navigator.share)navigator.share({text:WR.txt}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(WR.txt);e.target.textContent="Text kopiert"}return}
   const r=e.currentTarget.getBoundingClientRect(),back=e.clientX<r.left+r.width*.3;WR.i=Math.max(0,Math.min(WR.S.length-1,WR.i+(back?-1:1)));wrDraw()});
 
@@ -3052,8 +2995,6 @@ new MutationObserver(()=>{if($("mSet").classList.contains("open"))drawProfile()}
 /* Profil ändern: nach den Sportarten speichern */
 $("mOnb").addEventListener("click",e=>{const b=e.target.closest("[data-ob]");if(!b||!OB.prof)return;
   if(b.dataset.ob==="next"&&OB.i===2){e.stopImmediatePropagation();obSave(true);OB.prof=false;close("mOnb");if(DATA)render()}},true);
-function obSave(final){const v=OB.v;if($("obExtra"))v.extra=$("obExtra").value.trim();if($("obKey"))v.key=$("obKey").value.trim();if($("obAi"))v.ai=$("obAi").value.trim();
-  if(final){settings.purpose=v.purpose||settings.purpose;settings.mode=v.purpose==="health"?"gesundheit":"sport";settings.sports=v.sports.length?v.sports:null;settings.extraSports=v.extra;if(v.key)settings.apiKey=v.key;if(!OB.prof)settings.forceDemo=false;settings.aiKey=v.ai||settings.aiKey||"";store.set("imSettings",settings);store.set("imOnb",true);load()}}
 
 /* Abo-Texte */
 TIERF.splice(0,TIERF.length,["Daten deiner Uhr, Erholung, Verlauf, Wiki","free"],["Tagesempfehlung nach festen Regeln","free"],["Training in der App mit Timer und Übungsbildern","free"],["Verpflegung für jede Einheit","free"],["Monats- und Jahresrückblick","free"],
@@ -3278,8 +3219,6 @@ function heatMonth(D,a,b,col){const m=dayHours(D,a,b),mx=Math.max(1,...Object.va
 function heatYear(D,y,col){const a=y+"-01-01",b=y+"-12-31",m=dayHours(D,a,b),mx=Math.max(1,...Object.values(m)),start=monday(a),cols=[];let d=start;while(d<=b){const c=[];for(let i=0;i<7;i++){c.push(d);d=addDays(d,1)}cols.push(c)}
   return`<div class="hmy">${cols.map((c,j)=>`<div style="--d:${j*14}ms">${c.map(x=>{const v=m[x]||0,o=x<a||x>b;return`<i style="--a:${o?0:v?.3+.7*v/mx:0};--c:${col||"#fff"}"></i>`}).join("")}</div>`).join("")}</div><div class="hmyl">${MON.map(x=>`<span>${x.slice(0,1)}</span>`).join("")}</div>`}
 function cu(v,dec){return`<span class="cu" data-cu="${v}" data-dec="${dec||0}">${nf(v,dec||0)}</span>`}
-wrapOpen=(o=>function(r){o(r);if(!WR||!WR.S)return;const p=palOf();WR.S.splice(Math.min(3,WR.S.length-1),0,[`linear-gradient(160deg,#0f1f30,${p[2]})`,`<span class="wsm">Dein Jahr in Tagen</span>${heatYear(DATA,r.y,p[3])}<p class="wsmall">Jedes Kästchen ist ein Tag. Je heller, desto länger trainiert.</p>`]);
-  WR.S.forEach(s=>{s[1]=s[1].replace(/<div class="whuge">(\d+)(<small>)/,(m,n,sm)=>`<div class="whuge">${cu(+n)}${sm}`);if(!/gradient/.test(s[0]))s[0]=`linear-gradient(160deg,${s[0]},#0b0b0b)`});wrDraw()})(wrapOpen);
 function renderReviews(D){const L=reviewList(D),t=today();let el=$("revCard");
   if(!el){const rc=$("recent").closest(".card");el=document.createElement("div");el.className="card wide";el.id="revCard";rc.parentNode.insertBefore(el,rc)}
   if(!L.length){el.style.display="none"}else{el.style.display="";
@@ -3293,12 +3232,9 @@ function renderReviews(D){const L=reviewList(D),t=today();let el=$("revCard");
   if(!pick){box.style.display="none";return}box.style.display="";const s=statsRange(D,pick.a,pick.b),p=palOf();
   box.innerHTML=`<div class="rvt2" style="background:linear-gradient(135deg,${p[2]},${p[1]})"><div><span>${pick.k==="y"?"Dein Jahr ist da":"Dein Monatsrückblick ist da"}</span><b>${pick.k==="y"?pick.y:MON[+pick.a.slice(5,7)-1]}</b><em>${fH(s.h)} h · ${s.n} Einheiten · ${s.days} Tage</em></div><button class="btn sm" data-rvopen="1">Ansehen</button></div><button class="lnk" data-rvhide="1">Ausblenden</button>`;window.__rvPick=pick}
 
-/* Onboarding: ohne Sportuhr */
-obDraw=(o=>function(){o();if(OB.i===3){const d=$("obBody").querySelector('[data-ob="demo"]');if(d&&!$("obBody").querySelector('[data-ob="nowatch"]')){const b=document.createElement("button");b.className="btn wide obnw";b.dataset.ob="nowatch";b.innerHTML="<b>Ich habe keine Sportuhr</b><span>Training selbst eintragen und morgens kurz angeben, wie es dir geht</span>";d.before(b)}}
-  if(OB.i===0){const p=$("obBody").querySelector(".obc p");if(p)p.textContent="Diese App zeigt dir jeden Tag, welches Training heute zu dir passt. Sie nutzt die Daten deiner Sportuhr oder deine eigenen Einträge: Training, Schlaf und wie du dich fühlst."}})(obDraw);
+/* Onboarding: ohne Sportuhr (v105: alte Hüllen aus V20 entfernt) */
 $("mOnb").addEventListener("click",e=>{const b=e.target.closest('[data-ob="nowatch"]');if(b){e.stopImmediatePropagation();obSave(false);OB.v.noWatch=true;OB.v.key="";OB.i=4;obDraw();$("mOnb").querySelector(".sheet").scrollTop=0;return}
   const n=e.target.closest('[data-ob="next"]');if(n&&OB.i===3&&$("obKey")&&$("obKey").value.trim())OB.v.noWatch=false;const dm=e.target.closest('[data-ob="demo"]');if(dm)OB.v.noWatch=false},true);
-obSave=(o=>function(f){if(f&&!OB.prof&&OB.v.noWatch!==undefined){settings.noWatch=!!OB.v.noWatch&&!(OB.v.key||settings.apiKey);if(settings.noWatch)store.set("imChkSkip","")}o(f)})(obSave);
 
 /* Einstellungen: Datenquelle ohne Uhr */
 (function(){const g=$("sgKeys");if(!g)return;const w=document.createElement("div");w.className="nwrow";w.innerHTML='<label class="sw"><input type="checkbox" id="cNoWatch"><span><b>Ohne Sportuhr nutzen</b><em>Training selbst eintragen, Erholung aus dem Morgen-Check-in. Gilt nur, solange kein intervals.icu-Schlüssel eingetragen ist.</em></span></label>';
@@ -3343,7 +3279,7 @@ function drawProfile(){const el=$("cProf");if(!el)return;const P={race:"Auf eine
 /* Einrichtung */
 const OBN21=6;
 function openOnb(){const first=!store.get("imOnb",false);OB={i:0,v:{purpose:settings.purpose||"",sports:first?[]:rawSports(),equip:(settings.equip||[]).slice(),extra:settings.extraSports||"",key:settings.apiKey||"",src:settings.apiKey?"watch":settings.noWatch?"nowatch":"",tier:""}};obDraw();open("mOnb")}
-function obDraw21(){const v=OB.v,m=$("mOnb");m.classList.toggle("onbfull",!OB.prof);
+function obDraw(){const v=OB.v,m=$("mOnb");m.classList.toggle("onbfull",!OB.prof);
   const dots=`<div class="obdots">${Array.from({length:OBN21},(_,i)=>`<i class="${i===OB.i?"on":i<OB.i?"done":""}"></i>`).join("")}</div>`;let h="";
   const CK='<svg viewBox="0 0 24 24" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   if(OB.i===0)h=`<div class="obc">${LOGO}<h2>Willkommen</h2><p class="oblead">Diese App zeigt dir jeden Tag, welches Training heute zu dir passt. Sie richtet sich nach deinem Ziel, deinem Plan und danach, wie erholt du bist.</p><p class="hint">Mit Sportuhr kommen die Daten automatisch. Ohne Uhr trägst du dein Training selbst ein. Die Einrichtung dauert etwa drei Minuten.</p></div>
@@ -3369,12 +3305,12 @@ function obDraw21(){const v=OB.v,m=$("mOnb");m.classList.toggle("onbfull",!OB.pr
   if(OB.i===5)h=`<div class="obc">${LOGO}<h3>Fertig eingerichtet</h3><p>${v.purpose==="race"?"Trag jetzt deinen Wettkampf ein. Danach zeigt dir eine kurze Führung die App.":v.purpose==="health"?"Setz dir ein Bewegungsziel. Danach zeigt dir eine kurze Führung die App.":"Leg ein Ziel fest. Danach zeigt dir eine kurze Führung die App."}</p></div>
    <button class="btn blue wide" data-ob="goal">${v.purpose==="race"?"Wettkampf und Ziel eintragen":"Ziel festlegen"}</button><button class="btn wide" data-ob="tour" style="margin-top:8px">Erst die App kennenlernen</button><button class="lnk obskip" data-ob="done">Direkt starten</button>`;
   $("obBody").innerHTML=`${OB.i>0?`<button class="ib obback" data-ob="back" title="Zurück"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>`:""}${dots}${h}`}
-function obSave21(final){const v=OB.v;if($("obExtra"))v.extra=$("obExtra").value.trim();if($("obKey"))v.key=$("obKey").value.trim();
+function obSave(final){const v=OB.v;if($("obExtra"))v.extra=$("obExtra").value.trim();if($("obKey"))v.key=$("obKey").value.trim();
   if(!final)return;settings.purpose=v.purpose||settings.purpose;settings.mode=v.purpose==="health"?"gesundheit":"sport";settings.sports=v.sports.length?v.sports.slice():null;settings.extraSports=v.extra;settings.equip=(v.equip||[]).slice();
   if(!OB.prof){if(v.src==="watch"&&v.key){settings.apiKey=v.key;settings.noWatch=false;settings.forceDemo=false}else if(v.src==="nowatch"){settings.noWatch=true;settings.forceDemo=false;store.set("imChkSkip","")}else if(v.src==="demo"){settings.noWatch=false}
     if(v.tier&&v.tier!=="free"&&!settings.trialUsed){settings.trial={tier:v.tier,start:today()};settings.trialUsed=true}}
   store.set("imSettings",settings);store.set("imOnb",true);load()}
-obDraw=obDraw21;obSave=obSave21;
+
 $("mOnb").addEventListener("click",e=>{let b;
   if(b=e.target.closest("[data-sp2]")){e.stopImmediatePropagation();obSave(false);const k=b.dataset.sp2,a=OB.v.sports;OB.v.sports=a.includes(k)?a.filter(x=>x!==k):a.concat(k);
     if(k==="gym"){const q=OB.v.equip||[];OB.v.equip=OB.v.sports.includes("gym")?(q.includes("gym")?q:q.concat("gym")):q.filter(x=>x!=="gym")}const st=$("mOnb").querySelector(".sheet").scrollTop;obDraw();$("mOnb").querySelector(".sheet").scrollTop=st;return}
@@ -3463,9 +3399,9 @@ function storySlides(D,r,s,kind){const p=palOf(),h=s.h/3600,sp=Object.entries(s.
   if(s.races.length)S.push([g("#712B13",p[2]),`<span class="wsm">Wettkämpfe</span><div class="whuge">${cu(s.races.length)}</div><div class="whl">${s.races.map(x=>`<div><em>${fDY(x.date)}</em><b>${esc(x.name)}</b></div>`).join("")}</div>`]);
   S.push([g(p[2],p[1]),`<span class="wsm">${name} in Zahlen</span><div class="wsum"><div><b>${cu(h,1)}</b><span>Stunden</span></div><div><b>${cu(s.n)}</b><span>Einheiten</span></div><div><b>${cu(km)}</b><span>km</span></div><div><b>${cu(s.streak)}</b><span>Tage Serie</span></div></div><div class="wtyp">${typ}</div><button class="btn wide wshare" data-wshare="1">Teilen</button>`]);
   return S}
-function wrapOpen21(r){const s=statsRange(DATA,r.a,r.b);if(!s)return;const sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h);
+function wrapOpen(r){const s=statsRange(DATA,r.a,r.b);if(!s)return;const sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h);
   WR={i:0,S:storySlides(DATA,r,s,"y"),txt:`Mein Trainingsjahr ${r.y}: ${Math.round(s.h/3600)} Stunden, ${nf(Math.round(s.km))} km, ${s.n} Einheiten. Liebste Sportart: ${sp[0][0]}.`};open("mWrap");wrDraw();const R=store.get("imRvSeen",{});R[r.n||r.y]=1;store.set("imRvSeen",R)}
-wrapOpen=wrapOpen21;
+
 function monthInfo(r){const s=statsRange(DATA,r.a,r.b);if(!s)return;const sp=Object.entries(s.by).sort((a,b)=>b[1].h-a[1].h),mn=MON[+r.a.slice(5,7)-1];
   WR={i:0,S:storySlides(DATA,r,s,"m"),txt:`Mein ${mn} ${r.a.slice(0,4)}: ${nf(s.h/3600,1)} Stunden Training, ${s.n} Einheiten an ${s.days} Tagen. Am meisten: ${sp[0][0]}.`};open("mWrap");wrDraw()}
 
@@ -4011,7 +3947,6 @@ prep=(o=>function(D){const M=store.get("imManual",[]);if(M.some(x=>x.app)){const
   /* v103: nur dieselbe Einheit ersetzt den App-Eintrag: gleiche Art, Beginn höchstens 1,5 Stunden auseinander (tm ist beim App-Eintrag das Ende), Dauer ähnlich */
   const gleich=(x,a)=>a.date===x.date&&(x.sp==="kraft"?actKey(a)==="kraft":manAct(x).sport===a.sport)&&Math.abs(+a.tm-(+x.tm-(+x.min||0)/60))<=1.5&&Math.abs((a.secs||0)/60-(+x.min||0))<=Math.max(15,(+x.min||0)*.4);
   const keep=M.filter(x=>!x.app||!real.some(a=>gleich(x,a)));if(keep.length!==M.length)store.set("imManual",keep)}return o(D)})(prep);
-if(typeof toast!=="function")var toast=function(m){let t=$("toastV37");if(!t){t=document.createElement("div");t.id="toastV37";t.className="toast37";document.body.appendChild(t)}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),3500)};
 
 /* Krankheit: Hinweis auf Heute */
 const SKN={oberhalb:"Beschwerden oberhalb des Halses",unterhalb:"Beschwerden unterhalb des Halses",verletzung:"Verletzung",pause:"Trainingspause"};
@@ -4067,15 +4002,6 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-qact
 /* Geplante Krafteinheiten als „Kraft“ statt „Sonstiges“ */
 plInfo=(f=>function(p){f.apply(this,arguments);try{if(!p||p.sport!=="other"||!(/weight|strength/i.test(p.type||"")||KRX.test(p.name||"")))return;
   const k=spInfo("kraft"),w=document.querySelector("#mInfo .wck"),h=document.querySelector("#mInfo .wch");if(w)w.textContent=w.textContent.replace("Sonstiges",k.n||"Kraft");if(h&&k.c)h.style.setProperty("--wc",k.c)}catch(e){}})(plInfo);
-/* Prognose mit Verlauf: Vergleich mit den 90 Tagen davor */
-loadPB=(f=>async function(){await f.apply(this,arguments);if(!DATA||!isLive()||!settings.apiKey||!userSports().includes("run"))return;
-  const c=store.get("imPBPrev",null);if(c&&c.day===today()){DATA.pbPrev=c.v}else{try{const t=today(),r=await api(`/pace-curves.json?type=Run&curves=r.${addDays(t,-180)}.${addDays(t,-91)}`);DATA.pbPrev=r.list&&r.list[0]&&r.list[0].distance.length?r.list[0]:null;store.set("imPBPrev",{day:t,v:DATA.pbPrev})}catch(e){return}}
-  try{renderBench(DATA)}catch(e){}})(loadPB);
-function prevEst(D){if(!D||!D.pbPrev||!D.pb90)return[];return runEst(Object.assign({},D,{pb90:D.pbPrev})).filter(x=>x.fromThr)}
-renderBench=(f=>function(D){f.apply(this,arguments);try{const nob=$("bench")&&$("bench").querySelector(".nob");if(!nob||!D.pb90||!D.pbPrev)return;const L=runEst(D),P=prevEst(D);
-  nob.querySelectorAll(".bt2").forEach(x=>{const e=L.find(z=>z.k===x.dataset.b),o=P.find(z=>z.k===x.dataset.b);if(!e||!o||!e.fromThr)return;const d=Math.round(o.v-e.v);
-    const s=x.querySelector(".bprev")||x.appendChild(document.createElement("em"));s.className="bprev "+(d>=3?"up":d<=-3?"down":"");
-    s.textContent=`vor 3 Monaten ${fT(o.v)}`+(Math.abs(d)<3?" · gleich":` · ${Math.abs(d)<60?Math.abs(d)+" s":fT(Math.abs(d))} ${d>0?"schneller":"langsamer"}`)})}catch(e){}})(renderBench);
 
 /* ---------- v39 ---------- */
 /* Einrichtung: Uhr-Schritte erst nach „Weiter“, neue Seite „Über dich und deine Woche“, Gesundheitshinweis */
@@ -4147,13 +4073,6 @@ function nwClean(){try{const D=DATA;if(!D)return;
   if(!D.activities.length)document.querySelectorAll("section *").forEach(e=>{if(e.children.length===0&&e.textContent.trim()==="Ruhetage (14 Tage)"){const p=e.closest("div");const b=p&&p.querySelector("b");if(b)b.textContent="–"}})}catch(e){}}
 render=(f=>function(){const r=f.apply(this,arguments);nwClean();return r})(render);
 setTab=(f=>function(){const r=f.apply(this,arguments);nwClean();return r})(setTab);
-/* Profil ändern: alle Schritte, am Ende speichern */
-var OBEDIT=false;
-$("cProfEdit").onclick=()=>{close("mSet");openOnb();OBEDIT=true;OB.i=1;obDraw()};
-obDraw=(f=>function(){f.apply(this,arguments);const m=$("mOnb");if(OBEDIT){m.classList.remove("onbfull");if($("obHok")){const n=$("obBody").querySelector('[data-ob="next"]');if(n)n.textContent="Speichern"}const sk=$("obBody").querySelector('[data-ob="skip"]');if(sk)sk.remove()}})(obDraw);
-$("mOnb").addEventListener("click",e=>{if(!OBEDIT)return;const n=e.target.closest('[data-ob="next"]');if(!n||OB.i!==3||!$("obHok"))return;e.stopImmediatePropagation();
-  if(typeof obMeRead==="function")obMeRead();OB.v.me=false;OB.v.tier="";obSave(true);OBEDIT=false;close("mOnb");if(DATA)render();try{toast("Profil gespeichert")}catch(x){}},true);
-new MutationObserver(()=>{if(!$("mOnb").classList.contains("open"))OBEDIT=false}).observe($("mOnb"),{attributes:true,attributeFilter:["class"]});
 
 /* ---------- v41 ---------- */
 /* Geburtsjahr als Auswahlliste statt Zahlenfeld */
@@ -4804,13 +4723,8 @@ function estBasis(c,d,v){if(!c||!c.distance||!v)return null;let b=null;
 function effortOf(D,aid){const a=aid!=null&&(D.activities||[]).find(z=>String(z.id)===String(aid));if(!a)return null;
   if(/wettkampf|race|rennen|lauf\s*\d|marathon|\d+\s*km\s*lauf|parkrun|volkslauf/i.test(a.name||"")&&a.hr)return"hart";
   const lt=D.zones&&D.zones.run&&D.zones.run.lthr;if(!a.hr||!lt)return null;return a.hr>=lt*.9?"hart":"locker"}
-renderBench=(f=>function(D){f.apply(this,arguments);try{const nob=$("bench")&&$("bench").querySelector(".nob");if(!nob)return;
-  const L=runEst(D),P=(D.pbPrev&&D.pb90)?runEst(Object.assign({},D,{pb90:D.pbPrev})):[];
-  nob.querySelectorAll(".bt2").forEach(x=>{const k=x.dataset.b,d=PRXD[k],e=L.find(z=>z.k===k),o=P.find(z=>z.k===k),sr=x.querySelector(".bsrc");if(sr&&/^aus deinen besten/.test(sr.textContent))sr.textContent="hochgerechnet "+sr.textContent;const s=x.querySelector(".bprev");if(!s)return;
-    const be=e&&estBasis(D.pb90,d,e.v),bo=o&&estBasis(D.pbPrev,d,o.v);
-    const ee=be&&effortOf(D,be.aid),eo=bo&&effortOf(D,bo.aid);
-    if(!be||!bo||be.x!==bo.x||!ee||!eo||ee!==eo){s.remove();return}
-    if(be.x!==d&&!/hochgerechnet/.test(s.textContent))s.textContent=s.textContent.replace(/^vor 3 Monaten /,"vor 3 Monaten hochgerechnet ")})}catch(e){}})(renderBench);
+renderBench=(f=>function(D){f.apply(this,arguments);try{const nob=$("bench")&&$("bench").querySelector(".nob");if(!nob)return; /* v105: Vergleich „vor 3 Monaten“ entfernt, lief seit V68 nie */
+  nob.querySelectorAll(".bt2").forEach(x=>{const sr=x.querySelector(".bsrc");if(sr&&/^aus deinen besten/.test(sr.textContent))sr.textContent="hochgerechnet "+sr.textContent})}catch(e){}})(renderBench);
 
 /* 3.2 Erklärung je Strecke: woraus, wie gerechnet, wie sicher */
 benchInfo=(f=>function(k){if(!/^e\d/.test(k)||!DATA||!DATA.pb90)return f.apply(this,arguments);try{
@@ -4850,8 +4764,6 @@ fuelList=function(){const t=today(),L=[],seen={};
     if(w&&w.minutes>=45&&!w.old&&spKey(w.sport||w.label)!=="rest"){L.push({lab:`Heute · ${spInfo(spKey(w.sport||w.label)).n}: ${cleanT(w.title)} (${fDur(w.minutes*60)})`,d:JSON.parse(fuelData(w).replace(/&quot;/g,'"'))});seen[t+"|"+cleanT(w.title)]=1}}catch(e){}
   ((DATA&&DATA.planned)||[]).filter(p=>p.date>=t&&p.date<=addDays(t,7)&&p.sport!=="other"&&(p.secs>=4500||(p.secs>=2700&&/Z[4-7]/.test(p.desc||"")))).sort((a,b)=>a.date.localeCompare(b.date)).forEach(p=>{if(seen[p.date+"|"+cleanT(p.name)])return;
     L.push({lab:`${fDL(p.date)} · ${SPORTS[p.sport].n}: ${p.name} (${fH(p.secs)} h)`,d:{h:Math.round(p.secs/900)/4,int:/Z[4-7]/.test(p.desc||"")?"mittel":"locker",where:p.sport==="swim"||/rolle|zwift|indoor|laufband/i.test(p.name+" "+p.desc)?"in":"out",date:p.date}})});
-  ((DATA&&DATA.races)||[]).filter(r=>r.date>=t&&r.date<=addDays(t,180)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{let h=null;try{const k=/halb|half|21/i.test(r.name)?"e21":/marathon/i.test(r.name)&&!/halb|ironman/i.test(r.name)?"e42":/10\s*km/i.test(r.name)?"e10":null;if(k){const e=runEst(DATA).find(z=>z.k===k);if(e)h=Math.round(e.v/900)/4}}catch(e){}
-    L.push({lab:`Wettkampf ${fD(r.date)}: ${r.name}${h?" (etwa "+fDur(h*3600)+")":""}`,d:Object.assign({int:"rennen",where:"out",date:r.date},h?{h}:{})})});
   return L};
 
 /* 3.6 Wochenrückblick: Ausblick auf die ganze nächste Woche (Schwerpunkt, Umfang, wichtigste Einheit) */
@@ -4916,7 +4828,6 @@ function predModel(D){try{if(!D||!D.activities)return null;const t=today(),Z=(D.
 runEst=(f=>function(D){const L=f.apply(this,arguments);try{if(!D||!D.activities)return L;const M=predModel(D);if(!M)return L;
   const X={e5:[5000,"5 km"],e10:[10000,"10 km"],e21:[21097.5,"Halbmarathon"],e42:[42195,"Marathon"]};
   return Object.entries(X).map(([k,[d,n]])=>{const o=L.find(z=>z.k===k)||{},pen=k==="e42"?Math.pow(2,.01+.05*(1-M.f42)):1;return Object.assign({},o,{n,k,v:PRD.time(M.V,d)*pen,pen,fromThr:true,model:M,src:`aus ${M.a.name||"deinem Lauf"} (${fD(M.a.date)}), angepasst an deine aktuelle Form`})})}catch(e){return L}})(runEst);
-prevEst=function(){return[]};
 renderBench=(f=>function(D){f.apply(this,arguments);try{if(!predModel(D))return;const bs=document.querySelector("#bench .nob .bs");if(bs)bs.textContent="So schnell könntest du gerade ungefähr laufen: aus deinem schnellsten harten Lauf, angepasst an deine aktuelle Form."}catch(e){}})(renderBench);
 benchInfo=(f=>function(k){if(!/^e\d/.test(k)||!DATA)return f.apply(this,arguments);try{const e=runEst(DATA).find(z=>z.k===k);if(!e||!e.model)return f.apply(this,arguments);const M=e.model,a=M.a,pc=Math.round((M.tr-1)*1000)/10;
   info(`<h3>Geschätzte Zeit ${e.n}</h3><div class="ibig" style="color:var(--run)">${fT(e.v)}</div>
@@ -4932,13 +4843,6 @@ function offOf(a){const o=a&&offAll()[a.id];return o&&o.t?{t:o.t,d:o.d||offDist(
 function parseHMS(s){const p=String(s||"").trim().split(/[:.]/).map(Number);if(!p.length||p.some(x=>!isFinite(x)))return null;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null}
 predModel=(f=>function(D){try{if(!D||!D.activities)return f.apply(this,arguments);const O=offAll();if(!Object.keys(O).length)return f.apply(this,arguments);
   const A=D.activities.map(a=>{const o=offOf(a);return o?Object.assign({},a,{secs:o.t,km:o.d/1000,official:true}):a});return f.call(this,Object.assign({},D,{activities:A}))}catch(e){return f.apply(this,arguments)}})(predModel);
-actInfo=(f=>function(a){f.apply(this,arguments);try{if(!a||!a.id||a.sport!=="run"||a.km<3)return;const b=$("iBody");if(!b||b.querySelector(".offrow"))return;
-  const o=offOf(a),isRace=/wettkampf|race|rennen|marathon|parkrun|volkslauf|lauf\s*\d|\d+\s*km/i.test(a.name||"")||((DATA.races||[]).some(r=>r.date===a.date));
-  if(!o&&!isRace)return;
-  b.insertAdjacentHTML("beforeend",`<div class="offrow"><div><b>Offizielle Zeit</b><span>${o?`${fT(o.t)} über ${o.d===42195?"42,195":o.d===21097.5?"21,1":nf(o.d/1000,1).replace(/,0$/,"")} km. Zählt für deine Zeitprognose.`:"Trag die Zeit aus der Ergebnisliste ein. Sie zählt dann statt der Zeit der Uhr."}</span></div><div class="offin"><input id="offT" inputmode="numeric" placeholder="z. B. 3:11:49" value="${o?fT(o.t):""}"><button class="btn sm blue" data-offsave="${esc(String(a.id))}">Speichern</button>${o?`<button class="lnk" data-offdel="${esc(String(a.id))}">Entfernen</button>`:""}</div></div>`)}catch(e){}})(actInfo);
-document.addEventListener("click",e=>{const s=e.target.closest("[data-offsave]"),d=e.target.closest("[data-offdel]");if(!s&&!d)return;const id=(s||d).dataset.offsave||(s||d).dataset.offdel,a=(DATA.activities||[]).find(x=>String(x.id)===id);if(!a)return;const O=offAll();
-  if(d){delete O[id];store.set("imOff",O)}else{const t=parseHMS($("offT").value);if(!t||t<300){$("offT").focus();return}O[id]={t,d:offDist(a)};store.set("imOff",O)}
-  try{renderBench(DATA)}catch(x){}const r=b=>b&&b.remove();r(document.querySelector("#iBody .offrow"));actInfo(a)});
 
 /* ---------- v72 ---------- */
 /* 3.13 Wettkämpfe: jede Einheit als Wettkampf markieren oder entfernen, offizielle Zeit und Strecke, Triathlon aus mehreren Einheiten eines Tages,
@@ -5098,7 +5002,7 @@ function rcSec(a,r){const o=offOf(a),sp=a.sport,canT=["run","bike","swim"].inclu
 function rcTriBox(a,tr){const k=triLeg(tr,a),lab=(TRP.find(x=>x[0]===k)||[])[1];
   return`<div class="rcsec" id="rcSec"><div class="rch"><b>${esc(tr.name)}</b><span>${TRID[tr.kind].n}${lab?" · Abschnitt "+lab:" · zweite Aufzeichnung"}</span></div>
    <div class="rcbtns" style="margin-top:10px"><button class="btn sm blue" data-triopen="${esc(tr.date)}">Ganzen Wettkampf ansehen</button></div></div>`}
-actInfo=(f=>function(a){f.apply(this,arguments);try{if(!a||!a.id)return;const b=$("iBody");if(!b)return;const old=b.querySelector(".offrow");if(old)old.remove();if(b.querySelector("#rcSec,.rcmk"))return;
+actInfo=(f=>function(a){f.apply(this,arguments);try{if(!a||!a.id)return;const b=$("iBody");if(!b)return;if(b.querySelector("#rcSec,.rcmk"))return;
   const r=raceAct(a),tr=r&&r.src==="tri"?r.tri:null,o=offOf(a),cb=b.querySelector(".catbox");
   if(o){const m=b.querySelector(".act .m");if(m)m.insertAdjacentHTML("beforeend",`<span class="rchd"><b>${fT(o.t)}</b> offiziell · ${rcPace(a.sport,o.t,o.d)} · ${fmtD(o.d)}</span>`);
     b.querySelectorAll(".kv > div > span").forEach(s=>{const t=s.textContent;if(t==="Dauer")s.textContent="Zeit der Uhr";else if(t==="Pace"||t==="Tempo")s.textContent=t+" der Uhr";else if(t==="Distanz")s.textContent="Distanz der Uhr"})}
@@ -6618,6 +6522,10 @@ window.fetch=(f=>function(u,o){try{const h=o&&o.headers;if(h&&typeof h==="object
 /* ---------- v104 ---------- */
 /* Prüfung 08.12., Paket 2: Fehler direkt an der Stelle behoben, jeweils mit Kommentar „v104“. Player hält am Ende an, Zonen-Regel, Zielzeit in Minuten,
    Prognose je Tag, „Wieder gesund“ am ersten Tag, Zurückholen ohne gesperrte Einheiten, Feedback-Warteschlange, Minuten aus der KI als Zahl. Dazu sw.js. */
+
+/* ---------- v105 ---------- */
+/* Prüfung 08.12., Paket 3: toter Code entfernt (alte Fassungen von obDraw, obSave, wrapOpen aus V17 und V20, aiWeekly-Inhalt, fuelHint, ringsHTML,
+   Profil-Bearbeiten aus V40, Vergleich „vor 3 Monaten“, offizielle Zeit aus V70, überschriebene Handler im Zieldialog). Sichtbar ändert sich nichts. */
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
