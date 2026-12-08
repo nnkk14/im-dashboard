@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-1kLm7u1YYBXb8jiPTQy0YUgEaYROqh93ik3mEM4wsLA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-WsQpPismb048Y9jtXo9DThLfoW4aNJLbGE/ts60UE+4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1257,7 +1257,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="101";
+const VERSION="102";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -6589,6 +6589,11 @@ weekInfo=(f=>function(w){const r=f.apply(this,arguments);try{const end=addDays(w
 wrDraw=(f=>function(){const r=f.apply(this,arguments);try{const t=gar101Quelle(),st=document.querySelector("#wrBody .wst");if(t&&st)st.insertAdjacentHTML("beforeend",`<div class="gar101 wgar">${esc(t)}</div>`);
   if(t&&WR&&WR.txt&&WR.txt.indexOf(t)<0)WR.txt+=" "+t+"."}catch(e){}return r})(wrDraw);
 daten93=(f=>function(){const o=f.apply(this,arguments);try{const t=gar101Quelle();if(t)o.datenquelle=t}catch(e){}return o})(daten93);
+
+/* ---------- v102 ---------- */
+/* 6.7: Zugangscode als „authorization: Bearer …“ statt „x-zugang“. Cloudflare schwärzt diese Kopfzeile in Protokollen.
+   Eine Hülle um fetch ändert alle Aufrufe an einer Stelle. Der Server nimmt „x-zugang“ weiter an (ältere Versionen). */
+window.fetch=(f=>function(u,o){try{const h=o&&o.headers;if(h&&typeof h==="object"&&!(h instanceof Headers)&&h["x-zugang"]!=null){const k=Object.assign({},h);k.authorization="Bearer "+k["x-zugang"];delete k["x-zugang"];o=Object.assign({},o,{headers:k})}}catch(e){}return f.call(this,u,o)})(window.fetch);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
