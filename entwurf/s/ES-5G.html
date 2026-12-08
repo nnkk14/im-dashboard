@@ -36,8 +36,8 @@ html,body{margin:0;background:#000;-webkit-tap-highlight-color:transparent}
 body{overflow-x:hidden}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
-.scr{overflow:clip!important}
-.scr>nav{position:sticky;bottom:0;z-index:30}
+.scr{overflow:clip!important;height:auto!important;min-height:844px}
+.scr>nav,.scr>div>nav[aria-label="Bereiche"]{position:sticky!important;bottom:0!important;top:auto!important;margin-top:auto!important;z-index:30}
 button,a,[role=tab],[role=switch]{cursor:pointer}
 [role=switch]{transition:background-color .2s ease}[role=switch]>span{transition:left .22s cubic-bezier(.2,.8,.2,1)}
 [contenteditable]{outline:none;-webkit-user-select:text;user-select:text;cursor:text}

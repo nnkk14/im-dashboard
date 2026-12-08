@@ -1,4 +1,4 @@
-/* Klickbarer Entwurf: Ablauf zwischen den Canvas-Tafeln (Stand 08.12.2026 abends).
+/* Klickbarer Entwurf: Ablauf zwischen den Canvas-Tafeln (Stand Runde 14, 08.12.2026 nachts).
    Jeder Bildschirm ist eine Tafel aus dem Canvas (s/<ID>.html). Diese Datei legt fest,
    welche Stelle wohin führt. Alle Werte sind Beispiele, nichts geht an intervals.icu. */
 (() => {
@@ -11,7 +11,8 @@ const RM = () => BW.rm();
 /* ---------- Zustand ---------- */
 const NEU = () => ({v:'E', abo:'plus', checkin:false, krank:false, fieber:false, krankSeen:0, ki:true, rb:true, done:false,
   onb:false, goal:'wk', ps:'triathlon', pz:'wk', ci:'normal', saetze:0, abschnitt:2, tausch:null, ohneUhr:false,
-  fuZurueck:false, ciZurueck:null, wk:null, gehalten:null, kaWahl:null, en7:'fuehrung', zielWahl:null, kaFieber:false});
+  fuZurueck:false, ciZurueck:null, wk:null, gehalten:null, kaWahl:null, en7:'fuehrung', zielWahl:null, kaFieber:false,
+  uebung:0, verletzt:false, kaArt:null, rm:false, sports:[], uhr:null, jahr:null, geschlecht:null, std:null, tage:null, mitKraft:true, mitAusdauer:true});
 let st = NEU();
 let hist = [], pos = [], cur = null, timer = null, storyT = null;
 
@@ -31,7 +32,12 @@ const ACC_TXT = (v = st.v) => PAL[pal][v === 'G' ? 'G' : 'E'].txt;
 BW.konfig({acc: () => ACC(), v: () => st.v});
 function umfaerben(html, v) {
   if (pal === 'gelb') return html;
-  const b = PAL.gelb[v === 'G' ? 'G' : 'E'], p = PAL[pal][v === 'G' ? 'G' : 'E'], rx = x => new RegExp(x, 'gi');
+  for (const f of (v === 'G' ? ['G', 'E'] : ['E', 'G'])) html = umfaerbenEine(html, f);
+  return html;
+}
+/* Eine Fassung umfärben. Eckige Tafeln enthalten auch Honig aus Glas (Rückblick), deshalb beide (E29). */
+function umfaerbenEine(html, v) {
+  const b = PAL.gelb[v], p = PAL[pal][v], rx = x => new RegExp(x, 'gi');
   html = html.replace(rx('background:\\s*' + b.acc + ';\\s*color:\\s*#000(000)?\\b'), 'background:' + p.acc + ';color:' + p.txt);
   html = html.replace(rx('([^-])color:\\s*' + b.acc), '$1color:' + p.link).replace(rx('stroke="' + b.acc + '"'), 'stroke="' + p.link + '"');
   for (const k of ['acc', 'g1', 'g2', 'kor']) html = html.replace(rx(b[k]), p[k]);
@@ -56,15 +62,17 @@ const partner = (id, v) => {
 /* ---------- Wurzeln der Bereiche ---------- */
 const R = {
   heute() {
+    if (st.krank && st.verletzt) return vn('ST-NB*-5v');
     if (st.krank) { if (st.krankSeen++ > 0) return vn('HE-2*'); return st.fieber ? vn('ST-NB*-5b') : vn('ST-NB*-5'); }
     if (!st.checkin) return vn('ST-GE*-0');
+    if (st.abo === 'free') return vn('HE-5*');
     if (st.done) return vn('ST-GE*-2');
     if (st.rb && st.v === 'E' && !st.tausch) return 'RB-1-Heute';
     return vn('ST-Q1*');
   },
-  training: () => st.abo === 'free' ? vn('BS-1*') : vn('KA-1*'),
+  training: () => st.abo === 'free' ? vn('KA-0*') : vn('KA-1*'),
   plan: () => st.abo === 'free' ? vn('BS-1*') : vn('ST-GE*-6'),
-  fortschritt: () => vn('ST-NB*-0'),
+  fortschritt: () => (st.v === 'E' && (st.pz === 'kraft' || st.goal === 'kraft')) ? 'FO-7E' : vn('ST-NB*-0'),
   verlauf: () => st.v === 'E' ? 'RB-0-Verlauf' : 'ST-NBG-1',
   erholung: () => vn('ER-0*'),
   coach: () => st.ki ? vn('ST-GE*-9') : vn('BS-4*'),
@@ -99,13 +107,14 @@ const T_OFFEN = 'Im Entwurf nicht verbunden';
 const T_LISTE = 'Gespeichert. Im Entwurf bleibt die Beispielliste.';
 /* Einheiten in Woche, Monat und Plan: jede öffnet ihre eigene Tafel */
 const TAGE = [
+  ['~✓ erledigt', () => st.v === 'E' ? 'EI-1E' : 'DE-1G'], ['~1:08', 'EI-1E'], ['~✓ 45', 'DE-1G'],
   ['~ruhetag', 'toast:Ruhetag. Hier ist nichts geplant.'],
   ['~kraft', 'DE-4*'], ['~ganzkörper', 'DE-4*'],
   ['~3:00', 'EH-3E'], ['~1:15', 'EH-4E'], ['~schwimmen', 'EH-2E'], ['~rad', 'EH-1E'],
   ['~spaziergang', 'EH-1G'], ['~lauf', 'ST-GE*-3'], ['~gehen', 'ST-GE*-3'], ['~steigerungen', 'ST-GE*-3'], ['~test', 'FO-3bE']
 ];
 const HEUTE = [
-  ['details', 'ST-GE*-3'], ['anders', 'HE-4*'],
+  ['details', () => radHeute() && st.v === 'E' ? 'EH-1E' : /^Kraft/.test(st.tausch || '') ? 'DE-4*' : st.tausch === 'Ruhetag.' ? 'toast:Heute ist Ruhetag.' : 'ST-GE*-3'], ['anders', 'HE-4*'],
   ['~wochenrückblick', () => { st.rb = false; return '@story'; }],
   ['~wie war es', '@gestern'],
   ['~ansehen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'EH-1E'],
@@ -132,14 +141,16 @@ const M = {
     ['~anmelden', 'EN-AE']],
   'EN-AE': [['~anmelden', () => { st.onb = false; st.checkin = false; toast('Angemeldet. Der Weg dafür ist noch offen.'); return '@heute'; }]],
   'EN-1E': [...wahl('goal', [['~wettkampf','wk'],['~fitter werden','fit'],['~gesund bleiben','gesund'],['~kraft aufbauen','kraft']]),
-    ['weiter', () => { setV(st.goal === 'gesund' ? 'G' : 'E'); return 'EN-2*'; }]],
-  'EN-2*': [['ohne uhr', () => { st.ohneUhr = true; return 'chip'; }],
-    ...['garmin','apple watch','coros','polar','andere uhr','app oder radcomputer'].map(x => [x, () => { st.ohneUhr = false; return 'chip'; }]),
-    ['weiter', () => st.ohneUhr ? 'EN-3o*' : 'EN-3*']],
+    ['weiter', () => pflicht() || (setV(st.goal === 'gesund' ? 'G' : 'E'), 'EN-2*')]],
+  'EN-2*': [['ohne uhr', el => { st.ohneUhr = true; st.uhr = null; return chip(el), 'none'; }],
+    ...['garmin','apple watch','coros','polar','andere uhr','app oder radcomputer'].map(x => [x, el => { st.ohneUhr = false; st.uhr = el.textContent.trim(); chip(el); return 'none'; }]),
+    ...['laufen','rad','schwimmen','kraft','gehen','wandern','yoga','tennis','ballsport'].map(x => [x, el => { chip(el); sportMerken(el.ownerDocument); return 'none'; }]),
+    ['weiter', () => pflicht() || (st.ohneUhr ? 'EN-3o*' : 'EN-3*')]],
   'EN-3*': [['~mit intervals.icu anmelden', () => { toast('Verbunden (Beispiel)'); return 'EN-4*'; }],
     ['später verbinden', 'EN-4*'], ['öffnen', 'toast:Öffnet intervals.icu, im Entwurf nicht verbunden']],
   'EN-3o*': [['weiter', 'EN-4*']],
-  'EN-4*': [['weiter', 'EN-5*'], ...TAGWAHL],
+  'EN-4*': [['weiter', () => pflicht() || (tageMerken(frames[aktiv].contentDocument), 'EN-5*')], ...TAGWAHL,
+    ...['m','w','d'].map(x => [x, el => { st.geschlecht = ({m:'männlich', w:'weiblich', d:'divers'})[x]; chip(el); return 'none'; }])],
   'EN-5*': [['~mindestens 18', 'haken'], ['~ich willige ein', 'haken'],
     ['einwilligen und weiter', () => { st.ki = true; return 'EN-5b*'; }],
     ['ohne ki weiter', () => { st.ki = false; return 'EN-5b*'; }],
@@ -160,15 +171,18 @@ const M = {
   'ST-GE*-1': [['passt so', () => { if (st.kaWahl && TAUSCH[st.kaWahl]) { st.tausch = TAUSCH[st.kaWahl]; toast('Für heute übernommen'); } st.kaWahl = null; return CHECKIN_ENDE(); }],
     ['überspringen', CHECKIN_ENDE], ...['rad','schwimmen','ruhetag','laufen','kraft'].map(x => [x, () => { st.kaWahl = x; return 'chip'; }])],
   'ST-Q1*': HEUTE, 'HK-1*': HEUTE, 'RB-1-Heute': HEUTE,
+  'HE-5*': [['plus ansehen', () => R.abo()], ...HEUTE],
+  'KA-0*': [['plus ansehen', () => R.abo()], ...TAGE],
   'HE-4*': [...[['~rad, 60','rad'],['~schwimmen, 45','schwimmen'],['~lauf, 20','laufen'],['~kraft zu hause, 20','kraft'],['~ruhetag','ruhetag']].map(([p, w]) => [p, () => { st.kaWahl = w; return 'chip'; }]),
     ['übernehmen', () => { const w = st.kaWahl || (st.v === 'E' ? 'rad' : 'laufen'); st.kaWahl = null;
       if (w === 'ruhetag') { st.tausch = 'Ruhetag.'; toast('Heute Ruhetag. Der Plan bleibt.'); }
       else { st.tausch = TAUSCH[w]; toast('Für heute übernommen'); }
       return '@heute'; }],
     ['beim plan bleiben', 'back']],
-  'ST-GE*-2': [['~morgen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'EH-1E'], ['~puls im verlauf', 'DE-1*']],
-  'ST-GE*-3': [['~warum heute', 'HE-3*'], ['starten', () => { st.abschnitt = 2; return 'TR-2*'; }]],
-  'EH-1E': [['starten', NUR_HEUTE]], 'EH-2E': [['starten', NUR_HEUTE]],
+  'ST-GE*-2': [['~morgen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'EH-1E'], ['~puls im verlauf', 'DE-1*'],
+    ['~angeben', 'toast:Hier erscheint der Regler von 0 bis 10.']],
+  'ST-GE*-3': [['~warum heute', 'HE-3*'], ['starten', () => { st.abschnitt = 1; return 'TR-2*'; }]],
+  'EH-1E': [['starten', () => radHeute() ? (st.abschnitt = 1, 'TR-2E') : NUR_HEUTE]], 'EH-2E': [['starten', NUR_HEUTE]],
   'EH-3E': [['starten', NUR_HEUTE], ['~verpflegung', 'WZ-1E']], 'EH-4E': [['starten', NUR_HEUTE], ['~verpflegung', 'WZ-1E']],
   'EH-1G': [['starten', NUR_HEUTE]],
   'HE-1*': [['~rumpf', 'DE-4*'], ['~kraft zu hause', 'DE-4*'], ['~dehnen', 'toast:Dehnen, im Entwurf nicht gestaltet'],
@@ -177,11 +191,13 @@ const M = {
     ['wieder gesund', () => { st.krank = false; st.fieber = false; toast('Schön, dass du wieder fit bist.'); return '@heute'; }]],
   'ST-NB*-5': [['wieder gesund', () => { st.krank = false; st.fieber = false; return '@heute'; }]],
   'ST-NB*-5b': [['wieder gesund', () => { st.krank = false; st.fieber = false; return '@heute'; }]],
+  'ST-NB*-5v': [['wieder fit', () => { st.krank = false; st.verletzt = false; toast('Schön, dass es wieder geht.'); return '@heute'; }]],
   'ST-NB*-6': [['eintragen', 'KA-9*'], ['uhr verbinden', 'ES-2*']],
   'ST-NB*-8': [['erneut versuchen', 'toast:Lädt neu …'], ['verbindungen prüfen', 'ES-2*']],
   'TR-2*': [['pause', el => { el.textContent = 'Weiter'; return 'toast:Pausiert'; }],
     ['weiter', el => { el.textContent = 'Pause'; return 'toast:Weiter geht’s'; }],
-    ['nächster abschnitt', () => { if (st.abschnitt < 3) { st.abschnitt = 3; abschnitt3(); return 'none'; } return trFertig(); }],
+    ['nächster abschnitt', () => { if (st.abschnitt === 1) { st.abschnitt = 2; show(cur); return 'none'; }
+      if (st.abschnitt < 3) { st.abschnitt = 3; abschnitt3(); return 'none'; } return trFertig(); }],
     ['fertig', () => trFertig()]],
 
   /* Training */
@@ -199,12 +215,14 @@ const M = {
     ...TAGE],
   'KA-7*': [['löschen', () => { toast('Einheit gelöscht'); return '@training'; }]],
   'KA-8*': [['einheit eintragen', 'repl:KA-9*'], ['krank oder pause eintragen', 'repl:KA-10*'], ['wettkampf eintragen', 'repl:KA-11*'], ...TAGE],
-  'KA-9*': [['andere', 'repl:KA-9b*'], ['speichern', () => { toast(T_LISTE); return 'repl:EI-4*'; }]],
+  'KA-9*': [['andere', 'repl:KA-9b*'], ['speichern', () => pflicht() || (toast(T_LISTE), 'repl:EI-4*')]],
   'KA-9b*': [['übernehmen', 'repl:KA-9*'], ['speichern', () => { toast(T_LISTE); return 'repl:EI-4*'; }]],
-  'KA-10*': [['~pause', 'repl:KA-10b*'], ['~krank, nur', () => { st.kaFieber = false; return 'chip'; }], ['~krank, auch', () => { st.kaFieber = true; return 'chip'; }],
-    ['verletzt', () => { st.kaFieber = false; return 'chip'; }],
-    ['eintragen', () => { st.krank = true; st.fieber = st.kaFieber; st.kaFieber = false; st.krankSeen = 0; st.checkin = true; return '@heute'; }]],
-  'KA-10b*': [['~krank, nur', 'repl:KA-10*'], ['~krank, auch', 'repl:KA-10*'], ['verletzt', 'repl:KA-10*'],
+  'KA-10*': [['~pause', 'repl:KA-10b*'], ['~krank, nur', () => { st.kaArt = 'krank'; return 'chip'; }], ['~krank, auch', () => { st.kaArt = 'fieber'; return 'chip'; }],
+    ['verletzt', () => { st.kaArt = 'verletzt'; return 'chip'; }],
+    ['eintragen', () => { if (!st.kaArt) return pflicht(true);
+      st.krank = true; st.fieber = st.kaArt === 'fieber'; st.verletzt = st.kaArt === 'verletzt'; st.kaArt = null; st.krankSeen = 0; st.checkin = true; return '@heute'; }]],
+  'KA-10b*': [['~krank, nur', () => { st.kaArt = 'krank'; return 'repl:KA-10*'; }], ['~krank, auch', () => { st.kaArt = 'fieber'; return 'repl:KA-10*'; }],
+    ['verletzt', () => { st.kaArt = 'verletzt'; return 'repl:KA-10*'; }],
     ['eintragen', () => { toast('Pause eingetragen'); return '@heute'; }]],
   'KA-11*': [['~auf den wettkampf hin trainieren', () => { setV('E'); st.onb = false; return 'PL-0E'; }], ...ZIEL,
     ['eintragen', () => {
@@ -220,18 +238,18 @@ const M = {
 
   /* Plan erstellen */
   'PL-0E': [...wahl('ps', [['laufen','laufen'],['rad','rad'],['schwimmen','schwimmen'],['triathlon','triathlon'],['kraft','kraft']]),
-    ['weiter', () => st.ps === 'kraft' ? (st.pz = 'kraft', 'PL-K1E') : 'PL-1E']],
+    ['weiter', () => pflicht() || (st.ps === 'kraft' ? (st.pz = 'kraft', 'PL-K1E') : 'PL-1E')]],
   'PL-1E': [...wahl('pz', [['~ein wettkampf','wk'],['~eine distanz','dist'],['~schneller werden','schnell'],['~einfach fitter','fit']]),
-    ['weiter', () => ({wk: ({rad:'PL-1dE', schwimmen:'PL-1eE'})[st.ps] || 'PL-1bE', dist:'PL-1cE', schnell:'PL-1gE', fit:'PL-2E'})[st.pz] || 'PL-1bE']],
+    ['weiter', () => pflicht() || ({wk: ({rad:'PL-1dE', schwimmen:'PL-1eE'})[st.ps] || 'PL-1bE', dist:'PL-1cE', schnell:'PL-1gE', fit:'PL-2E'})[st.pz] || 'PL-1bE']],
   'PL-1G': [['weiter', () => { st.pz = 'gesund'; return 'PL-2G'; }]],
   'PL-1bE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
   'PL-1cE': [['weiter', 'PL-2E']], 'PL-1fE': [['weiter', 'PL-2E']], 'PL-1gE': [['weiter', 'PL-2E']],
   'PL-1dE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
   'PL-1eE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
-  'PL-2*': [['weiter', 'PL-3*'], ['ändern', 'ES-1*']],
-  'PL-3*': [['kraft einplanen', 'PL-4*'], ['ohne kraft planen', 'PL-4*']],
-  'PL-K1*': [['weiter', 'PL-K2*']], 'PL-K2*': [['weiter', 'PL-K3*']], 'PL-K3*': [['weiter', 'PL-K4*'], ['ändern', 'ES-1*']],
-  'PL-K4*': [['ausdauer einplanen', () => { st.pz = 'kraft'; return 'PL-4*'; }], ['ohne ausdauer planen', () => { st.pz = 'kraft'; return 'PL-4*'; }]],
+  'PL-2*': [['weiter', () => pflicht() || 'PL-3*'], ['ändern', 'ES-1*']],
+  'PL-3*': [['kraft einplanen', () => { st.mitKraft = true; return 'PL-4*'; }], ['ohne kraft planen', () => { st.mitKraft = false; return 'PL-4*'; }]],
+  'PL-K1*': [['weiter', () => pflicht() || 'PL-K2*']], 'PL-K2*': [['weiter', () => pflicht() || 'PL-K3*']], 'PL-K3*': [['weiter', () => pflicht() || 'PL-K4*'], ['ändern', 'ES-1*']],
+  'PL-K4*': [['ausdauer einplanen', () => { st.pz = 'kraft'; st.mitAusdauer = true; return 'PL-4*'; }], ['ohne ausdauer planen', () => { st.pz = 'kraft'; st.mitAusdauer = false; return 'PL-4*'; }]],
   'PL-5*': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE], 'PL-5cE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
   'PL-5dE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE], 'PL-5eE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
   'PL-5k*': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
@@ -248,9 +266,9 @@ const M = {
     ['~tag hinzufügen', 'toast:Tags ändern, im Entwurf nicht gestaltet'], ['~wie anstrengend', 'toast:Hier erscheint der Regler zum Ändern.'],
     ['~zeiten ändern', 'toast:' + T_OFFEN]],
   'DE-3b*': [['~zurück zum triathlon', 'back'], ['~karte der strecke', 'toast:Karte groß, im Entwurf nicht gestaltet'], ['~alle', 'toast:' + T_OFFEN]],
-  'DE-4*': [['starten', () => { st.saetze = 0; return 'DE-4b*'; }]],
+  'DE-4*': [['starten', () => { st.saetze = 0; st.uebung = 0; return 'DE-4b*'; }]],
   'DE-4b*': [['satz geschafft', () => { st.saetze++; return 'repl:DE-4c*'; }], ['~anders gemacht', 'toast:Wiederholungen und Gewicht ändern'],
-    ['~figur', 'toast:Video zur Übung, im Entwurf nicht verbunden']],
+    ['~figur', 'toast:Video zur Übung, im Entwurf nicht verbunden. Die Figur zeigt im Entwurf immer den Liegestütz.']],
   'DE-4c*': [['weiter', () => naechsterSatz()], ['pause überspringen', () => naechsterSatz()]],
   'EI-1E': [['zu leicht', 'chip'], ['passend', 'chip'], ['zu schwer', 'chip'], ['~angeben', 'toast:Hier erscheint der Regler von 0 bis 10.']],
   'EI-2*': [['von der ki bewerten lassen', 'toast:Die KI bewertet die Einheit. Das dauert ein paar Sekunden.']],
@@ -265,7 +283,7 @@ const M = {
   'ST-NBE-1': [['alle', 'chip'], ['laufen', 'VE-1E'], ['rad', 'VE-1E'], ['schwimmen', 'VE-1E'], ['kraft', 'VE-1E'],
     ['~schwimmen, technik', 'EI-1E'], ['~lauf, lang', 'DE-1E'], ['~intervalle', 'DE-1E'], ['~rad, locker', 'EI-2E'],
     ['~kraft, ganzkörper', 'toast:Krafteinheit erledigt, im Entwurf nicht gestaltet']],
-  'ST-NBG-1': [['alle', 'chip'], ['laufen', 'VE-1G'], ['gehen', 'VE-1G'], ['kraft', 'VE-1G'],
+  'ST-NBG-1': [['~woche 48', () => '@story'], ['alle', 'chip'], ['laufen', 'VE-1G'], ['gehen', 'VE-1G'], ['kraft', 'VE-1G'],
     ['~spaziergang', 'DE-1G'], ['~zügig gehen', 'DE-1G'], ['~lauf, locker', 'EI-2G'],
     ['~kraft zu hause', 'toast:Krafteinheit erledigt, im Entwurf nicht gestaltet']],
   'VE-1*': [['alle', 'back'], ['~intervalle', 'DE-1E'], ['~spaziergang', 'DE-1G']],
@@ -282,7 +300,7 @@ const M = {
   /* Erholung */
   'ER-0*': [['~dein check-in', () => { st.checkin = false; st.ciZurueck = 'erholung'; return vn('ST-GE*-0'); }],
     ['~erholung 71', 'EX-*1'], ['~herzvariabilität', 'EX-*2'], ['~62 ms', 'EX-*2'], ['~ruhepuls', 'EX-*3'], ['~schlaf', 'EX-*5'],
-    ['~belastung', 'toast:Erklärung zur Belastung, im Entwurf nicht gestaltet']],
+    ['~belastung', 'toast:Erklärung zur Belastung, im Entwurf nicht gestaltet'], ['~krank oder pause eintragen', 'KA-10*']],
   'EX-E0': [['~erholung 71', 'EX-E1'], ['~dein check-in', () => { st.checkin = false; st.ciZurueck = 'erholung'; return vn('ST-GE*-0'); }]],
   'ER-1*': [['krank oder pause eintragen', 'KA-10*']],
 
@@ -290,6 +308,7 @@ const M = {
   'ST-GE*-9': [['~für heute übernehmen', () => uebernehmen()],
     ['neues gespräch', () => { neuesGespraech(); return 'none'; }],
     ['was mache ich morgen?', el => coachFrage(el.innerText)], ['knie tut weh', el => coachFrage(el.innerText)],
+    ['lieber rad heute?', el => coachFrage(el.innerText)], ['lieber laufen heute?', el => coachFrage(el.innerText)],
     ['~essen vor dem', el => coachFrage(el.innerText)], ['senden', () => coachFrage(null)],
     ['nein', 'toast:Nicht eingetragen'], ['eintragen', 'toast:Verletzung eingetragen: Knie, seit heute']],
   'CO-1*': [['~für heute übernehmen', () => uebernehmen()],
@@ -321,7 +340,7 @@ const M = {
     ['datenschutz lesen', 'toast:Text zum Datenschutz folgt']],
   'ES-6*': [['einlösen', el => feldLeer(el) ? 'toast:Gib zuerst einen Code ein.' : 'toast:Code eingelöst (Beispiel)'], ['abo ändern', 'toast:Abo-Auswahl noch offen'],
     ['abo kündigen', 'toast:Kündigen ist noch offen']],
-  'ES-6f*': [['plus wählen', 'toast:Abo-Auswahl noch offen'], ['code einlösen', 'ES-6*']],
+  'ES-6f*': [['plus wählen', 'toast:Abo-Auswahl noch offen'], ['einlösen', el => feldLeer(el) ? 'toast:Gib zuerst einen Code ein.' : 'toast:Code eingelöst (Beispiel)']],
   'ES-7*': [['senden', () => { toast('Danke für dein Feedback'); return 'back'; }]],
   'ES-8*': [['~begriffe erklärt', 'WZ-4*'], ['~führung durch die app', () => { st.fuZurueck = true; return 'FU-1*'; }],
     ['~anleitung für die testphase', 'toast:' + T_OFFEN], ['datenschutz', 'toast:Text folgt'], ['impressum', 'toast:Text folgt'], ['~lizenzen', 'toast:Liste der Lizenzen folgt']],
@@ -336,7 +355,7 @@ const M = {
   'WZ-5*': [['auf sonntag legen', 'KA-4*']],
 
   /* Rückblick */
-  'RB-C4-Teilen-Auswahl': [['~seite teilen', () => { toast('Hier öffnet sich das Teilen-Menü des Handys.'); return 'back'; }],
+  'RB-C4-Teilen-Auswahl': [['seite wählen', 'toast:Wähl zuerst eine Seite.'], ['~seite teilen', () => { toast('Hier öffnet sich das Teilen-Menü des Handys.'); return 'back'; }],
     ['~seiten teilen', () => { toast('Hier öffnet sich das Teilen-Menü des Handys.'); return 'back'; }]],
   'LG-1-Home': [['~l1', 'LG-2-Start-eckig'], ['~l2', 'LG-2-Start-eckig'], ['~l7', 'LG-2-Start-eckig']]
 };
@@ -383,9 +402,44 @@ async function kiKarteHolen(v) {
 function einheitVon(text) { const t = nk(text || ''); for (const [p, a] of TAGE) if (t.includes(p.slice(1))) return a.startsWith('toast:') ? 'none' : a; return 'ST-GE*-3'; }
 function uebernehmen() { st.tausch = st.v === 'E' ? 'Rad, 60 Minuten locker.' : 'Lauf, 25 Minuten locker.'; toast('Für heute übernommen'); return '@heute'; }
 function trFertig() { st.done = true; st.abschnitt = 2; toast('Einheit geschafft'); return '@heute'; }
+/* Krafteinheit: fünf Übungen mit je drei Sätzen, wie in DE-4E und DE-4G */
+const UEBUNGEN = {
+  E: [['Kniebeuge mit Kurzhanteln.', 'Füße hüftbreit, Rücken gerade, tief in die Hocke.', 'Wiederholungen', '10'],
+      ['Rudern einarmig.', 'Rücken gerade, Ellbogen nah am Körper nach hinten ziehen.', 'Wiederholungen je Seite', '10'],
+      ['Liegestütz.', 'Körper gerade, Brust bis kurz über den Boden.', 'Wiederholungen', '8'],
+      ['Ausfallschritt rückwärts.', 'Großer Schritt nach hinten, vorderes Knie über dem Fuß.', 'Wiederholungen je Seite', '8'],
+      ['Seitstütz.', 'Körper in einer Linie, Hüfte oben halten.', 'Sekunden je Seite', '30']],
+  G: [['Kniebeuge.', 'Füße hüftbreit, Rücken gerade, langsam in die Hocke.', 'Wiederholungen', '12'],
+      ['Brücke.', 'Auf dem Rücken, Füße aufgestellt, Hüfte anheben.', 'Wiederholungen', '12'],
+      ['Liegestütz.', 'Körper gerade, Brust bis kurz über den Boden. Gern an der Wand.', 'Wiederholungen', '8'],
+      ['Ausfallschritt rückwärts.', 'Großer Schritt nach hinten, am Stuhl festhalten geht auch.', 'Wiederholungen je Seite', '8'],
+      ['Seitstütz.', 'Körper in einer Linie, Hüfte oben halten.', 'Sekunden je Seite', '30']]
+};
 function naechsterSatz() {
-  if (st.saetze >= 3) { toast('Krafteinheit geschafft'); while (hist.length > 1 && /^DE-4/.test(hist[hist.length - 1])) hist.pop(); show(hist[hist.length - 1]); return 'none'; }
+  if (st.saetze >= 3) {
+    st.uebung++; st.saetze = 0;
+    if (st.uebung >= 5) { st.uebung = 0; toast('Krafteinheit geschafft'); while (hist.length > 1 && /^DE-4/.test(hist[hist.length - 1])) hist.pop(); show(hist[hist.length - 1]); return 'none'; }
+  }
   return 'repl:DE-4b*';
+}
+function kraftAnzeigen(id, d) {
+  const u = UEBUNGEN[S[id].v === 'G' ? 'G' : 'E'], i = Math.min(st.uebung, 4), [name, text, art, zahl] = u[i];
+  texte(d, [[/Übung \d von 5/, 'Übung ' + (i + 1) + ' von 5']]);
+  if (/^DE-4b/.test(id)) {
+    const h = d.querySelector('h1'); if (h) { h.textContent = name; const p = h.nextElementSibling; if (p) p.textContent = text; }
+    const ps = [...d.querySelectorAll('p')];
+    const satz = ps.find(x => x.textContent.trim() === 'Satz'), wdh = ps.find(x => /^Wiederholungen$/.test(x.textContent.trim()));
+    if (satz && satz.nextElementSibling) { const n = satz.nextElementSibling.firstChild; if (n && n.nodeType === 3) n.nodeValue = (st.saetze + 1) + ' '; }
+    if (wdh) { wdh.textContent = art; if (wdh.nextElementSibling) wdh.nextElementSibling.textContent = zahl; }
+    /* Fortschritt der Übungen oben */
+    const punkte = [...d.querySelectorAll('span')].filter(x => !x.children.length && !x.textContent.trim() && x.parentElement && x.parentElement.children.length === 5);
+    punkte.slice(0, 5).forEach((x, k) => { x.style.background = k < i ? '#FFFFFF' : k === i ? ACC() : '#3A3C42'; });
+  }
+  if (/^DE-4c/.test(id)) {
+    const naechste = st.saetze >= 3 ? u[Math.min(i + 1, 4)] : u[i], satz = st.saetze >= 3 ? 1 : st.saetze + 1;
+    const ende = st.saetze >= 3 && i >= 4;
+    texte(d, [[/^Liegestütz, Satz \d von 3, 8 Wiederholungen$/, ende ? 'Dehnen, 5 Minuten' : naechste[0].replace(/\.$/, '') + ', Satz ' + satz + ' von 3, ' + naechste[3] + ' ' + naechste[2]]]);
+  }
 }
 function fuEnde() {
   if (st.fuZurueck) { while (hist.length > 1 && /^FU-/.test(hist[hist.length - 1])) hist.pop(); st.fuZurueck = false; show(hist[hist.length - 1], pos[hist.length - 1] || 0); return 'none'; }
@@ -511,33 +565,237 @@ function nachLaden(id, d) {
 function melden(id) { if (window.ENTWURF_LOG) window.ENTWURF_LOG.push(id); }
 
 /* Texte im Bildschirm an den Zustand anpassen */
-function texte(d, paare) {
-  const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); const n = [];
+function texte(d, paare, wurzel) {
+  const w = d.createTreeWalker(wurzel || d.body, NodeFilter.SHOW_TEXT); const n = [];
   while (w.nextNode()) n.push(w.currentNode);
   for (const t of n) for (const [a, b] of paare) if (typeof a === 'string' ? t.nodeValue.includes(a) : a.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(a, b);
 }
 function anpassen(id, d) {
   if (!d) return;
   if (/^ST-Q1|^RB-1-Heute/.test(id) && st.tausch) { const h = d.querySelector('h1'); if (h) h.textContent = st.tausch; }
+  if (st.tausch) tauschAnpassen(id, d);
+  if (/^(ST-Q1|RB-1-Heute|HK-1|HE-5)/.test(id) && !st.ki) d.querySelectorAll('span').forEach(x => { if (x.textContent.trim() === 'KI' && !x.children.length) x.style.display = 'none'; });
+  if (/^(ER-0|EX-E0|EX-[EG]\d)/.test(id)) texte(d, [['Normal, gut geschlafen', ({fit:'Fit', normal:'Normal, gut geschlafen', 'müde':'Müde'})[st.ci] || 'Normal, gut geschlafen']]);
+  if (/^ES-0/.test(id)) einstellungen(d);
+  if (/^EN-3[EG]$/.test(id) && st.uhr) uhrText(d);
+  if (/^PL-0E/.test(id)) { const w = vorgabeSport(); if (w) { st.ps = w; waehle(d, ({laufen:'Laufen', rad:'Rad', schwimmen:'Schwimmen', triathlon:'Triathlon', kraft:'Kraft'})[w]); } }
+  if (/^PL-1E/.test(id)) { beispiele(d); const w = ({wk:'Ein Wettkampf', fit:'Einfach fitter werden'})[st.goal]; if (w) { st.pz = st.goal; waehle(d, w); } }
+  if (/^PL-2E/.test(id) && st.ps && st.ps !== 'triathlon') ohneSchwerpunkt(d);
+  if (/^PL-(2|K3)/.test(id)) ausEinrichtung(d);
+  if (/^PL-5/.test(id) && (!st.mitKraft || !st.mitAusdauer)) ohneTeile(d);
+  if (st.ohneUhr) ohneUhrAnpassen(id, d);
+  if (AUSWAHL.test(id)) d.querySelectorAll('button').forEach(b => { if (hell(b) && gruppe(b)) haekchen(b, true); });
   if (/^ES-0/.test(id) && st.abo === 'free') texte(d, [[/^Plus$/, 'Free']]);
   if (/^ES-0/.test(id) && BW.rmApp) { const z = [...d.querySelectorAll('a')].find(a => /animationen reduzieren/i.test(a.textContent)); const s = z && z.querySelector('[role=switch]'); if (s && s.getAttribute('aria-checked') !== 'true') schalter(s); }
-  if (/^DE-4b/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + (st.saetze + 1) + ' von 3']]);
-  if (/^DE-4c/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + Math.min(3, st.saetze + 1) + ' von 3']]);
+  if (/^DE-4[bc]/.test(id)) kraftAnzeigen(id, d);
   if (id === 'WZ-3bE' && st.wk) { const h = d.querySelector('h1'); if (h) { h.textContent = st.wk[0]; const p = h.nextElementSibling; if (p) p.textContent = st.wk[1]; } }
-  if (/^KA-6/.test(id) && st.gehalten) { const hs = d.querySelectorAll('h1'), h = hs[hs.length - 1]; if (h) h.textContent = st.gehalten.text; texte(d, [[/^Samstag, 12\.12\.$/, st.gehalten.tag]]); }
+  if (/^KA-6/.test(id) && st.gehalten) blattTitel(d);
   if (/^TR-2/.test(id) && st.abschnitt === 3) abschnitt3(d);
+  if (/^TR-2/.test(id) && st.abschnitt === 1) abschnitt1(d);
   /* Hauptknopf bleibt sichtbar, wenn ein Formular länger als der Bildschirm ist */
   const scr = d.querySelector('.scr');
   if (scr && !scr.querySelector(':scope>nav') && scr.scrollHeight > d.defaultView.innerHeight + 4) {
     const l = scr.lastElementChild;
-    if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'linear-gradient(to bottom, rgba(0,0,0,0), #000 20px)', marginBottom:'0', paddingBottom: BW.regelnAn() ? '20px' : '22px'});
+    if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'#000', boxShadow:'0 -12px 12px #000', marginBottom:'0', paddingBottom: BW.regelnAn() ? '20px' : '22px', paddingTop:'12px'});
   }
+}
+function abschnitt1(doc) {
+  texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 1 von 3'], ['Zone 2, locker', 'Einlaufen'], [/^Locker$/, 'Sehr locker'], ['24:10', '10:00'], ['11:20', '5:00'],
+    ['Puls 130 bis 145', 'Puls unter 130'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: 30 Minuten in Zone 2'],
+    ['Danach: 5 Minuten sehr locker', 'Danach: 15 Minuten locker']]);
 }
 function abschnitt3(doc) {
   doc = doc || frames[aktiv].contentDocument; if (!doc) return;
-  texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 3 von 3'], ['Zone 2, locker', 'Auslaufen'], ['24:10', '5:00'], ['11:20', '5:00'],
+  texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 3 von 3'], ['Zone 2, locker', 'Auslaufen'], [/^Locker$/, 'Sehr locker'], ['24:10', '5:00'], ['11:20', '5:00'],
     ['Puls 130 bis 145', 'Puls unter 130'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: fertig'], ['Danach: 5 Minuten sehr locker', 'Danach: fertig']]);
   const b = [...doc.querySelectorAll('button')].find(x => /nächster abschnitt/i.test(x.innerText)); if (b) b.textContent = 'Fertig';
+}
+
+/* ---------- Anpassen an die Einrichtung (Runde 14) ---------- */
+const AUSWAHL = /^(EN-[124]|PL-|KA-9|KA-10|ST-GE[EG]-[012]|HE-4|ES-[19]|EI-1E)/;
+const radHeute = () => !!st.tausch && /^Rad/.test(st.tausch);
+const TAGNAME = {mo:'Montag', di:'Dienstag', mi:'Mittwoch', do:'Donnerstag', fr:'Freitag', sa:'Samstag', so:'Sonntag'};
+const DATUM = {Montag:'30.11.', Dienstag:'01.12.', Mittwoch:'02.12.', Donnerstag:'03.12.', Freitag:'04.12.', Samstag:'05.12.', Sonntag:'06.12.'};
+function gruppe(b) {
+  const p = b.parentElement; if (!p || b.closest('nav,[role=tablist],[data-vorschlaege]')) return false;
+  if (/^(mo|di|mi|do|fr|sa|so)( lang)?$/.test(norm(b.innerText))) return false;
+  return [...p.children].filter(x => x.tagName === b.tagName).length >= 2;
+}
+function haekchen(b, an) {
+  const alt = b.querySelector(':scope>[data-haken]'); if (alt) alt.remove();
+  if (!an) return;
+  const d = b.ownerDocument, h = d.createElement('span'); h.dataset.haken = '1'; h.setAttribute('aria-hidden', 'true');
+  h.style.cssText = 'position:absolute;top:50%;right:10px;margin-top:-10px;width:20px;height:20px;border-radius:10px;background:#000;display:flex;align-items:center;justify-content:center;pointer-events:none';
+  h.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+  if (cs(b).position === 'static') b.style.position = 'relative';
+  /* Kleine Felder: Haken an der Ecke, damit er den Text nicht verdeckt */
+  if (b.getBoundingClientRect().width < 200) { h.style.cssText = 'position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:10px;background:#FFF;border:2px solid #000;box-sizing:border-box;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2';
+    h.firstElementChild.setAttribute('stroke', '#000'); }
+  b.appendChild(h);
+}
+/* Weiter erst, wenn in jeder Auswahl etwas gewählt ist (G19) */
+function pflicht(immer) {
+  if (immer) { toast('Wähl zuerst eine Antwort aus.'); return 'none'; }
+  const d = frames[aktiv].contentDocument; if (!d) return null;
+  const gruppen = new Set();
+  d.querySelectorAll('button').forEach(b => { if (gruppe(b) && !/^(weiter|speichern|eintragen|später|ändern)$/.test(norm(b.innerText))) gruppen.add(b.parentElement); });
+  for (const g of gruppen) if (![...g.children].some(x => hell(x) || x.getAttribute('aria-pressed') === 'true')) { toast('Wähl zuerst eine Antwort aus.'); return 'none'; }
+  return null;
+}
+function sportMerken(d) {
+  const b = [...d.querySelectorAll('button')].find(x => norm(x.innerText) === 'laufen'); if (!b) return;
+  st.sports = [...b.parentElement.children].filter(hell).map(x => x.textContent.trim());
+}
+function tageMerken(d) {
+  st.eigene = true;
+  const t = {};
+  d.querySelectorAll('button').forEach(b => { const n = norm(b.innerText).slice(0, 2);
+    if (!/^(mo|di|mi|do|fr|sa|so)$/.test(n) || !/^(mo|di|mi|do|fr|sa|so)( lang)?$/.test(norm(b.innerText))) return;
+    const bg = cs(b).backgroundColor; t[n] = (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') ? 'frei' : bg === 'rgb(255, 255, 255)' ? 'training' : 'lang'; });
+  st.tage = t;
+}
+function vorgabeSport() {
+  const s = st.sports.map(x => x.toLowerCase());
+  if (st.goal === 'kraft') return 'kraft';
+  if (['laufen', 'rad', 'schwimmen'].every(x => s.includes(x))) return 'triathlon';
+  return ['laufen', 'rad', 'schwimmen', 'kraft'].find(x => s.includes(x)) || null;
+}
+function waehle(d, text) {
+  const b = [...d.querySelectorAll('button')].find(x => norm(x.innerText).startsWith(norm(text)));
+  if (b && !hell(b)) chip(b);
+}
+function beispiele(d) {
+  const B = {
+    laufen: ['zum Beispiel ein Halbmarathon', 'zum Beispiel 10 km am Stück', 'Zum Beispiel eine bessere Zeit über 10 km', 'Mehr Ausdauer beim Laufen'],
+    rad: ['zum Beispiel ein Radmarathon', 'zum Beispiel 100 km am Stück', 'Zum Beispiel eine bessere Zeit über 40 km', 'Mehr Ausdauer auf dem Rad'],
+    schwimmen: ['zum Beispiel ein Freiwasserschwimmen', 'zum Beispiel 1,5 km am Stück', 'Zum Beispiel eine bessere Zeit über 1.500 m', 'Mehr Ausdauer im Wasser']}[st.ps];
+  if (!B) return;
+  texte(d, [['zum Beispiel eine Olympische Distanz', B[0]], ['zum Beispiel die erste Mitteldistanz am Stück', B[1]],
+    ['Zum Beispiel eine bessere Zeit auf der Sprintdistanz', B[2]], ['Mehr Ausdauer in allen drei Sportarten', B[3]]]);
+}
+function ohneSchwerpunkt(d) {
+  const l = [...d.querySelectorAll('p')].find(x => x.textContent.trim() === 'Schwerpunkt'); if (!l) return;
+  l.style.display = 'none'; if (l.nextElementSibling) l.nextElementSibling.style.display = 'none';
+}
+function ausEinrichtung(d) {
+  if (!st.eigene) return;
+  const l = [...d.querySelectorAll('p')].find(x => x.textContent.trim() === 'Aus der Einrichtung'); if (!l) return;
+  const karte = l.parentElement;
+  const tage = st.tage || {}, k = Object.keys(TAGNAME);
+  const n = k.filter(x => tage[x] && tage[x] !== 'frei').length;
+  const liste = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0];
+  const lang = k.filter(x => tage[x] === 'lang').map(x => TAGNAME[x]), frei = k.filter(x => tage[x] === 'frei').map(x => TAGNAME[x]);
+  const satz = [lang.length ? (lang.length > 1 ? 'Lange Einheiten am ' : 'Lange Einheit am ') + liste(lang) : '', frei.length ? liste(frei) + ' frei' : ''].filter(Boolean).join(', ');
+  const std = /^\d+/.test(st.std || '') ? st.std.match(/^\d+/)[0] : null;
+  texte(d, [...(std ? [[/^\d+ ?$/, std + ' ']] : []), [/pro Woche, \d Tage/, 'pro Woche, ' + n + ' Tage'], [/^(Lange Einheit|[A-Z][a-z]+( und|,) ).*frei$|^Lange Einheiten? am .*$/, satz || 'Jeden Tag Training']], karte);
+}
+function ohneTeile(d) {
+  const zeilen = [...d.querySelectorAll('a')].filter(a => /^(Mo|Di|Mi|Do|Fr|Sa|So) \d\d\.\d\d\./.test(a.innerText.trim()));
+  const minuten = t => { let m = t.match(/(\d+):(\d\d)\s*h/); if (m) return +m[1] * 60 + +m[2]; m = t.match(/(\d+)\s*Min/); return m ? +m[1] : 0; };
+  let summe = 0, kraft = 0;
+  zeilen.forEach(a => {
+    const t = a.innerText;
+    const istKraft = /kraft|ganzkörper/i.test(t), istAusdauer = /lauf|rad|schwimm|gehen|spazier|steigerung/i.test(t);
+    if ((!st.mitKraft && istKraft) || (!st.mitAusdauer && istAusdauer && !istKraft)) {
+      const sp = [...a.querySelectorAll(':scope>span')];
+      if (sp[1]) sp[1].textContent = 'Ruhetag'; if (sp[2]) sp[2].textContent = '';
+      const svg = a.querySelector('svg'); if (svg) svg.setAttribute('stroke', '#6E6F75');
+      return;
+    }
+    summe += minuten(t); if (istKraft) kraft++;
+  });
+  const kopf = [...d.querySelectorAll('p')].find(x => x.textContent.trim() === 'Deine erste Woche');
+  const wert = kopf && kopf.nextElementSibling; if (!wert) return;
+  const glas = S[cur] && S[cur].v === 'G';
+  const zeit = glas ? summe + ' Min.' : Math.floor(summe / 60) + ':' + String(summe % 60).padStart(2, '0') + ' h';
+  wert.textContent = zeit + (/mal Kraft/.test(wert.textContent) && kraft ? ', ' + kraft + '-mal Kraft' : '');
+  toast(!st.mitKraft ? 'Ohne Kraft geplant' : 'Ohne Ausdauer geplant');
+}
+function ohneUhrAnpassen(id, d) {
+  const verstecke = (wort, ohneKnopf = true) => {
+    let e = [...d.querySelectorAll('div,svg')].filter(x => x.textContent.includes(wort) || (x.getAttribute && (x.getAttribute('aria-label') || '').includes(wort)));
+    e = e.filter(x => !e.some(y => y !== x && x.contains(y)));
+    e.forEach(x => { let z = x; while (z.parentElement && !z.parentElement.matches('.scr') && z.parentElement.children.length === 1) z = z.parentElement;
+      if (!ohneKnopf || !z.querySelector('button,a')) z.style.display = 'none'; });
+  };
+  if (/^ST-GE[EG]-0/.test(id)) {
+    texte(d, [['Du hast gut geschlafen. Ruhepuls etwas höher als sonst.', 'Ohne Uhr fragt die App nur, wie du dich fühlst.']]);
+    const ring = d.querySelector('svg[aria-label^="Deine Nacht"]'); if (ring) { let z = ring; while (z.parentElement && !z.parentElement.matches('.scr')) z = z.parentElement; z.style.display = 'none'; }
+    verstecke('Herzvariabilität');
+  }
+  if (/^ST-NB[EG]-5/.test(id)) { verstecke('Heute gemessen'); texte(d, [['sobald Ruhepuls und Herzvariabilität passen', 'sobald du dich wieder fit fühlst']]); }
+  if (/^ER-0/.test(id)) {
+    ['Ruhepuls etwas höher als sonst.'].forEach(w => texte(d, [[w, 'Ohne Uhr zeigt Erholung nur deinen Check-in. Mit Uhr kommen Schlaf, Ruhepuls und Herzvariabilität dazu.']]));
+    const ring = [...d.querySelectorAll('svg')].find(x => x.textContent.includes('71') || /Erholung/.test(x.getAttribute('aria-label') || ''));
+    if (ring) { let z = ring; while (z.parentElement && z.parentElement.children.length === 1) z = z.parentElement; z.style.display = 'none'; }
+    verstecke('Herzvariabilität'); verstecke('Belastung');
+    texte(d, [[/^Erholung gut\.$/, 'Erholung.']]);
+  }
+  if (/^(ST-Q1|RB-1-Heute|HE-5|HK-1)/.test(id)) {
+    const k = [...d.querySelectorAll('a,div')].filter(x => /^Erholung/.test(x.innerText.trim()) && x.innerText.includes('von 100')).sort((a, b) => a.innerText.length - b.innerText.length)[0];
+    if (k) k.style.display = 'none';
+  }
+}
+function einstellungen(d) {
+  if (st.abo === 'free') texte(d, [[/^Plus$/, 'Free']]);
+  if (!st.ki) { texte(d, [['✓ erteilt', 'nicht erteilt']]); grau(d, 'nicht erteilt'); }
+  if (!st.eigene) return;
+  const g = st.geschlecht, j = st.jahr;
+  if (g || j) texte(d, [[/^(\d{4}), (männlich|weiblich|divers)$/, (m0, a, b) => (j || a) + ', ' + (g || b)]]);
+  const std = /^\d+/.test(st.std || '') ? st.std.match(/^\d+/)[0] : null, n = st.tage ? Object.values(st.tage).filter(x => x !== 'frei').length : null;
+  if (st.sports.length) texte(d, [[/^[A-ZÄÖÜ][^,]*(, [A-ZÄÖÜ][^,]*)*, (\d+) $/, st.sports.join(', ') + ', ' + (std || '$2') + ' ']]);
+  if (n) texte(d, [[/pro Woche, \d Tage/, 'pro Woche, ' + n + ' Tage']]);
+  texte(d, [[/^(Wettkampf|Gesund bleiben|Fitter werden|Kraft aufbauen)$/, ({wk:'Wettkampf', fit:'Fitter werden', gesund:'Gesund bleiben', kraft:'Kraft aufbauen'})[st.goal]]]);
+  if (st.ohneUhr) { texte(d, [[/^(Garmin|Apple Health)$/, 'Keine Uhr'], [/^(Einheiten, Schlaf, Erholung|Apple Watch: Einheiten, Schlaf, Puls)$/, 'Einheiten trägst du selbst ein'], ['✓ verbunden', 'Verbinden']]); grau(d, 'Verbinden'); }
+  else if (st.uhr) texte(d, [[/^(Garmin|Apple Health)$/, st.uhr === 'Apple Watch' ? 'Apple Health' : st.uhr],
+    [/^(Einheiten, Schlaf, Erholung|Apple Watch: Einheiten, Schlaf, Puls)$/, st.uhr === 'Apple Watch' ? 'Apple Watch: Einheiten, Schlaf, Puls' : 'Einheiten, Schlaf, Erholung']]);
+}
+function grau(d, text) { d.querySelectorAll('span,p,b').forEach(x => { if (!x.children.length && x.textContent.trim() === text) x.style.color = '#A1A1A6'; }); }
+function uhrText(d) {
+  const direkt = st.uhr === 'Garmin';
+  texte(d, [['Garmin dort verbinden', direkt ? 'Garmin dort verbinden' : (/^(Coros|Polar)$/.test(st.uhr) ? st.uhr : 'Deine Uhr') + ' dort verbinden'],
+    ['„Öffnen“ führt direkt zu Garmin unter „Verbindungen“.', direkt ? '„Öffnen“ führt direkt zu Garmin unter „Verbindungen“.' : '„Öffnen“ zeigt die Verbindungen bei intervals.icu.']]);
+}
+function blattTitel(d) {
+  const g = st.gehalten, tag = g.tag || 'Samstag';
+  const p = [...d.querySelectorAll('p,span')].find(x => /^Samstag, 05\.12\.$/.test(x.textContent.trim()));
+  if (!p) return;
+  p.textContent = tag + ', ' + (DATUM[tag] || '');
+  const t = p.nextElementSibling; if (t) { const svg = t.querySelector('svg'); t.textContent = ''; if (svg) t.appendChild(svg); t.appendChild(d.createTextNode((svg ? ' ' : '') + g.text)); }
+  /* Der Tag der gehaltenen Einheit ist im Blatt nicht wählbar, nicht immer Samstag */
+  const knoepfe = [...d.querySelectorAll('button')].filter(b => /^(mo|di|mi|do|fr|sa|so)$/.test(norm(b.textContent)));
+  const sa = knoepfe.find(b => norm(b.textContent) === 'sa'), eigen = knoepfe.find(b => WT[norm(b.textContent)] === tag);
+  if (sa && eigen && sa !== eigen) { const a = sa.getAttribute('style'); sa.setAttribute('style', eigen.getAttribute('style')); eigen.setAttribute('style', a);
+    if (sa.disabled) { sa.disabled = false; eigen.disabled = true; } }
+}
+/* Nach einem Tausch passen Details, geführte Einheit und Abschluss (E21) */
+function tauschAnpassen(id, d) {
+  const t = st.tausch, ohne = t.replace(/\.$/, ''), sport = t.split(',')[0].replace(/\.$/, '').replace(/ zu Hause/, '');
+  if (/^ST-GE[EG]-3/.test(id)) {
+    const h = d.querySelector('h1'); if (h) h.textContent = t; const p = h && h.nextElementSibling; if (p && p.tagName === 'P') p.textContent = 'Für heute getauscht.';
+    toast('Der Ablauf darunter ist im Entwurf nur für Lauf und Rad gestaltet.');
+  }
+  if (id === 'EH-1E' && radHeute()) {
+    texte(d, [['Mittwoch, 02.12.', 'Dienstag, 01.12.'], ['Rad, 75 Minuten', 'Rad, 60 Minuten'], [/^60 Min\.$/, '45 Min.'], [/^75 Min\.$/, '60 Min.'],
+      ['Gestern der lockere Lauf, heute lockere Ausdauer auf dem Rad. Schont die Beine.', 'Für heute getauscht. Lockere Ausdauer auf dem Rad statt Laufen, das schont die Beine.']]);
+  }
+  if (/^TR-2/.test(id)) texte(d, [[/^(Lauf, 45 Minuten locker|Zügig gehen, 25 Minuten)$/, ohne]]);
+  if (/^ST-GE[EG]-2/.test(id) && sport !== 'Ruhetag') {
+    texte(d, [[/^(Lauf|Gehen) geschafft\.$/, sport + ' geschafft.'], ...(sport === 'Rad' ? [[/^8,4$/, '24,6']] : [])]);
+  }
+}
+/* Rückblick teilen: Seiten an- und abwählen (E19) */
+function seiteWaehlen(b, d) {
+  const an = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', String(an));
+  b.style.border = an ? '3px solid #FFFFFF' : '1px solid #2C2E33';
+  const alt = [...b.children].find(x => x.tagName === 'SPAN' && /position:\s*absolute/.test(x.getAttribute('style') || ''));
+  if (!an && alt) alt.remove();
+  if (an && !alt) { const h = d.createElement('span'); h.setAttribute('style', 'position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:11px;background:#FFFFFF;display:flex;align-items:center;justify-content:center');
+    h.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'; b.appendChild(h); }
+  const n = d.querySelectorAll('button[aria-pressed=true]').length;
+  const k = [...d.querySelectorAll('button')].find(x => /seiten? (teilen|wählen)$/i.test(x.innerText.trim()));
+  if (k) k.textContent = n === 0 ? 'Seite wählen' : n === 1 ? '1 Seite teilen' : n + ' Seiten teilen';
 }
 
 /* ---------- Tippen ---------- */
@@ -557,7 +815,7 @@ function verbinden(f, id) {
       lang = true;
       const zeilen = z.innerText.trim().split('\n').map(x => x.trim()).filter(Boolean);
       const t = norm(zeilen[0]).slice(0, 2);
-      st.gehalten = {tag: WT[t] || '', text: zeilen.slice(1).join(' ').replace(/\s*heute$/i, '').replace(/^\d\d\.\d\d\.\s*/, '') || zeilen.join(' ')};
+      st.gehalten = {tag: WT[t] || '', text: zeilen.slice(1).join(' ').replace(/\s*(heute|✓ erledigt)$/i, '').replace(/^\d\d\.\d\d\.\s*/, '') || zeilen.join(' ')};
       go(vn('KA-6*'));
     }, 450);
   });
@@ -572,7 +830,8 @@ function verbinden(f, id) {
   /* Links behalten ihr href (Unterstreichung wie im Canvas), das Klicken fängt tippen() ab */
   /* Keine Scrollleiste am Rand, auf keinem Gerät (Noah 08.12.) */
   const ohneLeiste = d.createElement('style');
-  ohneLeiste.textContent = 'html,body,*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}';
+  ohneLeiste.textContent = 'html,body,*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}html,body{overscroll-behavior:contain}'
+;
   d.head.appendChild(ohneLeiste);
   BW.einrichten(d, id);
   felder(d); regler(d); begriffe(d, id); quer(d); gummi(d, w); if (istStory(id)) wischen(d);
@@ -593,6 +852,7 @@ function tippen(e, d, id, nachLang) {
     return storyTippen(e, d, id);
   }
   if (/^FU-/.test(id) && /beenden/.test(L)) return los(fuEnde());
+  if (id === 'RB-C4-Teilen-Auswahl' && ctl && ctl.hasAttribute('aria-pressed')) return seiteWaehlen(ctl, d);
   const regeln = MAP[id] || [];
   if (ctl) {
     for (const [p, a] of regeln) if (p[0] !== '~' && p === L) return los(a, ctl);
@@ -652,6 +912,12 @@ function chip(el) {
   const p = el.parentElement; if (!p) return false;
   const sib = [...p.children].filter(x => x.tagName === el.tagName);
   if (sib.length < 2) return false;
+  sib.forEach(x => haekchen(x, false));
+  const r = chipInnen(el, p, sib);
+  if (AUSWAHL.test(cur || '') && gruppe(el)) sib.forEach(x => { if (hell(x)) haekchen(x, true); });
+  return r;
+}
+function chipInnen(el, p, sib) {
   if (!p.dataset.art) { const n = sib.filter(hell).length; p.dataset.art = (n > 1 || MULTI.has(cur)) ? 'mehr' : 'eins'; }
   const an = sib.filter(hell), aus = sib.filter(x => !hell(x));
   const lookAn = an[0] ? aussehen(an[0]) : null, lookAus = aus.find(x => x !== el) ? aussehen(aus.find(x => x !== el)) : aussehen(el);
@@ -718,7 +984,8 @@ function felder(d) {
       for (let j = 2008; j >= 1940; j--) { const o = d.createElement('option'); o.value = o.textContent = j; if (String(j) === jetzt) o.selected = true; s.appendChild(o); }
       Object.assign(s.style, {position:'absolute', inset:'0', opacity:'0', width:'100%', height:'100%', cursor:'pointer', fontSize:'17px'});
       f.style.position = 'relative'; f.appendChild(s);
-      s.addEventListener('change', () => { const t = [...f.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (t) t.nodeValue = s.value; });
+      s.addEventListener('change', () => { const t = [...f.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (t) t.nodeValue = s.value; st.jahr = s.value; });
+      if (/^EN-4/.test(cur || '')) st.jahr = jetzt;
       return;
     }
     liste.push(f);
@@ -763,7 +1030,9 @@ function regler(d) {
       else { const h = Math.max(2, Math.min(20, Math.round(pct / proStd) + 2)); pct = (h - 2) * proStd; txt = h + ' h'; }
       fill.style.width = pct + '%'; knopf.style.left = `calc(${pct}% - 12px)`;
       if (anzeige) anzeige.textContent = txt;
+      st.std = txt;
     };
+    if (anzeige && /^EN-4/.test(cur || '')) st.std = anzeige.textContent.trim();
     let zieht = false;
     const wo = e => { const r = spur.getBoundingClientRect(); return Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); };
     feld.style.touchAction = 'none'; feld.style.cursor = 'pointer';
@@ -864,8 +1133,17 @@ const ANTWORT = {
   'was mache ich morgen?': {E:'Morgen, Mittwoch, steht Rad, 75 Minuten locker an. Bleib ruhig in Zone 2.', G:'Morgen ist Ruhetag. Am Donnerstag geht es mit Kraft zu Hause weiter.'},
   'knie tut weh': {E:'Lass das Laufen heute weg, wenn es schon beim Gehen wehtut. Rad oder Schwimmen gehen oft ohne Schmerz. Wird es nicht besser, lass es ärztlich anschauen.', G:'Dann heute lieber nicht laufen. Ein ruhiger Spaziergang geht, wenn er nicht wehtut. Wird es nicht besser, lass es ärztlich anschauen.', karte:true},
   'essen vor dem lauf': {E:'Für 45 Minuten locker reicht deine normale Mahlzeit zwei bis drei Stunden vorher. Unterwegs brauchst du nur Wasser, wenn es warm ist.'},
-  'essen vor dem training': {G:'Für 25 Minuten zügiges Gehen brauchst du nichts Besonderes. Trink etwas Wasser.'}
+  'essen vor dem training': {G:'Für 25 Minuten zügiges Gehen brauchst du nichts Besonderes. Trink etwas Wasser.'},
+  'lieber rad heute?': {E:'Ja. Fahr heute 60 Minuten locker in Zone 2. Das passt zu deiner Erholung und schont die Beine.', karte:'tausch'},
+  'lieber laufen heute?': {G:'Ja, wenn dir danach ist. Lauf 25 Minuten ganz locker, du kannst dich dabei unterhalten.', karte:'tausch'}
 };
+/* Eigene Fragen zum Tausch erkennt der Entwurf an Stichworten (G31) */
+function stichwort(f) {
+  const t = norm(f);
+  if (st.v === 'E' && /\brad|fahrrad|radfahren/.test(t)) return ANTWORT['lieber rad heute?'];
+  if (st.v === 'G' && /lauf|jogg/.test(t)) return ANTWORT['lieber laufen heute?'];
+  return null;
+}
 function coachFrage(text) {
   const d = frames[aktiv].contentDocument; if (!d) return 'none';
   const ein = d.querySelector('[data-eingabe]');
@@ -877,7 +1155,7 @@ function coachFrage(text) {
   const neu = (tpl, txt) => { const n = tpl.content.firstElementChild.cloneNode(true); const p = n.querySelectorAll('p'); p[p.length - 1].textContent = txt; v.appendChild(n); BW.rein(n, {ursprung: tpl === ti ? '100% 100%' : '0% 100%'}); return n; };
   neu(ti, frage.trim());
   if (ein) { ein.textContent = ''; ein.blur(); }
-  const a = ANTWORT[norm(frage)];
+  const a = ANTWORT[norm(frage)] || stichwort(frage);
   const tipp = neu(tk, '…');
   v.scrollTop = v.scrollHeight;
   setTimeout(() => {
@@ -887,6 +1165,10 @@ function coachFrage(text) {
       const k = d.createElement('div'); k.style.marginTop = '12px';
       const acc = ACC(), r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
       const bg = st.v === 'E' ? 'background:#16171A' : 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
+      if (a.karte === 'tausch') {
+        k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Statt heute</p><p style="font-size:17px;font-weight:700;margin-top:2px">${st.v === 'E' ? 'Rad, 60 Minuten locker' : 'Lauf, 25 Minuten locker'}</p><button style="height:48px;width:100%;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700;margin-top:12px">Für heute übernehmen</button></div>`;
+        v.appendChild(k); BW.rein(k, {ursprung: '0% 100%'}); v.scrollTop = v.scrollHeight; return;
+      }
       k.innerHTML = `<div style="${bg};border-radius:${r};padding:12px 16px 16px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;
       v.appendChild(k); BW.rein(k, {ursprung: '0% 100%'});
     }
@@ -928,7 +1210,19 @@ function toast(t) {
 function setV(v) {
   st.v = v;
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  miniZeichnen();
 }
+/* Am Handy: kleine Leiste über dem Handy mit Fassung und Farbe (G33) */
+function miniZeichnen() {
+  const m = document.getElementById('mini'); if (!m) return;
+  m.innerHTML = `<button type="button" data-v="E" aria-pressed="${st.v === 'E'}">eckig</button><button type="button" data-v="G" aria-pressed="${st.v === 'G'}">Glas</button>`
+    + Object.entries(PAL).map(([k, v]) => `<button type="button" class="punkt" data-p="${k}" aria-pressed="${k === pal}" aria-label="Farbe ${v.name}"><i style="background:${v[st.v === 'G' ? 'G' : 'E'].acc}"></i></button>`).join('');
+}
+document.getElementById('mini').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ziel = b.dataset.v ? document.querySelector(`#seg button[data-v="${b.dataset.v}"]`) : document.querySelector(`#farben button[data-p="${b.dataset.p}"]`);
+  if (ziel) ziel.click();
+});
 const EINSTIEG_ANFANG = new Set(['EN-0E', 'EN-1E', 'EN-AE', 'LG-2-Start-eckig', 'LG-3-Start-Glas']);
 document.getElementById('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.v === st.v) return;
@@ -942,19 +1236,21 @@ document.getElementById('seg').addEventListener('click', e => {
 });
 (() => {
   const f = document.getElementById('farben'); if (!f) return;
-  const zeichnen = () => { f.innerHTML = Object.entries(PAL).map(([k, v]) => `<button type="button" data-p="${k}" aria-pressed="${k === pal}"><i aria-hidden="true"><b style="background:${v.E.acc}"></b><b style="background:${v.G.acc}"></b></i>${v.name}</button>`).join(''); };
+  const zeichnen = () => { document.documentElement.style.setProperty('--acc', PAL[pal].E.acc); document.documentElement.style.setProperty('--acc-txt', PAL[pal].E.txt);
+    f.innerHTML = Object.entries(PAL).map(([k, v]) => `<button type="button" data-p="${k}" aria-pressed="${k === pal}"><i aria-hidden="true"><b style="background:${v.E.acc}"></b><b style="background:${v.G.acc}"></b></i>${v.name}</button>`).join(''); };
   zeichnen();
   f.addEventListener('click', e => {
     const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === pal) return;
     pal = b.dataset.p; try { localStorage.setItem('mt-farbe', pal); } catch (er) {}
-    zeichnen(); if (cur) show(cur, scrollJetzt());
+    zeichnen(); miniZeichnen(); if (cur) show(cur, scrollJetzt());
   });
 })();
 document.getElementById('abo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   st.abo = b.dataset.a;
   document.querySelectorAll('#abo button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  if (cur && /^(KA-1|ST-GE[EG]-6|BS-1)/.test(cur)) go(R.training(), {reset:true});
+  if (cur && /^(ST-Q1|RB-1-Heute|HE-5)/.test(cur)) go(R.heute(), {reset:true});
+  else if (cur && /^(KA-[01]|ST-GE[EG]-6|BS-1)/.test(cur)) go(R.training(), {reset:true});
   else if (cur && /^ES-6/.test(cur)) go(R.abo(), {replace:true});
   else if (cur && /^ES-0/.test(cur)) show(cur, scrollJetzt());
 });
@@ -1003,12 +1299,12 @@ function neuStart(mitSplash = true) {
   if (mitSplash) go(v === 'G' ? 'LG-3-Start-Glas' : 'LG-2-Start-eckig', {reset:true}); else return 'EN-0E';
 }
 document.getElementById('neu').addEventListener('click', () => neuStart(true));
-window.addEventListener('resize', passen); passen();
+window.addEventListener('resize', passen); passen(); miniZeichnen();
 function passen() {
   const schmal = innerWidth <= 560;
   document.body.classList.toggle('schmal', schmal);
   /* das ganze Handy passt immer auf den Bildschirm, auch am Handy: Hauptknopf und Leiste bleiben sichtbar */
-  const s = schmal ? Math.min(innerWidth / 390, (innerHeight - 44) / 844) : Math.min(1, (innerHeight - 40) / 844, (innerWidth - 40) / 390);
+  const s = schmal ? Math.min(innerWidth / 390, (innerHeight - 84) / 844) : Math.min(1, (innerHeight - 40) / 844, (innerWidth - 40) / 390);
   document.documentElement.style.setProperty('--s', s.toFixed(4));
   document.documentElement.style.setProperty('--ph', '844px');
 }

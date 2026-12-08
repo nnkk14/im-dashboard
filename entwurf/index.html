@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Mein Training: klickbarer Entwurf</title>
 <style>
-:root{--s:1;--ph:844px}
+:root{--s:1;--ph:844px;--acc:#FFD60A;--acc-txt:#000}
 *{box-sizing:border-box}
 html,body{margin:0;background:#0B0B0C;color:#E8E8EA;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:20px}
@@ -15,10 +15,10 @@ html,body{margin:0;background:#0B0B0C;color:#E8E8EA;font:15px/1.45 system-ui,-ap
 .phone iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;opacity:0;pointer-events:none}
 .phone iframe.sicht{opacity:1}
 .phone iframe.an{opacity:1;pointer-events:auto}
-.toast{position:absolute;left:20px;right:20px;bottom:96px;z-index:5;padding:12px 16px;border-radius:12px;background:rgba(40,41,46,.96);color:#fff;font-size:15px;text-align:center;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.55),0 12px 32px rgba(0,0,0,.45)}
+.toast{position:absolute;left:20px;right:20px;top:58px;z-index:5;padding:12px 16px;border-radius:12px;background:rgba(40,41,46,.96);color:#fff;font-size:15px;text-align:center;opacity:0;transform:translateY(-8px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.55),0 12px 32px rgba(0,0,0,.45)}
 .toast.an{opacity:1;transform:none}
 .zurnotiz{display:none}
-body.schmal .zurnotiz{display:block;width:100%;height:44px;border:0;background:#16171A;color:#FFD60A;font:inherit;font-weight:600;cursor:pointer}
+body.schmal .zurnotiz{display:block;width:100%;height:44px;border:0;background:#16171A;color:var(--acc);font:inherit;font-weight:600;cursor:pointer}
 .ort{margin:16px 0 0;font-size:12px;color:#7A7B80;text-align:center;max-width:390px}
 .note{max-width:460px;padding-top:4px}
 h1{font-size:26px;margin:0 0 8px;color:#fff}
@@ -29,15 +29,15 @@ p{margin:0 0 10px}
 .how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 .seg{display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap}
 .seg button,.row button,.chips button{font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid #3A3C42;background:#16171A;color:#E8E8EA;cursor:pointer}
-.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:#FFD60A;border-color:#FFD60A;color:#000;font-weight:600}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-txt);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
 .farben button{display:inline-flex;align-items:center;gap:8px}.farben i{display:inline-flex;width:28px;height:16px;border-radius:4px;overflow:hidden}.farben i b{flex:1}
-.row button.alle{border-color:#FFD60A;color:#FFD60A}
+.row button.alle{border-color:var(--acc);color:var(--acc)}
 label,legend{display:block;font-weight:600;margin:14px 0 6px;color:#fff}
 fieldset{border:0;padding:0;margin:0}
 input[type=text],textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #3A3C42;background:#16171A;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.copy{margin-top:16px;font:inherit;font-weight:700;padding:12px 18px;border-radius:12px;border:0;background:#FFD60A;color:#000;cursor:pointer}
+.copy{margin-top:16px;font:inherit;font-weight:700;padding:12px 18px;border-radius:12px;border:0;background:var(--acc);color:var(--acc-txt);cursor:pointer}
 .status{margin-top:10px}
 .out{margin-top:10px;font-size:13px}
 dialog{width:min(980px,94vw);max-height:88vh;border:0;border-radius:16px;background:#111214;color:#E8E8EA;padding:0}
@@ -45,7 +45,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog .kopf{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#111214;border-bottom:1px solid #2A2B30}
 dialog .kopf button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #3A3C42;background:#16171A;color:#fff;cursor:pointer}
 dialog .inhalt{padding:4px 18px 18px}
-dialog h3{margin:18px 0 8px;font-size:15px;color:#FFD60A}
+dialog h3{margin:18px 0 8px;font-size:15px;color:var(--acc)}
 .gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .gitter button{text-align:left;font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;border:1px solid #2A2B30;background:#16171A;color:#E8E8EA;cursor:pointer}
 .gitter button b{display:block;font-size:12px;color:#A1A1A6;font-weight:600}
@@ -54,6 +54,11 @@ body.schmal .stage{position:relative;top:0;display:flex;flex-direction:column;al
 body.schmal .phone{border-radius:0;box-shadow:none}
 body.schmal .ort{margin:8px auto 0}
 body.schmal .note{padding:0 18px 40px;max-width:none}
+.mini{display:none}
+body.schmal .mini{display:flex;gap:6px;align-items:center;justify-content:center;width:100%;height:40px;background:#111214;padding:0 8px}
+.mini button{font:inherit;font-size:13px;height:30px;padding:0 10px;border-radius:8px;border:1px solid #3A3C42;background:#16171A;color:#E8E8EA;cursor:pointer}
+.mini button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-txt);font-weight:600}
+.mini .punkt{width:26px;padding:0;display:inline-flex;align-items:center;justify-content:center}.mini .punkt i{width:14px;height:14px;border-radius:7px;display:block}
 @media (prefers-reduced-motion:reduce){.phone iframe,.toast{transition:none}}
 </style>
 </head>
@@ -61,6 +66,7 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
 <div class="wrap">
   <div class="stage">
     <button type="button" class="zurnotiz" id="zurnotiz">Aufgaben, Fassung und Fragebogen ↓</button>
+    <div class="mini" id="mini" role="group" aria-label="Fassung und Farbe"></div>
     <div class="phone" id="phone">
       <iframe id="fa" title="Bildschirm der App"></iframe>
       <iframe id="fb" title="Bildschirm der App"></iframe>
