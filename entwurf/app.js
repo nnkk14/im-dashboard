@@ -1,16 +1,18 @@
-/* Klickbarer Entwurf: Ablauf zwischen den Canvas-Tafeln (Stand 08.12.2026).
+/* Klickbarer Entwurf: Ablauf zwischen den Canvas-Tafeln (Stand 08.12.2026 abends).
    Jeder Bildschirm ist eine Tafel aus dem Canvas (s/<ID>.html). Diese Datei legt fest,
    welche Stelle wohin führt. Alle Werte sind Beispiele, nichts geht an intervals.icu. */
 (() => {
 'use strict';
 const D = window.ENTWURF, S = D.screens;
 const has = id => Object.prototype.hasOwnProperty.call(S, id);
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Zustand ---------- */
-const NEU = () => ({v:'E', abo:'plus', checkin:false, krank:false, krankSeen:0, ki:true, rb:true, done:false,
-  onb:false, goal:'wk', ps:'triathlon', pz:'wk', ci:'normal', saetze:0, fragen:0});
+const NEU = () => ({v:'E', abo:'plus', checkin:false, krank:false, fieber:false, krankSeen:0, ki:true, rb:true, done:false,
+  onb:false, goal:'wk', ps:'triathlon', pz:'wk', ci:'normal', saetze:0, abschnitt:2, tausch:null, ohneUhr:false,
+  fuZurueck:false, ciZurueck:null, wk:null, gehalten:null, kaWahl:null, en7:'fuehrung', zielWahl:null, kaFieber:false});
 let st = NEU();
-let hist = [], cur = null, timer = null, storyT = null;
+let hist = [], pos = [], cur = null, timer = null, storyT = null;
 
 const vn = t => {
   if (!t.includes('*')) return t;
@@ -20,16 +22,16 @@ const vn = t => {
 const partner = (id, v) => {
   const c = id.replace(/GE[EG]-/, 'GE' + v + '-').replace(/NB[EG]-/, 'NB' + v + '-')
     .replace(/^EX-[EG]/, 'EX-' + v).replace(/([0-9a-z])[EG]$/, '$1' + v);
-  return has(c) ? c : null;
+  return has(c) && S[c].v === v ? c : null;
 };
 
 /* ---------- Wurzeln der Bereiche ---------- */
 const R = {
   heute() {
-    if (st.krank) return st.krankSeen++ > 0 ? vn('HE-2*') : vn('ST-NB*-5');
+    if (st.krank) { if (st.krankSeen++ > 0) return vn('HE-2*'); return st.fieber ? vn('ST-NB*-5b') : vn('ST-NB*-5'); }
     if (!st.checkin) return vn('ST-GE*-0');
     if (st.done) return vn('ST-GE*-2');
-    if (st.rb && st.v === 'E') return 'RB-1-Heute';
+    if (st.rb && st.v === 'E' && !st.tausch) return 'RB-1-Heute';
     return vn('ST-Q1*');
   },
   training: () => st.abo === 'free' ? vn('BS-1*') : vn('KA-1*'),
@@ -40,49 +42,60 @@ const R = {
   coach: () => st.ki ? vn('ST-GE*-9') : vn('BS-4*'),
   einst: () => vn('ES-0*'),
   gestern: () => st.v === 'E' ? 'EI-1E' : 'DE-1G',
-  planStart() { st.onb = st.onb || false; return st.v === 'G' ? 'PL-1G' : 'PL-0E'; },
+  planStart() { return st.v === 'G' ? 'PL-1G' : 'PL-0E'; },
   planErgebnis() {
     if (st.v === 'G') return st.pz === 'kraft' ? 'PL-5kG' : 'PL-5G';
     return ({wk:'PL-5E', dist:'PL-5cE', schnell:'PL-5dE', fit:'PL-5eE', kraft:'PL-5kE'})[st.pz] || 'PL-5E';
   },
-  zurWoche() { if (st.onb) return vn('EN-7*'); return R.training(); }
+  zurWoche() {
+    if (st.v === 'E' && st.pz !== 'wk') toast('Ab hier zeigt der Entwurf das Beispiel eines Triathleten.');
+    if (st.onb) return vn('EN-7*');
+    return R.training();
+  },
+  abo: () => st.abo === 'free' ? vn('ES-6f*') : vn('ES-6*')
 };
-const TAB = new Set(['heute','training','plan','fortschritt','verlauf','erholung','coach','einst']);
+/* Bereiche der Leiste fangen neu an. Einstellungen nicht: Schließen führt dorthin zurück, wo man herkam. */
+const TAB = new Set(['heute','training','plan','fortschritt','verlauf','erholung','coach']);
 
 /* ---------- Regeln: Beschriftung -> Ziel ----------
    'text' = genau diese Beschriftung, '~text' = enthält den Text (auch in umgebenden Karten).
-   Ziel: Bildschirm (mit * für eckig oder Glas), '@bereich', 'back', 'toast:…', 'chip', 'switch'
+   Ziel: Bildschirm (mit * für eckig oder Glas), '@bereich', 'back', 'toast:…', 'chip', 'switch', 'haken'
    oder eine Funktion, die eines davon zurückgibt. */
 const GL = {
   'heute':'@heute', 'training':'@training', 'erholung':'@erholung', 'coach':'@coach',
   'woche':'@training', 'plan':'@plan', 'fortschritt':'@fortschritt', 'verlauf':'@verlauf',
-  'einstellungen':'@einst', 'zurück':'back', 'schließen':'back', 'abbrechen':'back', 'verstanden':'back',
+  'einstellungen':'@einst', 'zurück':'back', 'schließen':'schliessen', 'abbrechen':'back', 'verstanden':'back',
   'frag den coach':'@coach', 'liste':'repl:KA-1*', 'monat':'repl:KA-2*', 'schnellaktionen':'KA-8*', 'bereiche':'none'
 };
 const T_OFFEN = 'Im Entwurf nicht verbunden';
+const T_LISTE = 'Gespeichert. Im Entwurf bleibt die Beispielliste.';
+/* Einheiten in Woche, Monat und Plan: jede öffnet ihre eigene Tafel */
 const TAGE = [
   ['~ruhetag', 'toast:Ruhetag. Hier ist nichts geplant.'],
   ['~kraft', 'DE-4*'], ['~ganzkörper', 'DE-4*'],
-  ['~lauf', 'ST-GE*-3'], ['~rad', 'ST-GE*-3'], ['~schwimmen', 'ST-GE*-3'], ['~gehen', 'ST-GE*-3'],
-  ['~spaziergang', 'ST-GE*-3'], ['~steigerungen', 'ST-GE*-3'], ['~test', 'FO-3bE']
+  ['~3:00', 'EH-3E'], ['~1:15', 'EH-4E'], ['~schwimmen', 'EH-2E'], ['~rad', 'EH-1E'],
+  ['~spaziergang', 'EH-1G'], ['~lauf', 'ST-GE*-3'], ['~gehen', 'ST-GE*-3'], ['~steigerungen', 'ST-GE*-3'], ['~test', 'FO-3bE']
 ];
 const HEUTE = [
-  ['details', 'ST-GE*-3'], ['anders', 'ST-GE*-1'],
+  ['details', 'ST-GE*-3'], ['anders', 'HE-4*'],
   ['~wochenrückblick', () => { st.rb = false; return '@story'; }],
   ['~wie war es', '@gestern'],
-  ['~ansehen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'ST-GEE-3'],
+  ['~ansehen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'EH-1E'],
   ['mehr', 'toast:Mehr zur Karte, im Entwurf nicht gestaltet'],
   ['~nach dem marathon', 'DE-2E'], ['~erholung', '@erholung'], ['~woche', '@training'],
-  ['~zone 2', 'TR-2*'], ['~zügig', 'TR-2*']
+  ['~zone 2', 'ST-GE*-3'], ['~zügig', 'ST-GE*-3']
 ];
-const ZUR_WOCHE = ['zur woche', () => '@zurWoche'];
 const PLAN_KOPF = [['~zielprüfung', 'toast:Erklärung zur Zielprüfung, im Entwurf nicht gestaltet'],
   ['~wann schaffst du es', 'toast:Erklärung der Schätzung, im Entwurf nicht gestaltet'],
   ['~woran du es merkst', 'toast:Erklärung zum Test, im Entwurf nicht gestaltet'],
   ['~phasen', 'toast:Ansicht der Phasen, im Entwurf nicht gestaltet']];
-const weiterPlan = (n) => ['weiter', n];
-const TAGWAHL = [['mo','tag'],['di','tag'],['mi','tag'],['do','tag'],['fr','tag'],['sa','tag'],['so','tag'],['sa lang','tag'],['so lang','tag'],['mo lang','tag'],['di lang','tag'],['mi lang','tag'],['do lang','tag'],['fr lang','tag']];
 const wahl = (key, werte) => werte.map(([p, w]) => [p, () => { st[key] = w; return 'chip'; }]);
+const TAGWAHL = ['mo','di','mi','do','fr','sa','so'].flatMap(t => [[t, 'tag'], [t + ' lang', 'tag']]);
+const ZIEL = [['ankommen', el => { zielzeit(el, false); return 'chip'; }], ['zielzeit', el => { zielzeit(el, true); return 'chip'; }]];
+const CHECKIN_ENDE = () => { st.checkin = true; if (st.ciZurueck) { st.ciZurueck = null; return '@erholung'; } return '@heute'; };
+const PLAN_WEG = () => { while (hist.length > 1 && /^PL-/.test(hist[hist.length - 1])) hist.pop(); };
+const TAUSCH = {rad:'Rad, 60 Minuten locker.', schwimmen:'Schwimmen, 45 Minuten locker.', laufen:'Lauf, 20 Minuten locker.', kraft:'Kraft zu Hause, 20 Minuten.'};
+const NUR_HEUTE = 'toast:Der geführte Ablauf ist im Entwurf nur für die Einheit von heute gestaltet.';
 
 const M = {
   /* Einstieg */
@@ -92,61 +105,88 @@ const M = {
   'EN-AE': [['~anmelden', () => { st.onb = false; st.checkin = false; toast('Angemeldet. Der Weg dafür ist noch offen.'); return '@heute'; }]],
   'EN-1E': [...wahl('goal', [['~wettkampf','wk'],['~fitter werden','fit'],['~gesund bleiben','gesund'],['~kraft aufbauen','kraft']]),
     ['weiter', () => { setV(st.goal === 'gesund' ? 'G' : 'E'); return 'EN-2*'; }]],
-  'EN-2*': [['weiter', 'EN-3*']],
+  'EN-2*': [['ohne uhr', () => { st.ohneUhr = true; return 'chip'; }],
+    ...['garmin','apple watch','coros','polar','andere uhr','app oder radcomputer'].map(x => [x, () => { st.ohneUhr = false; return 'chip'; }]),
+    ['weiter', () => st.ohneUhr ? 'EN-3o*' : 'EN-3*']],
   'EN-3*': [['~mit intervals.icu anmelden', () => { toast('Verbunden (Beispiel)'); return 'EN-4*'; }],
     ['später verbinden', 'EN-4*'], ['öffnen', 'toast:Öffnet intervals.icu, im Entwurf nicht verbunden']],
+  'EN-3o*': [['weiter', 'EN-4*']],
   'EN-4*': [['weiter', 'EN-5*'], ...TAGWAHL],
-  'EN-5*': [['einwilligen und weiter', () => { st.ki = true; return 'EN-5b*'; }],
+  'EN-5*': [['~mindestens 18', 'haken'], ['~ich willige ein', 'haken'],
+    ['einwilligen und weiter', () => { st.ki = true; return 'EN-5b*'; }],
     ['ohne ki weiter', () => { st.ki = false; return 'EN-5b*'; }],
-    ['datenschutz lesen', 'toast:Text zum Datenschutz folgt'], ['code einlösen', 'ES-6*']],
+    ['~datenschutz lesen', 'toast:Text zum Datenschutz folgt'], ['code einlösen', () => R.abo()]],
   'EN-5b*': [['ziel einrichten', () => { st.onb = true; return R.planStart(); }], ['später', 'EN-7*']],
   'EN-6*': [['zu heute', 'EN-7*']],
-  'EN-7*': [['~kurz durch die app', 'chip'], ['~direkt starten', 'chip'],
-    ['weiter', () => { st.onb = false; st.checkin = false; st.rb = true; return '@heute'; }]],
+  'EN-7*': [['~kurz durch die app', () => { st.en7 = 'fuehrung'; return 'chip'; }], ['~direkt starten', () => { st.en7 = 'direkt'; return 'chip'; }],
+    ['weiter', () => { st.onb = false; st.checkin = false; st.rb = true;
+      if (st.en7 === 'fuehrung') { st.fuZurueck = false; return 'FU-1*'; } return '@heute'; }]],
+  /* Führung durch die App: jederzeit mit X beenden */
+  'FU-1*': [['weiter', 'repl:FU-2*']], 'FU-2*': [['weiter', 'repl:FU-3*']], 'FU-3*': [['weiter', 'repl:FU-4*']],
+  'FU-4*': [['los geht’s', () => fuEnde()]],
 
   /* Heute und Check-in */
   'ST-GE*-0': [...wahl('ci', [['fit','fit'],['normal','normal'],['müde','müde'],['krank','krank']]),
     ['weiter', () => st.ci === 'krank' ? 'KA-10*' : 'ST-GE*-1'],
-    ['überspringen', () => { st.checkin = true; return '@heute'; }], ['~deine nacht', '@erholung']],
-  'ST-GE*-1': [['passt so', () => { st.checkin = true; return '@heute'; }],
-    ['überspringen', () => { st.checkin = true; return '@heute'; }], ['~ablauf', 'TR-2*']],
+    ['überspringen', CHECKIN_ENDE], ['~deine nacht', 'EX-*1']],
+  'ST-GE*-1': [['passt so', () => { if (st.kaWahl && TAUSCH[st.kaWahl]) { st.tausch = TAUSCH[st.kaWahl]; toast('Für heute übernommen'); } st.kaWahl = null; return CHECKIN_ENDE(); }],
+    ['überspringen', CHECKIN_ENDE], ...['rad','schwimmen','ruhetag','laufen','kraft'].map(x => [x, () => { st.kaWahl = x; return 'chip'; }])],
   'ST-Q1*': HEUTE, 'HK-1*': HEUTE, 'RB-1-Heute': HEUTE,
-  'ST-GE*-2': [['~morgen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'ST-GEE-3'], ['~puls im verlauf', 'DE-1*']],
-  'ST-GE*-3': [['~warum heute', 'HE-3*'], ['~ablauf', 'TR-2*']],
+  'HE-4*': [...[['~rad, 60','rad'],['~schwimmen, 45','schwimmen'],['~lauf, 20','laufen'],['~kraft zu hause, 20','kraft'],['~ruhetag','ruhetag']].map(([p, w]) => [p, () => { st.kaWahl = w; return 'chip'; }]),
+    ['übernehmen', () => { const w = st.kaWahl || (st.v === 'E' ? 'rad' : 'laufen'); st.kaWahl = null;
+      if (w === 'ruhetag') { st.tausch = 'Ruhetag.'; toast('Heute Ruhetag. Der Plan bleibt.'); }
+      else { st.tausch = TAUSCH[w]; toast('Für heute übernommen'); }
+      return '@heute'; }],
+    ['beim plan bleiben', 'back']],
+  'ST-GE*-2': [['~morgen', () => st.v === 'G' ? 'toast:Morgen ist Ruhetag.' : 'EH-1E'], ['~puls im verlauf', 'DE-1*']],
+  'ST-GE*-3': [['~warum heute', 'HE-3*'], ['starten', () => { st.abschnitt = 2; return 'TR-2*'; }]],
+  'EH-1E': [['starten', NUR_HEUTE]], 'EH-2E': [['starten', NUR_HEUTE]],
+  'EH-3E': [['starten', NUR_HEUTE], ['~verpflegung', 'WZ-1E']], 'EH-4E': [['starten', NUR_HEUTE], ['~verpflegung', 'WZ-1E']],
+  'EH-1G': [['starten', NUR_HEUTE]],
   'HE-1*': [['~rumpf', 'DE-4*'], ['~kraft zu hause', 'DE-4*'], ['~dehnen', 'toast:Dehnen, im Entwurf nicht gestaltet'],
     ['nein danke', 'toast:Ausgeblendet']],
   'HE-2*': [['noch krank', 'toast:Gute Besserung. Die App fragt morgen wieder.'],
-    ['wieder gesund', () => { st.krank = false; toast('Schön, dass du wieder fit bist.'); return '@heute'; }]],
-  'ST-NB*-5': [['wieder gesund', () => { st.krank = false; return '@heute'; }]],
+    ['wieder gesund', () => { st.krank = false; st.fieber = false; toast('Schön, dass du wieder fit bist.'); return '@heute'; }]],
+  'ST-NB*-5': [['wieder gesund', () => { st.krank = false; st.fieber = false; return '@heute'; }]],
+  'ST-NB*-5b': [['wieder gesund', () => { st.krank = false; st.fieber = false; return '@heute'; }]],
   'ST-NB*-6': [['eintragen', 'KA-9*'], ['uhr verbinden', 'ES-2*']],
   'ST-NB*-8': [['erneut versuchen', 'toast:Lädt neu …'], ['verbindungen prüfen', 'ES-2*']],
-  'TR-2*': [['pause', 'toast:Pausiert'],
-    ['nächster abschnitt', () => { st.done = true; toast('Einheit geschafft'); return '@heute'; }]],
+  'TR-2*': [['pause', el => { el.textContent = 'Weiter'; return 'toast:Pausiert'; }],
+    ['weiter', el => { el.textContent = 'Pause'; return 'toast:Weiter geht’s'; }],
+    ['nächster abschnitt', () => { if (st.abschnitt < 3) { st.abschnitt = 3; abschnitt3(); return 'none'; } return trFertig(); }],
+    ['fertig', () => trFertig()]],
 
   /* Training */
-  'KA-1*': [['~nächste woche', 'toast:Die Woche klappt auf.'], ...TAGE],
+  'KA-1*': [['~nächste woche', 'toast:Die nächste Woche klappt auf. Im Entwurf nicht gestaltet.'], ...TAGE],
   'KA-2*': [['voriger monat', 'toast:' + T_OFFEN], ['nächster monat', 'toast:' + T_OFFEN], ...TAGE],
-  'KA-3*': [['~nächste woche', 'toast:Die Woche klappt auf.'], ...TAGE],
+  'KA-3*': [['~nächste woche', 'toast:Die nächste Woche klappt auf. Im Entwurf nicht gestaltet.'], ...TAGE],
   'KA-4*': [['~passt die woche noch', 'KA-5*'], ['rückgängig', () => { toast('Rückgängig gemacht'); return 'repl:KA-1*'; }], ...TAGE],
   'KA-5*': [['vorschlag übernehmen', () => { toast('Übernommen'); return '@training'; }],
     ['so lassen', '@training'], ['gut', '@training'], ...TAGE],
-  'KA-6*': [['einheit ansehen', 'ST-GE*-3'], ['~mit einem anderen tag tauschen', 'KA-4*'],
-    ['~in die nächste woche', 'KA-4*'], ['einheit löschen', 'KA-7*'], ...TAGE],
+  'KA-6*': [['einheit ansehen', () => st.gehalten ? einheitVon(st.gehalten.text) : 'ST-GE*-3'],
+    ['~mit einem anderen tag tauschen', 'toast:Wähl oben einen Tag zum Tauschen.'],
+    ['~in die nächste woche', () => { toast('In die nächste Woche gelegt'); return 'repl:KA-4*'; }],
+    ['einheit löschen', 'KA-7*'],
+    ...['mo','di','mi','do','fr','sa','so'].map(t => [t, () => { toast('Auf ' + WT[t] + ' gelegt'); return 'repl:KA-4*'; }]),
+    ...TAGE],
   'KA-7*': [['löschen', () => { toast('Einheit gelöscht'); return '@training'; }]],
   'KA-8*': [['einheit eintragen', 'repl:KA-9*'], ['krank oder pause eintragen', 'repl:KA-10*'], ['wettkampf eintragen', 'repl:KA-11*'], ...TAGE],
-  'KA-9*': [['andere', 'repl:KA-9b*'], ['speichern', () => { toast('Gespeichert'); return 'repl:EI-4*'; }]],
-  'KA-9b*': [['übernehmen', 'repl:KA-9*'], ['speichern', () => { toast('Gespeichert'); return 'repl:EI-4*'; }]],
-  'KA-10*': [['~pause', 'repl:KA-10b*'],
-    ['eintragen', () => { st.krank = true; st.krankSeen = 0; st.checkin = true; return '@heute'; }]],
+  'KA-9*': [['andere', 'repl:KA-9b*'], ['speichern', () => { toast(T_LISTE); return 'repl:EI-4*'; }]],
+  'KA-9b*': [['übernehmen', 'repl:KA-9*'], ['speichern', () => { toast(T_LISTE); return 'repl:EI-4*'; }]],
+  'KA-10*': [['~pause', 'repl:KA-10b*'], ['~krank, nur', () => { st.kaFieber = false; return 'chip'; }], ['~krank, auch', () => { st.kaFieber = true; return 'chip'; }],
+    ['verletzt', () => { st.kaFieber = false; return 'chip'; }],
+    ['eintragen', () => { st.krank = true; st.fieber = st.kaFieber; st.kaFieber = false; st.krankSeen = 0; st.checkin = true; return '@heute'; }]],
   'KA-10b*': [['~krank, nur', 'repl:KA-10*'], ['~krank, auch', 'repl:KA-10*'], ['verletzt', 'repl:KA-10*'],
     ['eintragen', () => { toast('Pause eingetragen'); return '@heute'; }]],
-  'KA-11*': [['~auf den wettkampf hin trainieren', () => { setV('E'); st.onb = false; return 'PL-0E'; }],
-    ['eintragen', () => { toast('Wettkampf eingetragen'); return st.v === 'E' ? 'repl:WZ-2E' : 'back'; }]],
+  'KA-11*': [['~auf den wettkampf hin trainieren', () => { setV('E'); st.onb = false; return 'PL-0E'; }], ...ZIEL,
+    ['eintragen', () => {
+      if (hist.length > 1 && /^PL-/.test(hist[hist.length - 2])) { toast('Wettkampf eingetragen'); return 'back'; }
+      toast(T_LISTE); return st.v === 'E' ? 'repl:WZ-2E' : 'back'; }]],
   'KA-12*': [['löschen', () => { toast('Plan gelöscht (im Entwurf nur zum Ansehen)'); return '@training'; }], ...PLAN_KOPF],
   'ST-GE*-6': [['plan ändern', () => { st.onb = false; return R.planStart(); }], ['plan löschen', 'KA-12*'], ...PLAN_KOPF, ...TAGE],
   'TR-1*': [...PLAN_KOPF, ['~kraft', 'DE-4*'], ['~stabi', 'DE-4*'], ['~gleichgewicht', 'DE-4*'],
     ['~beweglichkeit', 'toast:Beweglichkeit, im Entwurf nicht gestaltet']],
-  'BS-1*': [['plus ansehen', 'ES-6*']],
+  'BS-1*': [['plus ansehen', () => R.abo()]],
   'BS-2*': [['plan neu erstellen', 'toast:Wieder möglich ab Donnerstag.'], ...PLAN_KOPF],
   'BS-4*': [['~ich willige', 'haken'], ['~mindestens 18', 'haken'], ['zustimmen', () => { st.ki = true; return 'repl:ST-GE*-9'; }], ['nicht jetzt', '@heute']],
 
@@ -156,17 +196,18 @@ const M = {
   'PL-1E': [...wahl('pz', [['~ein wettkampf','wk'],['~eine distanz','dist'],['~schneller werden','schnell'],['~einfach fitter','fit']]),
     ['weiter', () => ({wk: ({rad:'PL-1dE', schwimmen:'PL-1eE'})[st.ps] || 'PL-1bE', dist:'PL-1cE', schnell:'PL-1gE', fit:'PL-2E'})[st.pz] || 'PL-1bE']],
   'PL-1G': [['weiter', () => { st.pz = 'gesund'; return 'PL-2G'; }]],
-  'PL-1bE': [weiterPlan('PL-2E'), ['~noch einen wettkampf', 'KA-11E']],
-  'PL-1cE': [weiterPlan('PL-2E')], 'PL-1fE': [weiterPlan('PL-2E')], 'PL-1gE': [weiterPlan('PL-2E')],
-  'PL-1dE': [weiterPlan('PL-2E'), ['~noch einen wettkampf', 'KA-11E']],
-  'PL-1eE': [weiterPlan('PL-2E'), ['~noch einen wettkampf', 'KA-11E']],
-  'PL-2*': [weiterPlan('PL-3*'), ['ändern', 'ES-1*']],
+  'PL-1bE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
+  'PL-1cE': [['weiter', 'PL-2E']], 'PL-1fE': [['weiter', 'PL-2E']], 'PL-1gE': [['weiter', 'PL-2E']],
+  'PL-1dE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
+  'PL-1eE': [['weiter', 'PL-2E'], ['~noch einen wettkampf', 'KA-11E'], ...ZIEL],
+  'PL-2*': [['weiter', 'PL-3*'], ['ändern', 'ES-1*']],
   'PL-3*': [['kraft einplanen', 'PL-4*'], ['ohne kraft planen', 'PL-4*']],
-  'PL-K1*': [weiterPlan('PL-K2*')], 'PL-K2*': [weiterPlan('PL-K3*')], 'PL-K3*': [weiterPlan('PL-K4*'), ['ändern', 'ES-1*']],
+  'PL-K1*': [['weiter', 'PL-K2*']], 'PL-K2*': [['weiter', 'PL-K3*']], 'PL-K3*': [['weiter', 'PL-K4*'], ['ändern', 'ES-1*']],
   'PL-K4*': [['ausdauer einplanen', () => { st.pz = 'kraft'; return 'PL-4*'; }], ['ohne ausdauer planen', () => { st.pz = 'kraft'; return 'PL-4*'; }]],
-  'PL-5*': [ZUR_WOCHE, ...PLAN_KOPF, ...TAGE], 'PL-5cE': [ZUR_WOCHE, ...PLAN_KOPF, ...TAGE], 'PL-5dE': [ZUR_WOCHE, ...PLAN_KOPF, ...TAGE],
-  'PL-5eE': [ZUR_WOCHE, ...PLAN_KOPF, ...TAGE], 'PL-5k*': [ZUR_WOCHE, ...PLAN_KOPF, ...TAGE],
-  'PL-5bE': [ZUR_WOCHE, ['~so machst du den test', 'FO-3bE'], ['test heute machen', 'FO-3bE'], ...TAGE],
+  'PL-5*': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE], 'PL-5cE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
+  'PL-5dE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE], 'PL-5eE': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
+  'PL-5k*': [['zur woche', () => '@zurWoche'], ...PLAN_KOPF, ...TAGE],
+  'PL-5bE': [['zur woche', () => '@zurWoche'], ['~so machst du den test', 'FO-3bE'], ['test heute machen', 'FO-3bE'], ...TAGE],
   'PL-6*': [['vorschläge übernehmen', () => { toast('Übernommen'); return '@training'; }], ['nein danke', 'back']],
 
   /* Einheiten */
@@ -183,6 +224,7 @@ const M = {
   'DE-4b*': [['satz geschafft', () => { st.saetze++; return 'repl:DE-4c*'; }], ['~anders gemacht', 'toast:Wiederholungen und Gewicht ändern'],
     ['~figur', 'toast:Video zur Übung, im Entwurf nicht verbunden']],
   'DE-4c*': [['weiter', () => naechsterSatz()], ['pause überspringen', () => naechsterSatz()]],
+  'EI-1E': [['zu leicht', 'chip'], ['passend', 'chip'], ['zu schwer', 'chip'], ['~angeben', 'toast:Hier erscheint der Regler von 0 bis 10.']],
   'EI-2*': [['von der ki bewerten lassen', 'toast:Die KI bewertet die Einheit. Das dauert ein paar Sekunden.']],
   'EI-3E': [['ja, triathlon', 'repl:DE-3E'], ['nein, einzeln', 'back']],
   'EI-4*': [['löschen', 'toast:Eintrag gelöscht'], ['einheit eintragen', 'KA-9*']],
@@ -191,59 +233,78 @@ const M = {
   'RB-0-Verlauf': [['~woche 48', () => '@story'], ['~november', 'toast:Monatsrückblick noch offen'],
     ['~oktober', 'toast:Monatsrückblick noch offen'], ['alle', 'chip'], ['laufen', 'VE-1E'], ['rad', 'VE-1E'],
     ['schwimmen', 'VE-1E'], ['kraft', 'VE-1E'], ['~schwimmen, technik', 'EI-1E'], ['~lauf, lang', 'DE-1E'],
-    ['~intervalle', 'DE-1E'], ['~rad, locker', 'EI-2E'], ['~kraft, ganzkörper', 'toast:' + T_OFFEN]],
+    ['~intervalle', 'DE-1E'], ['~rad, locker', 'EI-2E'], ['~kraft, ganzkörper', 'toast:Krafteinheit erledigt, im Entwurf nicht gestaltet']],
   'ST-NBE-1': [['alle', 'chip'], ['laufen', 'VE-1E'], ['rad', 'VE-1E'], ['schwimmen', 'VE-1E'], ['kraft', 'VE-1E'],
-    ['~schwimmen, technik', 'EI-1E'], ['~lauf, lang', 'DE-1E'], ['~intervalle', 'DE-1E'], ['~rad, locker', 'EI-2E']],
+    ['~schwimmen, technik', 'EI-1E'], ['~lauf, lang', 'DE-1E'], ['~intervalle', 'DE-1E'], ['~rad, locker', 'EI-2E'],
+    ['~kraft, ganzkörper', 'toast:Krafteinheit erledigt, im Entwurf nicht gestaltet']],
   'ST-NBG-1': [['alle', 'chip'], ['laufen', 'VE-1G'], ['gehen', 'VE-1G'], ['kraft', 'VE-1G'],
-    ['~spaziergang', 'DE-1G'], ['~zügig gehen', 'DE-1G'], ['~lauf, locker', 'EI-2G']],
+    ['~spaziergang', 'DE-1G'], ['~zügig gehen', 'DE-1G'], ['~lauf, locker', 'EI-2G'],
+    ['~kraft zu hause', 'toast:Krafteinheit erledigt, im Entwurf nicht gestaltet']],
   'VE-1*': [['alle', 'back'], ['~intervalle', 'DE-1E'], ['~spaziergang', 'DE-1G']],
   'ST-NBE-0': [['~bestzeiten', 'FO-1E'], ['~zonen', 'ZO-1E'], ['~geschätzte zeiten', 'FO-2E'], ['~stunden pro woche', 'FO-5E']],
   'ST-NBG-0': [['~rekorde', 'FO-1G'], ['~ruhepuls', 'FO-6G'], ['~bewegung pro woche', 'FO-4G'], ['~diese woche', 'FO-2G']],
+  'FO-1E': [['laufen', 'none'], ['rad', 'repl:FO-1bE'], ['schwimmen', 'repl:FO-1cE']],
+  'FO-1bE': [['laufen', 'repl:FO-1E'], ['rad', 'none'], ['schwimmen', 'repl:FO-1cE']],
+  'FO-1cE': [['laufen', 'repl:FO-1E'], ['rad', 'repl:FO-1bE'], ['schwimmen', 'none']],
+  'FO-1G': [['laufen', 'none'], ['gehen', 'repl:FO-1bG']], 'FO-1bG': [['laufen', 'repl:FO-1G'], ['gehen', 'none']],
   'FO-3E': [['~so geht der test', 'FO-3bE'], ['werte ändern', 'toast:' + T_OFFEN]], 'FO-3G': [['werte ändern', 'toast:' + T_OFFEN]],
   'FO-3bE': [['test in den plan legen', () => { toast('Test für Dienstag eingeplant'); return 'back'; }]],
   'ZO-1E': [['zonen erklärt', 'EX-E4']],
 
   /* Erholung */
-  'ER-0*': [['~erholung 71', 'EX-*1'], ['~herzvariabilität', () => st.v === 'E' ? 'EX-E2' : 'toast:' + T_OFFEN],
-    ['~62 ms', () => st.v === 'E' ? 'EX-E2' : 'toast:' + T_OFFEN], ['~ruhepuls', () => st.v === 'E' ? 'EX-E3' : 'toast:' + T_OFFEN],
-    ['~dein check-in', () => { st.checkin = false; return vn('ST-GE*-0'); }], ['~belastung', 'toast:' + T_OFFEN], ['~schlaf', 'toast:' + T_OFFEN]],
-  'EX-E0': [['~erholung 71', 'EX-E1'], ['~dein check-in', () => { st.checkin = false; return vn('ST-GE*-0'); }]],
+  'ER-0*': [['~dein check-in', () => { st.checkin = false; st.ciZurueck = 'erholung'; return vn('ST-GE*-0'); }],
+    ['~erholung 71', 'EX-*1'], ['~herzvariabilität', 'EX-*2'], ['~62 ms', 'EX-*2'], ['~ruhepuls', 'EX-*3'], ['~schlaf', 'EX-*5'],
+    ['~belastung', 'toast:Erklärung zur Belastung, im Entwurf nicht gestaltet']],
+  'EX-E0': [['~erholung 71', 'EX-E1'], ['~dein check-in', () => { st.checkin = false; st.ciZurueck = 'erholung'; return vn('ST-GE*-0'); }]],
   'ER-1*': [['krank oder pause eintragen', 'KA-10*']],
 
-  /* Coach */
-  'ST-GE*-9': [['~statt', 'CO-1*'], ['~was mache ich morgen', 'CO-1*'], ['~knie tut weh', 'CO-2*'], ['~essen vor dem', 'WZ-1*'],
-    ['senden', 'CO-1*']],
-  'CO-1*': [['~für heute übernehmen', () => { toast('Für heute übernommen'); return '@heute'; }],
-    ['neues gespräch', 'repl:ST-GE*-9'], ['senden', 'BS-3*']],
-  'CO-2*': [['eintragen', () => { st.krank = true; st.krankSeen = 0; st.checkin = true; return '@heute'; }],
-    ['nein', 'toast:Nicht eingetragen'], ['neues gespräch', 'repl:ST-GE*-9'], ['senden', 'BS-3*']],
+  /* Coach: Vorschläge und eigene Fragen bleiben im selben Gespräch */
+  'ST-GE*-9': [['~für heute übernehmen', () => uebernehmen()],
+    ['neues gespräch', () => { neuesGespraech(); return 'none'; }],
+    ['was mache ich morgen?', el => coachFrage(el.innerText)], ['knie tut weh', el => coachFrage(el.innerText)],
+    ['~essen vor dem', el => coachFrage(el.innerText)], ['senden', () => coachFrage(null)],
+    ['nein', 'toast:Nicht eingetragen'], ['eintragen', 'toast:Verletzung eingetragen: Knie, seit heute']],
+  'CO-1*': [['~für heute übernehmen', () => uebernehmen()],
+    ['neues gespräch', 'repl:ST-GE*-9'], ['senden', 'toast:Im Entwurf antwortet hier noch keine KI.']],
+  'CO-2*': [['eintragen', () => { st.krank = true; st.fieber = false; st.krankSeen = 0; st.checkin = true; return '@heute'; }],
+    ['nein', 'toast:Nicht eingetragen'], ['neues gespräch', 'repl:ST-GE*-9'], ['senden', 'toast:Im Entwurf antwortet hier noch keine KI.']],
 
   /* Einstellungen */
-  'ES-0*': [['~über dich', 'ES-1*'], ['~ziel und sportarten', 'toast:Ziel ändern läuft über „Plan ändern“. Hier im Entwurf nicht verbunden.'],
+  'ES-0*': [['~über dich', 'ES-1*'], ['~ziel und sportarten', 'ES-9*'],
     ['~garmin', 'ES-2*'], ['~apple health', 'ES-2*'], ['~einheiten der app auf die uhr', 'switch'], ['~check-in am morgen', 'switch'],
-    ['~bewegung reduzieren', 'switch'], ['~einwilligung', 'ES-5*'], ['~code einlösen', 'ES-6*'], ['~abo', 'ES-6*'],
+    ['~animationen reduzieren', 'switch'], ['~einwilligung', 'ES-5*'], ['~code einlösen', () => R.abo()], ['~abo', () => R.abo()],
     ['~sicherung', 'ES-3*'], ['~deine daten', 'ES-4*'], ['~feedback geben', 'ES-7*'], ['~hilfe und begriffe', 'ES-8*'],
     ['~datenschutz und impressum', 'toast:Texte folgen']],
   'ES-1*': [['speichern', () => { toast('Gespeichert'); return 'back'; }], ...TAGWAHL],
+  'ES-9*': [...[['~wettkampf','wk'],['~fitter werden','fit'],['~gesund bleiben','gesund'],['~kraft aufbauen','kraft']].map(([p, w]) => [p, () => { st.zielWahl = w; return 'chip'; }]),
+    ['speichern', () => {
+      const w = st.zielWahl; st.zielWahl = null;
+      if (!w || w === st.goal) { toast('Gespeichert'); return 'back'; }
+      st.goal = w; const v = w === 'gesund' ? 'G' : 'E';
+      toast('Gespeichert. Die KI erstellt deinen Plan neu.');
+      if (v !== st.v) { setV(v); hist = []; return '@einst'; }
+      return 'back'; }]],
   'ES-2*': [['trennen', 'toast:Trennen fragt vorher nach (nicht gestaltet).'], ['~einheiten der app auf die uhr', 'switch'],
-    ['~apple health', 'toast:Anbindung offen'], ['~garmin', 'toast:Anbindung offen'], ['~coros', 'toast:Anbindung offen'],
-    ['~polar', 'toast:Anbindung offen'], ['~whoop', 'toast:Anbindung offen'], ['~oura', 'toast:Anbindung offen'],
-    ['~andere über intervals.icu', 'toast:Anbindung offen']],
+    ...['~apple health','~garmin','~coros','~polar','~whoop','~oura','~andere über intervals.icu'].map(x => [x, 'toast:Anbindung noch offen'])],
   'ES-3*': [['jetzt sichern', 'toast:Gesichert'], ['~automatisch sichern', 'switch'], ['sicherung löschen', 'toast:Fragt vorher nach (nicht gestaltet).']],
   'ES-4*': [['alle daten löschen', 'ES-4b*'], ['~meine daten herunterladen', 'toast:Die Datei wird erstellt.']],
   'ES-4b*': [['löschen', () => { neuStart(); return 'none'; }], ['~meine daten herunterladen', 'toast:Die Datei wird erstellt.']],
   'ES-5*': [['einwilligung widerrufen', () => { st.ki = false; toast('Einwilligung widerrufen. Der Coach fragt jetzt danach.'); return 'back'; }],
     ['datenschutz lesen', 'toast:Text zum Datenschutz folgt']],
-  'ES-6*': [['einlösen', 'toast:Code eingelöst (Beispiel)'], ['abo ändern', 'toast:Abo-Auswahl noch offen'],
+  'ES-6*': [['einlösen', el => feldLeer(el) ? 'toast:Gib zuerst einen Code ein.' : 'toast:Code eingelöst (Beispiel)'], ['abo ändern', 'toast:Abo-Auswahl noch offen'],
     ['abo kündigen', 'toast:Kündigen ist noch offen']],
+  'ES-6f*': [['plus wählen', 'toast:Abo-Auswahl noch offen'], ['code einlösen', 'ES-6*']],
   'ES-7*': [['senden', () => { toast('Danke für dein Feedback'); return 'back'; }]],
-  'ES-8*': [['~begriffe erklärt', 'WZ-4*'], ['~führung durch die app', 'EN-7*'], ['~anleitung für die testphase', 'toast:' + T_OFFEN],
-    ['datenschutz', 'toast:Text folgt'], ['impressum', 'toast:Text folgt'], ['~lizenzen', 'toast:Liste der Lizenzen folgt']],
+  'ES-8*': [['~begriffe erklärt', 'WZ-4*'], ['~führung durch die app', () => { st.fuZurueck = true; return 'FU-1*'; }],
+    ['~anleitung für die testphase', 'toast:' + T_OFFEN], ['datenschutz', 'toast:Text folgt'], ['impressum', 'toast:Text folgt'], ['~lizenzen', 'toast:Liste der Lizenzen folgt']],
 
   /* Werkzeuge */
-  'WZ-2E': [['wettkampf eintragen', 'KA-11E'], ['~ironman frankfurt', 'WZ-3E'], ['~halbmarathon freiburg', 'WZ-3E'],
-    ['~silvesterlauf', 'WZ-3E'], ['~frankfurt marathon', 'toast:Vergangener Wettkampf']],
+  'WZ-2E': [['wettkampf eintragen', 'KA-11E'], ['~ironman frankfurt', 'WZ-3E'],
+    ['~halbmarathon freiburg', () => { st.wk = ['Halbmarathon Freiburg.', '28.03.2027, Laufen, B Wichtig']; return 'WZ-3bE'; }],
+    ['~silvesterlauf', () => { st.wk = ['Silvesterlauf Heilbronn.', '31.12.2026, Laufen, 10 km, C Test']; return 'WZ-3bE'; }],
+    ['~frankfurt marathon', 'toast:Vergangener Wettkampf']],
   'WZ-3E': [['wettkampf bearbeiten', 'KA-11E'], ['neu suchen', 'toast:Die KI sucht neu.']],
+  'WZ-3bE': [['infos suchen', 'toast:Die KI sucht. Das dauert ein paar Sekunden.']],
   'WZ-5*': [['auf sonntag legen', 'KA-4*']],
 
   /* Rückblick */
@@ -251,7 +312,7 @@ const M = {
     ['~seiten teilen', () => { toast('Hier öffnet sich das Teilen-Menü des Handys.'); return 'back'; }]],
   'LG-1-Home': [['~l1', 'LG-2-Start-eckig'], ['~l2', 'LG-2-Start-eckig'], ['~l7', 'LG-2-Start-eckig']]
 };
-/* * in Schlüsseln für eckig und Glas auflösen */
+const WT = {mo:'Montag', di:'Dienstag', mi:'Mittwoch', do:'Donnerstag', fr:'Freitag', sa:'Samstag', so:'Sonntag'};
 const MAP = {};
 const nk = p => p.toLowerCase().replace(/ß/g, 'ss');
 for (const k of Object.keys(GL)) { const n = nk(k); if (n !== k) GL[n] = GL[k]; }
@@ -263,10 +324,18 @@ const STORY = {E:['RB-A1-Plakat-Summe','RB-A2-Plakat-Kalender','RB-A2c-Plakat-St
   G:['RB-G1-Glas-Gesund','RB-G2-Glas-Uebersicht']};
 const istStory = id => /^RB-[ABCG]/.test(id) && id !== 'RB-C4-Teilen-Auswahl';
 const LANG_DRUECKEN = new Set(['KA-1E','KA-1G','KA-2E','KA-2G','KA-5E','KA-5G','ST-GEE-6','ST-GEG-6']);
+const MULTI = new Set(['EN-2E','EN-2G','RB-C4-Teilen-Auswahl','PL-K2E','PL-K2G','ES-9E','ES-9G','KA-9bE','KA-9bG']);
 
+function einheitVon(text) { const t = nk(text || ''); for (const [p, a] of TAGE) if (t.includes(p.slice(1))) return a.startsWith('toast:') ? 'none' : a; return 'ST-GE*-3'; }
+function uebernehmen() { st.tausch = st.v === 'E' ? 'Rad, 60 Minuten locker.' : 'Lauf, 25 Minuten locker.'; toast('Für heute übernommen'); return '@heute'; }
+function trFertig() { st.done = true; st.abschnitt = 2; toast('Einheit geschafft'); return '@heute'; }
 function naechsterSatz() {
   if (st.saetze >= 3) { toast('Krafteinheit geschafft'); while (hist.length > 1 && /^DE-4/.test(hist[hist.length - 1])) hist.pop(); show(hist[hist.length - 1]); return 'none'; }
   return 'repl:DE-4b*';
+}
+function fuEnde() {
+  if (st.fuZurueck) { while (hist.length > 1 && /^FU-/.test(hist[hist.length - 1])) hist.pop(); st.fuZurueck = false; show(hist[hist.length - 1], pos[hist.length - 1] || 0); return 'none'; }
+  return '@heute';
 }
 
 /* ---------- Anzeige ---------- */
@@ -277,68 +346,126 @@ async function holen(id) {
   if (cache.has(id)) return cache.get(id);
   const r = await fetch('s/' + id + '.html'); const t = await r.text(); cache.set(id, t); return t;
 }
+function scrollJetzt() { try { return frames[aktiv].contentWindow.scrollY || 0; } catch (e) { return 0; } }
 function go(id, o = {}) {
   if (!id || id === 'none') return;
-  if (o.reset) hist = [id]; else if (o.replace && hist.length) hist[hist.length - 1] = id; else hist.push(id);
+  if (hist.length) pos[hist.length - 1] = scrollJetzt();
+  if (o.reset) { hist = [id]; pos = [0]; }
+  else if (o.replace && hist.length) { hist[hist.length - 1] = id; pos[hist.length - 1] = 0; }
+  else { hist.push(id); pos[hist.length - 1] = 0; }
   show(id);
 }
 function back() {
-  if (hist.length > 1) { hist.pop(); show(hist[hist.length - 1]); }
+  if (hist.length > 1) { hist.pop(); show(hist[hist.length - 1], pos[hist.length - 1] || 0); }
   else go(R.heute(), {reset:true});
 }
+function schliessen() {
+  /* X beendet einen ganzen Ablauf (Plan erstellen, Führung, Geschichte), sonst wie Zurück */
+  if (/^PL-/.test(cur)) { PLAN_WEG(); if (!hist.length || /^PL-/.test(hist[hist.length - 1])) return go(R.training(), {reset:true}); return show(hist[hist.length - 1], pos[hist.length - 1] || 0); }
+  if (/^FU-/.test(cur)) return act(fuEnde());
+  if (istStory(cur)) { while (hist.length > 1 && istStory(hist[hist.length - 1])) hist.pop(); if (istStory(hist[hist.length - 1]) || hist[hist.length - 1] === 'RB-1-Heute') return go(R.heute(), {reset:true}); return show(hist[hist.length - 1]); }
+  back();
+}
 let ladeNr = 0;
-async function show(id) {
+async function show(id, y = 0) {
   if (!has(id)) { toast('Bildschirm fehlt: ' + id); return; }
   const nr = ++ladeNr; clearTimeout(timer); clearTimeout(storyT);
   const html = await holen(id); if (nr !== ladeNr) return;
   const neu = frames[1 - aktiv], alt = frames[aktiv];
   neu.onload = () => {
     if (nr !== ladeNr) return;
+    cur = id;
     verbinden(neu, id);
-    neu.classList.add('an'); alt.classList.remove('an'); aktiv = 1 - aktiv; cur = id;
+    if (y) try { neu.contentWindow.scrollTo(0, y); } catch (e) {}
+    neu.classList.add('an'); alt.classList.remove('an'); aktiv = 1 - aktiv;
     try { history.replaceState(null, '', '#' + id); } catch (e) {}
-    nachLaden(id); melden(id);
+    nachLaden(id, neu.contentDocument); melden(id);
   };
   neu.srcdoc = html;
 }
-function nachLaden(id) {
+function nachLaden(id, d) {
   if (/^PL-4/.test(id)) timer = setTimeout(() => { if (cur === id) go(R.planErgebnis(), {replace:true}); }, 6500);
-  if (id === 'LG-2-Start-eckig' || id === 'LG-3-Start-Glas') { if (hist.length === 1 && start.splash) timer = setTimeout(() => { start.splash = false; go('EN-0E', {reset:true}); }, 1800); }
+  if (id === 'LG-2-Start-eckig' || id === 'LG-3-Start-Glas') { if (hist.length === 1 && start.splash) timer = setTimeout(() => { start.splash = false; go('EN-0E', {reset:true}); }, 2600); }
   const seq = STORY[st.v === 'G' ? 'G' : 'E'], i = seq.indexOf(id);
-  if (i >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) storyT = setTimeout(() => storyWeiter(1), 7000);
+  if (i >= 0 && !RM()) storyT = setTimeout(() => storyWeiter(1), 7000);
+  anpassen(id, d);
   document.getElementById('ort').textContent = id + ' · ' + S[id].t;
 }
 function melden(id) { if (window.ENTWURF_LOG) window.ENTWURF_LOG.push(id); }
 
+/* Texte im Bildschirm an den Zustand anpassen */
+function texte(d, paare) {
+  const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); const n = [];
+  while (w.nextNode()) n.push(w.currentNode);
+  for (const t of n) for (const [a, b] of paare) if (typeof a === 'string' ? t.nodeValue.includes(a) : a.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(a, b);
+}
+function anpassen(id, d) {
+  if (!d) return;
+  if (/^ST-Q1|^RB-1-Heute/.test(id) && st.tausch) { const h = d.querySelector('h1'); if (h) h.textContent = st.tausch; }
+  if (/^ES-0/.test(id) && st.abo === 'free') texte(d, [[/^Plus$/, 'Free']]);
+  if (/^DE-4b/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + (st.saetze + 1) + ' von 3']]);
+  if (/^DE-4c/.test(id)) texte(d, [[/Satz \d von 3/, 'Satz ' + Math.min(3, st.saetze + 1) + ' von 3']]);
+  if (id === 'WZ-3bE' && st.wk) { const h = d.querySelector('h1'); if (h) { h.textContent = st.wk[0]; const p = h.nextElementSibling; if (p) p.textContent = st.wk[1]; } }
+  if (/^KA-6/.test(id) && st.gehalten) { const h = d.querySelector('h1'); if (h) h.textContent = st.gehalten.text; texte(d, [[/^Samstag, 12\.12\.$/, st.gehalten.tag]]); }
+  if (/^TR-2/.test(id) && st.abschnitt === 3) abschnitt3(d);
+  /* Hauptknopf bleibt sichtbar, wenn ein Formular länger als der Bildschirm ist */
+  const scr = d.querySelector('.scr');
+  if (scr && !scr.querySelector(':scope>nav') && scr.scrollHeight > d.defaultView.innerHeight + 4) {
+    const l = scr.lastElementChild;
+    if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'linear-gradient(to bottom, rgba(0,0,0,0), #000 22px)', marginBottom:'0', paddingBottom:'22px'});
+  }
+}
+function abschnitt3(doc) {
+  doc = doc || frames[aktiv].contentDocument; if (!doc) return;
+  texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 3 von 3'], ['Zone 2, locker', 'Auslaufen'], ['24:10', '5:00'], ['11:20', '5:00'],
+    ['Puls 130 bis 145', 'Puls unter 130'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: fertig'], ['Danach: 5 Minuten sehr locker', 'Danach: fertig']]);
+  const b = [...doc.querySelectorAll('button')].find(x => /nächster abschnitt/i.test(x.innerText)); if (b) b.textContent = 'Fertig';
+}
+
 /* ---------- Tippen ---------- */
 const norm = s => (s || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/ß/g, 'ss');
 const lab = el => norm(el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder);
-const CTL = 'button,a,[role=tab],[role=button],[role=switch],input,textarea,select,[aria-label]';
+const CTL = 'button,a,[role=tab],[role=button],[role=switch],input,textarea,select,[contenteditable],[aria-label]';
 
 function verbinden(f, id) {
   const d = f.contentDocument; if (!d) return;
+  const w = d.defaultView;
   let druck = null, lang = false;
   d.addEventListener('click', e => tippen(e, d, id, lang && (lang = false, true)), true);
   d.addEventListener('pointerdown', e => {
     if (!LANG_DRUECKEN.has(id)) return;
     const z = e.target.closest('button,a'); if (!z || !/^(mo|di|mi|do|fr|sa|so)\b/i.test(norm(z.innerText))) return;
-    druck = setTimeout(() => { lang = true; go(vn('KA-6*')); }, 450);
+    druck = setTimeout(() => {
+      lang = true;
+      const zeilen = z.innerText.trim().split('\n').map(x => x.trim()).filter(Boolean);
+      const t = norm(zeilen[0]).slice(0, 2);
+      st.gehalten = {tag: WT[t] || '', text: zeilen.slice(1).join(' ').replace(/\s*heute$/i, '').replace(/^\d\d\.\d\d\.\s*/, '') || zeilen.join(' ')};
+      go(vn('KA-6*'));
+    }, 450);
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => d.addEventListener(t, () => clearTimeout(druck)));
   d.addEventListener('contextmenu', e => e.preventDefault());
   d.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && e.target.matches('input,textarea')) { e.preventDefault(); const r = (MAP[id] || []).find(([p]) => p === 'senden'); if (r) act(r[1], e.target); }
+    if (e.key === 'Enter' && e.target.matches('input,textarea,[contenteditable]')) {
+      e.preventDefault();
+      const r = (MAP[id] || []).find(([p]) => p === 'senden'); if (r) act(r[1], e.target); else e.target.blur();
+    }
   });
-  d.querySelectorAll('a[href]').forEach(a => a.removeAttribute('href'));
+  /* Links behalten ihr href (Unterstreichung wie im Canvas), das Klicken fängt tippen() ab */
+  felder(d); regler(d); begriffe(d, id); quer(d); gummi(d, w); if (istStory(id)) wischen(d);
 }
 function tippen(e, d, id, nachLang) {
   if (nachLang) { e.preventDefault(); e.stopPropagation(); return; }
   const t = e.target, ctl = t.closest(CTL);
-  if (ctl && ctl.matches('input,textarea,select')) return;
+  if (ctl && ctl.matches('input,textarea,select,[contenteditable]')) return;
   e.preventDefault();
   const L = ctl ? lab(ctl) : '';
-  if (istStory(id) && !/^(schließen|teilen)$/.test(L)) return storyTippen(e, d, id);
-  if (istStory(id) && L === 'teilen') return go('RB-C4-Teilen-Auswahl');
+  if (istStory(id)) {
+    if (/schlie/.test(L)) return schliessen();
+    if (L === 'teilen') return go('RB-C4-Teilen-Auswahl');
+    return storyTippen(e, d, id);
+  }
+  if (/^FU-/.test(id) && /beenden/.test(L)) return act(fuEnde());
   const regeln = MAP[id] || [];
   if (ctl) {
     for (const [p, a] of regeln) if (p[0] !== '~' && p === L) return act(a, ctl);
@@ -346,9 +473,10 @@ function tippen(e, d, id, nachLang) {
     if (/^schritt \d/.test(L)) return;
     for (const [p, a] of regeln) if (p[0] === '~' && L.includes(p.slice(1))) return act(a, ctl);
   }
+  if (/^KA-2/.test(id) && ctl && /^\d+$/.test((ctl.innerText || '').trim())) return monatTag(ctl, d);
   const H = d.defaultView.innerHeight;
   const knopf = ctl && ctl.matches('button,a,[role=tab],[role=button],[role=switch]');
-  for (let n = t; n && n.nodeType === 1 && !n.classList.contains('scr'); n = n.parentElement) {
+  for (let n = t; n && n.nodeType === 1 && !(n.classList && n.classList.contains('scr')); n = n.parentElement) {
     if (n.getBoundingClientRect().height > H * 0.55) break;
     if (knopf && !ctl.contains(n)) break;
     const tx = norm(n.getAttribute('aria-label') || n.innerText);
@@ -366,6 +494,7 @@ function act(a, el) {
   if (typeof a === 'function') a = a(el);
   if (!a || a === 'none') return;
   if (a === 'back') return back();
+  if (a === 'schliessen') return schliessen();
   if (a === 'chip') return void chip(el.closest('button,a,[role=tab]') || el);
   if (a === 'switch') return schalter(el);
   if (a === 'tag') return tag(el);
@@ -377,34 +506,51 @@ function act(a, el) {
   go(vn(a));
 }
 
-/* Auswahl: gleichartige Knöpfe in einer Gruppe tauschen ihr Aussehen */
-const PROPS = ['backgroundColor', 'backgroundImage', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
-  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'fontWeight', 'boxShadow'];
-function bild(x) { const c = x.ownerDocument.defaultView.getComputedStyle(x); return PROPS.map(k => c[k]); }
-function setzen(x, werte) { PROPS.forEach((k, i) => { x.style[k] = werte[i]; }); }
-function aussehen(x) { return [bild(x), [...x.querySelectorAll('*')].map(y => { const c = y.ownerDocument.defaultView.getComputedStyle(y); return [c.color, c.backgroundColor]; })]; }
-function anwenden(x, a) {
-  setzen(x, a[0]); const k = [...x.querySelectorAll('*')];
-  if (k.length === a[1].length) k.forEach((y, i) => { y.style.color = a[1][i][0]; y.style.backgroundColor = a[1][i][1]; });
+/* Auswahl: gewählt ist, was hell hinterlegt ist. Einfachwahl tauscht, Mehrfachwahl schaltet um. */
+const PROPS = ['backgroundColor', 'color', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle', 'fontWeight'];
+const cs = x => x.ownerDocument.defaultView.getComputedStyle(x);
+function hell(x) {
+  const m = cs(x).backgroundColor.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/); if (!m) return false;
+  const a = m[4] === undefined ? 1 : +m[4]; if (a < 0.5) return false;
+  return (0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3]) / 255 > 0.5;
 }
+function aussehen(x) { const c = cs(x); return [PROPS.map(k => c[k]), [...x.querySelectorAll('*')].map(y => cs(y).color)]; }
+function anwenden(x, a) {
+  PROPS.forEach((k, i) => { x.style[k] = a[0][i]; });
+  const k = [...x.querySelectorAll('*')]; if (k.length === a[1].length) k.forEach((y, i) => { y.style.color = a[1][i]; });
+}
+const AN_WERTE = {backgroundColor:'rgb(255, 255, 255)', color:'rgb(0, 0, 0)', fontWeight:'700'};
 function chip(el) {
   const p = el.parentElement; if (!p) return false;
   const sib = [...p.children].filter(x => x.tagName === el.tagName);
   if (sib.length < 2) return false;
-  const sig = x => { const c = x.ownerDocument.defaultView.getComputedStyle(x); return [c.backgroundColor, c.borderTopColor, c.borderTopWidth].join('|'); };
-  const gr = new Map(); sib.forEach(x => { const k = sig(x); if (!gr.has(k)) gr.set(k, []); gr.get(k).push(x); });
-  if (gr.size === 1) return true;
-  const gruppen = [...gr.values()].sort((a, b) => a.length - b.length), A = gruppen[0];
-  const B = gruppen.find(g => g !== A && !g.includes(el)) || gruppen[gruppen.length - 1];
-  if (A.length === 1 && gr.size === 2 || A.length === 1 && !A.includes(el) && gruppen.filter(g => g.length === 1).length === 1) {
-    if (A[0] === el) return true;                       // genau eine Wahl: tauschen
-    const sel = aussehen(A[0]), uns = aussehen(el);
-    anwenden(el, sel); anwenden(A[0], uns); return true;
-  }
-  const ziel = A.includes(el) ? (gruppen.find(g => g !== A) || A)[0] : A[0];   // mehrere Wahlen: umschalten
-  anwenden(el, aussehen(ziel)); return true;
+  if (!p.dataset.art) { const n = sib.filter(hell).length; p.dataset.art = (n > 1 || MULTI.has(cur)) ? 'mehr' : 'eins'; }
+  const an = sib.filter(hell), aus = sib.filter(x => !hell(x));
+  const lookAn = an[0] ? aussehen(an[0]) : null, lookAus = aus.find(x => x !== el) ? aussehen(aus.find(x => x !== el)) : aussehen(el);
+  const setzeAn = x => {
+    if (lookAn) return anwenden(x, lookAn);
+    PROPS.forEach(k => { x.style[k] = AN_WERTE[k] || (/Width/.test(k) ? '0px' : /Style/.test(k) ? 'none' : 'rgb(255, 255, 255)'); });
+    x.querySelectorAll('*').forEach(y => { y.style.color = 'rgb(58, 60, 66)'; }); if (x.firstElementChild) x.firstElementChild.style.color = 'rgb(0, 0, 0)';
+  };
+  if (p.dataset.art === 'mehr') { if (hell(el)) anwenden(el, lookAus); else setzeAn(el); return true; }
+  if (hell(el)) return true;
+  setzeAn(el); an.forEach(x => anwenden(x, lookAus)); return true;
 }
-/* Häkchen der Einwilligung, Zustimmen erst mit beiden */
+/* Trainingstage: frei, Training, lange Einheit */
+function tag(el) {
+  const b = el.closest('button'); if (!b) return;
+  const bg = cs(b).backgroundColor, lang = b.querySelector('span');
+  const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A';
+  const frei = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent', weiss = bg === 'rgb(255, 255, 255)';
+  if (frei) Object.assign(b.style, {background:'#FFFFFF', color:'#000', border:'0', fontWeight:'700'});
+  else if (weiss) {
+    Object.assign(b.style, {background:acc, color:'#000', border:'0', fontWeight:'700', lineHeight:'1.05'});
+    if (!lang) { const sp = b.ownerDocument.createElement('span'); sp.textContent = 'lang';
+      sp.setAttribute('style', 'display:block;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0'); b.appendChild(sp); }
+  } else { Object.assign(b.style, {background:'transparent', color:'#FFFFFF', border:'1px solid #4A4C53', fontWeight:'500'}); if (lang) lang.remove(); }
+}
+/* Häkchen, Hauptknopf erst mit allen Häkchen */
 function haken(el) {
   const zeile = el.closest('div'), box = zeile && zeile.querySelector('span'); if (!box) return;
   const d = box.ownerDocument, an = box.dataset.an === '1';
@@ -418,22 +564,6 @@ function haken(el) {
   if (fertig) { btn.removeAttribute('disabled'); btn.dataset.warAus = '1'; btn.style.background = acc; btn.style.color = '#000'; }
   else { btn.setAttribute('disabled', ''); btn.style.background = '#3A3C42'; btn.style.color = '#8E8E93'; }
 }
-/* Trainingstage: frei, Training, lange Einheit */
-function tag(el) {
-  const b = el.closest('button'); if (!b) return;
-  const c = b.ownerDocument.defaultView.getComputedStyle(b), bg = c.backgroundColor, lang = b.querySelector('span');
-  const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A';
-  const frei = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent', weiss = bg === 'rgb(255, 255, 255)';
-  if (frei) { Object.assign(b.style, {background:'#FFFFFF', color:'#000', border:'0', fontWeight:'700'}); }
-  else if (weiss) {
-    Object.assign(b.style, {background:acc, color:'#000', border:'0', fontWeight:'700', lineHeight:'1.05'});
-    if (!lang) { const sp = b.ownerDocument.createElement('span'); sp.textContent = 'lang';
-      sp.setAttribute('style', 'display:block;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0'); b.appendChild(sp); }
-  } else {
-    Object.assign(b.style, {background:'transparent', color:'#FFFFFF', border:'1px solid #4A4C53', fontWeight:'500'});
-    if (lang) lang.remove();
-  }
-}
 function schalter(el) {
   const s = el.getAttribute('role') === 'switch' ? el : el.querySelector('[role=switch]'); if (!s) return;
   const an = s.getAttribute('aria-checked') === 'true', k = s.firstElementChild;
@@ -442,25 +572,209 @@ function schalter(el) {
   s.style.background = an ? '#3A3C42' : (s.dataset.akzent || (st.v === 'E' ? '#FFD60A' : '#E2B12A'));
   if (k) k.style.left = an ? '3px' : '23px';
 }
+/* Zielzeit nur, wenn Zielzeit gewählt ist */
+function zielzeit(el, an) {
+  const grid = el.closest('div'); const feld = grid && grid.parentElement && grid.parentElement.querySelector('[data-zielzeit]');
+  if (feld) feld.style.display = an ? '' : 'none';
+}
+/* Felder zum Tippen, Geburtsjahr als Auswahl */
+function felder(d) {
+  const win = d.defaultView, liste = [];
+  d.querySelectorAll('p.lab').forEach(l => {
+    const f = l.nextElementSibling; if (!f || f.tagName !== 'DIV' || !/height:\s*48px/.test(f.getAttribute('style') || '')) return;
+    if (/^Geburtsjahr/.test(l.textContent.trim())) {
+      const s = d.createElement('select'); s.setAttribute('aria-label', 'Geburtsjahr');
+      const jetzt = f.textContent.trim();
+      for (let j = 2008; j >= 1940; j--) { const o = d.createElement('option'); o.value = o.textContent = j; if (String(j) === jetzt) o.selected = true; s.appendChild(o); }
+      Object.assign(s.style, {position:'absolute', inset:'0', opacity:'0', width:'100%', height:'100%', cursor:'pointer', fontSize:'17px'});
+      f.style.position = 'relative'; f.appendChild(s);
+      s.addEventListener('change', () => { const t = [...f.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (t) t.nodeValue = s.value; });
+      return;
+    }
+    liste.push(f);
+  });
+  /* Suchfelder (Begriffe) haben keine Beschriftung darüber */
+  d.querySelectorAll('[data-suche]').forEach(s => {
+    let f = s.parentElement; while (f && !(f.tagName === 'DIV' && /height:\s*48px/.test(f.getAttribute('style') || ''))) f = f.parentElement;
+    if (f) liste.push(f);
+  });
+  new Set(liste).forEach(f => {
+    const span = f.querySelector('span'); if (!span) return;
+    f.style.cursor = 'text';
+    f.addEventListener('click', () => {
+      if (!span.isContentEditable) {
+        if (span.querySelector('[data-suche]')) { span.textContent = ''; span.style.fontWeight = '400'; }
+        else if (/6E6F75/i.test(span.innerHTML)) span.textContent = '';
+        span.setAttribute('contenteditable', 'true'); Object.assign(span.style, {outline:'none', minWidth:'60%', display:'inline-block'});
+      }
+      span.focus();
+      const r = d.createRange(); r.selectNodeContents(span); r.collapse(false); const se = win.getSelection(); se.removeAllRanges(); se.addRange(r);
+    });
+  });
+  /* Eingabe im Coach */
+  d.querySelectorAll('div').forEach(x => {
+    if (x.children.length === 0 && /^Frag den Coach …$/.test(x.textContent.trim())) {
+      x.dataset.eingabe = '1'; x.style.cursor = 'text';
+      x.addEventListener('click', () => { if (!x.isContentEditable) { x.textContent = ''; x.style.color = '#FFFFFF'; x.setAttribute('contenteditable', 'true'); } x.focus(); });
+    }
+  });
+}
+function feldLeer(el) { const s = el.ownerDocument.querySelector('[contenteditable]'); return !s || !s.textContent.trim(); }
+/* Regler: ziehen und einrasten, 2 bis 20 h und „Ohne Grenze“ */
+function regler(d) {
+  d.querySelectorAll('span[style*="box-shadow:0 0 0 4px"]').forEach(knopf => {
+    const feld = knopf.parentElement, spur = feld.firstElementChild, fill = spur && spur.firstElementChild; if (!spur || !fill || spur === knopf) return;
+    knopf.dataset.regler = '1';
+    const anzeige = feld.previousElementSibling && feld.previousElementSibling.querySelector('p');
+    const proStd = 100 / 25.7;
+    const setze = pct => {
+      let txt;
+      if (pct > 84) { pct = 100; txt = 'Ohne Grenze'; }
+      else { const h = Math.max(2, Math.min(20, Math.round(pct / proStd) + 2)); pct = (h - 2) * proStd; txt = h + ' h'; }
+      fill.style.width = pct + '%'; knopf.style.left = `calc(${pct}% - 12px)`;
+      if (anzeige) anzeige.textContent = txt;
+    };
+    let zieht = false;
+    const wo = e => { const r = spur.getBoundingClientRect(); return Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); };
+    feld.style.touchAction = 'none'; feld.style.cursor = 'pointer';
+    feld.addEventListener('pointerdown', e => { zieht = true; feld.setPointerCapture(e.pointerId); setze(wo(e)); e.preventDefault(); });
+    feld.addEventListener('pointermove', e => { if (zieht) setze(wo(e)); });
+    feld.addEventListener('pointerup', () => { zieht = false; });
+  });
+}
+/* Begriffe: suchen und aufklappen */
+function begriffe(d, id) {
+  if (!/^WZ-4/.test(id)) return;
+  const items = [...d.querySelectorAll('[data-begriff]')];
+  items.forEach(it => { it.style.cursor = 'pointer'; it.addEventListener('click', () => {
+    const m = it.querySelector('[data-mehr]'); if (!m) return; const auf = m.style.display === 'none';
+    m.style.display = auf ? 'inline' : 'none'; const z = it.querySelector('p span[aria-hidden]'); if (z) z.textContent = auf ? '−' : '+'; }); });
+  d.addEventListener('input', () => {
+    const q = norm((d.querySelector('[contenteditable]') || {}).textContent || '');
+    items.forEach(it => { it.style.display = !q || norm(it.innerText).includes(q) ? '' : 'none'; });
+  });
+}
+/* Waagrecht scrollende Reihen mit der Maus ziehen (Laptop) */
+function quer(d) {
+  [...d.querySelectorAll('div')].filter(x => x.scrollWidth > x.clientWidth + 8 && /auto|scroll|hidden/.test(cs(x).overflowX) && x.getBoundingClientRect().height < 400).forEach(x => {
+    let sx = 0, sl = 0, zieht = false, bewegt = false;
+    x.style.overflowX = 'auto'; x.style.scrollbarWidth = 'none'; x.classList.add('ziehen');
+    x.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; zieht = true; bewegt = false; sx = e.clientX; sl = x.scrollLeft; });
+    x.addEventListener('pointermove', e => { if (!zieht) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) bewegt = true; x.scrollLeft = sl - dx; });
+    x.addEventListener('pointerup', () => { zieht = false; });
+    x.addEventListener('pointerleave', () => { zieht = false; });
+    x.addEventListener('click', e => { if (bewegt) { e.stopPropagation(); e.preventDefault(); bewegt = false; } }, true);
+    x.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { x.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
+  });
+}
+/* Gummiband am Ende des Scrollens wie auf dem iPhone */
+function gummi(d, w) {
+  if (RM()) return;
+  const scr = d.querySelector('.scr') || d.body.firstElementChild; if (!scr) return;
+  const teile = () => [...scr.children].filter(x => x.tagName !== 'NAV' && x.tagName !== 'TEMPLATE' && !x.matches('[data-fuehrung]'));
+  let off = 0, tz = null, ty = 0;
+  const setze = v => { off = v; teile().forEach(x => { x.style.transition = 'none'; x.style.transform = v ? `translateY(${v}px)` : ''; }); };
+  const zurueck = () => { teile().forEach(x => { x.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)'; x.style.transform = ''; }); off = 0; };
+  const amRand = dy => { const oben = w.scrollY <= 0, unten = w.scrollY + w.innerHeight >= d.documentElement.scrollHeight - 1; return (dy < 0 && oben) || (dy > 0 && unten); };
+  d.addEventListener('wheel', e => {
+    if (e.ctrlKey || (e.target.closest && e.target.closest('.ziehen,[data-verlauf]'))) return;
+    if (!amRand(e.deltaY) && !off) return;
+    setze(Math.max(-90, Math.min(90, off - e.deltaY * 0.35)));
+    clearTimeout(tz); tz = setTimeout(zurueck, 90);
+  }, {passive:true});
+  d.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive:true});
+  d.addEventListener('touchmove', e => { const dy = ty - e.touches[0].clientY; if (amRand(dy)) setze(Math.max(-90, Math.min(90, -dy * 0.35))); }, {passive:true});
+  d.addEventListener('touchend', () => { if (off) zurueck(); }, {passive:true});
+}
+/* Geschichten nach unten wegziehen wie bei Instagram */
+let wischGeschlossen = false;
+function wischen(d) {
+  const scr = d.querySelector('.scr') || d.querySelector('x-dc > div') || d.body;
+  let y0 = null, dy = 0;
+  d.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; });
+  d.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0);
+    if (dy > 6) { clearTimeout(storyT); scr.style.transition = 'none'; scr.style.transform = `translateY(${dy}px) scale(${1 - dy / 2400})`; scr.style.borderRadius = '18px'; } });
+  const ende = () => {
+    if (y0 === null) return; y0 = null;
+    if (dy > 110) { wischGeschlossen = true; scr.style.transition = 'transform .22s ease-in'; scr.style.transform = 'translateY(900px)'; setTimeout(() => { wischGeschlossen = false; schliessen(); }, 200); }
+    else if (dy > 6) { wischGeschlossen = true; scr.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; scr.style.transform = ''; setTimeout(() => { wischGeschlossen = false; }, 60); }
+  };
+  d.addEventListener('pointerup', ende); d.addEventListener('pointercancel', ende);
+}
+/* Monat: ein Tag ist gewählt, darunter steht seine Einheit */
+const PLAN_E = ['Kraft, 40 Minuten', 'Lauf, 45 Minuten locker', 'Rad, 75 Minuten locker', 'Schwimmen, 1:00 h', 'Ruhetag', 'Rad, 3:00 h lang', 'Lauf, 1:15 h lang'];
+const PLAN_G = ['Kraft zu Hause, 30 Minuten', 'Zügig gehen, 25 Minuten', 'Ruhetag', 'Kraft zu Hause, 30 Minuten', 'Zügig gehen, 25 Minuten', 'Spaziergang, 45 Minuten', 'Ruhetag'];
+const WTAG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+function monatTag(a, d) {
+  const zellen = [...d.querySelectorAll('a')].filter(x => /^\d+$/.test((x.innerText || '').trim()));
+  const i = zellen.indexOf(a); if (i < 0) return;
+  const datum = new Date(2026, 10, 30 + i);            /* erste Zelle ist Montag, 30.11. */
+  zellen.forEach(x => { if (/2px solid/.test(x.getAttribute('style') || '')) x.style.border = '0'; });
+  a.style.border = '2px solid #FFFFFF';
+  const wt = (datum.getDay() + 6) % 7, plan = (st.v === 'E' ? PLAN_E : PLAN_G)[wt];
+  const tt = String(datum.getDate()).padStart(2, '0') + '.' + String(datum.getMonth() + 1).padStart(2, '0') + '.';
+  const p = [...d.querySelectorAll('p')].find(x => /^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d\d\.\d\d\.$/.test(x.textContent.trim()));
+  if (!p) return;
+  p.textContent = WTAG[wt] + ', ' + tt;
+  const z = p.nextElementSibling; if (!z) return;
+  const svg = z.querySelector('svg'); z.textContent = '';
+  if (svg && plan !== 'Ruhetag') z.appendChild(svg);
+  const s = d.createElement('span'); s.style.cssText = 'font-size:17px;font-weight:700'; s.textContent = plan; z.appendChild(s);
+}
+
+/* Coach: Fragen und Vorschläge im selben Gespräch */
+const ANTWORT = {
+  'was mache ich morgen?': {E:'Morgen, Mittwoch, steht Rad, 75 Minuten locker an. Bleib ruhig in Zone 2.', G:'Morgen ist Ruhetag. Am Donnerstag geht es mit Kraft zu Hause weiter.'},
+  'knie tut weh': {E:'Lass das Laufen heute weg, wenn es schon beim Gehen wehtut. Rad oder Schwimmen gehen oft ohne Schmerz. Wird es nicht besser, lass es ärztlich anschauen.', G:'Dann heute lieber nicht laufen. Ein ruhiger Spaziergang geht, wenn er nicht wehtut. Wird es nicht besser, lass es ärztlich anschauen.', karte:true},
+  'essen vor dem lauf': {E:'Für 45 Minuten locker reicht deine normale Mahlzeit zwei bis drei Stunden vorher. Unterwegs brauchst du nur Wasser, wenn es warm ist.'},
+  'essen vor dem training': {G:'Für 25 Minuten zügiges Gehen brauchst du nichts Besonderes. Trink etwas Wasser.'}
+};
+function coachFrage(text) {
+  const d = frames[aktiv].contentDocument; if (!d) return 'none';
+  const ein = d.querySelector('[data-eingabe]');
+  let frage = text;
+  if (frage === null) { frage = ein && ein.isContentEditable ? ein.textContent.trim() : ''; if (!frage) { toast('Schreib zuerst eine Frage.'); return 'none'; } }
+  const v = d.querySelector('[data-verlauf]'), ti = d.getElementById('t-ich'), tk = d.getElementById('t-ki'); if (!v || !ti || !tk) return 'none';
+  v.style.overflowY = 'auto'; v.style.justifyContent = 'flex-start'; v.style.scrollbarWidth = 'none';
+  if (v.firstElementChild) v.firstElementChild.style.marginTop = 'auto';
+  const neu = (tpl, txt) => { const n = tpl.content.firstElementChild.cloneNode(true); const p = n.querySelectorAll('p'); p[p.length - 1].textContent = txt; v.appendChild(n); return n; };
+  neu(ti, frage.trim());
+  if (ein) { ein.textContent = ''; ein.blur(); }
+  const a = ANTWORT[norm(frage)];
+  const tipp = neu(tk, '…');
+  v.scrollTop = v.scrollHeight;
+  setTimeout(() => {
+    const ps = tipp.querySelectorAll('p');
+    ps[ps.length - 1].textContent = a ? (a[st.v] || a.E || a.G) : 'Im Entwurf antwortet hier noch keine KI. In der App kommt die Antwort nach ein paar Sekunden.';
+    if (a && a.karte) {
+      const k = d.createElement('div'); k.style.marginTop = '10px';
+      const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A', r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
+      const bg = st.v === 'E' ? 'background:#16171A' : 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
+      k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;
+      v.appendChild(k);
+    }
+    v.scrollTop = v.scrollHeight;
+  }, 700);
+  return 'none';
+}
+function neuesGespraech() {
+  const d = frames[aktiv].contentDocument; const v = d && d.querySelector('[data-verlauf]'); if (!v) return;
+  v.innerHTML = ''; const tk = d.getElementById('t-ki');
+  const n = tk.content.firstElementChild.cloneNode(true); const p = n.querySelectorAll('p'); p[p.length - 1].textContent = 'Frag mich etwas zu deinem Training.'; v.appendChild(n);
+}
 
 /* Geschichte (Wochenrückblick) */
-function storyStart() {
-  const seq = STORY[st.v === 'G' ? 'G' : 'E'];
-  go(seq[0]);
-}
+function storyStart() { go(STORY[st.v === 'G' ? 'G' : 'E'][0]); }
 function storyWeiter(r) {
   const seq = STORY[st.v === 'G' ? 'G' : 'E'], i = seq.indexOf(cur);
   if (i < 0) return back();
   const j = i + r;
   if (j < 0) return;
-  if (j >= seq.length) {
-    while (hist.length > 1 && istStory(hist[hist.length - 1])) hist.pop();
-    if (hist[hist.length - 1] === 'RB-1-Heute' || hist.length === 1 && istStory(hist[0])) return go(R.heute(), {reset:true});
-    return show(hist[hist.length - 1]);
-  }
+  if (j >= seq.length) return schliessen();
   go(seq[j], {replace:true});
 }
 function storyTippen(e, d, id) {
+  if (wischGeschlossen) return;
   const w = d.defaultView.innerWidth;
   if (STORY.E.includes(id) || STORY.G.includes(id)) return storyWeiter(e.clientX < w / 3 ? -1 : 1);
   back();
@@ -470,7 +784,7 @@ function storyTippen(e, d, id) {
 let toastT = null;
 function toast(t) {
   const el = document.getElementById('toast'); el.textContent = t; el.classList.add('an');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('an'), 2600);
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('an'), 2800);
 }
 
 /* ---------- Steuerung neben dem Handy ---------- */
@@ -478,17 +792,24 @@ function setV(v) {
   st.v = v;
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
 }
+const EINSTIEG_ANFANG = new Set(['EN-0E', 'EN-1E', 'EN-AE', 'LG-2-Start-eckig', 'LG-3-Start-Glas']);
 document.getElementById('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.v === st.v) return;
   setV(b.dataset.v);
+  if (cur && EINSTIEG_ANFANG.has(cur)) { if (cur === 'EN-1E') st.goal = b.dataset.v === 'G' ? 'gesund' : 'wk'; return; }
   const p = cur && partner(cur, st.v);
-  if (p) { hist = hist.map(h => partner(h, st.v) || h); show(p); } else go(R.heute(), {reset:true});
+  if (p) { hist = hist.map(h => partner(h, st.v) || h); show(p, scrollJetzt()); return; }
+  if (cur === 'RB-0-Verlauf' || cur === 'ST-NBE-1' || cur === 'ST-NBG-1') return go(R.verlauf(), {reset:true});
+  if (cur && istStory(cur)) return go(STORY[st.v][0], {reset:true});
+  go(R.heute(), {reset:true});
 });
 document.getElementById('abo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   st.abo = b.dataset.a;
   document.querySelectorAll('#abo button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   if (cur && /^(KA-1|ST-GE[EG]-6|BS-1)/.test(cur)) go(R.training(), {reset:true});
+  else if (cur && /^ES-6/.test(cur)) go(R.abo(), {replace:true});
+  else if (cur && /^ES-0/.test(cur)) show(cur, scrollJetzt());
 });
 const SPRUNG = {
   einstieg: () => { neuStart(false); return 'EN-0E'; },
@@ -496,9 +817,10 @@ const SPRUNG = {
   heute: () => { st.checkin = true; st.krank = false; st.done = false; st.rb = false; return R.heute(); },
   erledigt: () => { st.checkin = true; st.krank = false; st.done = true; return R.heute(); },
   woche: () => R.training(), planen: () => { st.onb = false; return R.planStart(); },
-  krank: () => { st.krank = true; st.krankSeen = 0; st.checkin = true; return R.heute(); },
+  krank: () => { st.krank = true; st.fieber = false; st.krankSeen = 0; st.checkin = true; return R.heute(); },
   rueckblick: () => { st.rb = false; return STORY[st.v === 'G' ? 'G' : 'E'][0]; },
-  erholung: () => R.erholung(), coach: () => R.coach(), einst: () => R.einst()
+  erholung: () => R.erholung(), coach: () => R.coach(), einst: () => R.einst(),
+  fuehrung: () => { st.fuZurueck = false; return vn('FU-1*'); }
 };
 document.getElementById('sprung').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -538,9 +860,10 @@ window.addEventListener('resize', passen); passen();
 function passen() {
   const schmal = innerWidth <= 560;
   document.body.classList.toggle('schmal', schmal);
-  const s = schmal ? innerWidth / 390 : Math.min(1, (innerHeight - 40) / 844, (innerWidth - 40) / 390);
+  /* das ganze Handy passt immer auf den Bildschirm, auch am Handy: Hauptknopf und Leiste bleiben sichtbar */
+  const s = schmal ? Math.min(innerWidth / 390, (innerHeight - 44) / 844) : Math.min(1, (innerHeight - 40) / 844, (innerWidth - 40) / 390);
   document.documentElement.style.setProperty('--s', s.toFixed(4));
-  document.documentElement.style.setProperty('--ph', schmal ? Math.floor((innerHeight - 44) / s) + 'px' : '844px');
+  document.documentElement.style.setProperty('--ph', '844px');
 }
 const tiefe = decodeURIComponent(location.hash.slice(1));
 if (tiefe && has(tiefe)) { setV(S[tiefe].v); st.checkin = true; start.splash = false; go(tiefe, {reset:true}); }

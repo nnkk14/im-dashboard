@@ -32,6 +32,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .scr{overflow:clip!important}
 .scr>nav{position:sticky;bottom:0;z-index:30}
 button,a,[role=tab],[role=switch]{cursor:pointer}
+[role=switch]{transition:background-color .2s ease}[role=switch]>span{transition:left .22s cubic-bezier(.2,.8,.2,1)}
+[contenteditable]{outline:none;-webkit-user-select:text;user-select:text;cursor:text}
+.ziehen{cursor:grab}
 </style>
 </body>
 </html>
