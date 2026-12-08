@@ -30,6 +30,7 @@ p{margin:0 0 10px}
 .seg button,.row button,.chips button{font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid #3A3C42;background:#16171A;color:#E8E8EA;cursor:pointer}
 .seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:#FFD60A;border-color:#FFD60A;color:#000;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.farben button{display:inline-flex;align-items:center;gap:8px}.farben i{display:inline-flex;width:28px;height:16px;border-radius:4px;overflow:hidden}.farben i b{flex:1}
 .row button.alle{border-color:#FFD60A;color:#FFD60A}
 label,legend{display:block;font-weight:600;margin:14px 0 6px;color:#fff}
 fieldset{border:0;padding:0;margin:0}
@@ -90,6 +91,9 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
       <button type="button" aria-pressed="true" data-a="plus">Plus</button>
       <button type="button" aria-pressed="false" data-a="free">Free</button>
     </div>
+    <p><b>Farbe</b></p>
+    <div class="seg farben" id="farben" role="group" aria-label="Farbe"></div>
+    <p class="small">Die Farbe ist noch nicht entschieden. Probier alle aus und sag uns im Fragebogen, welche dir am besten gefällt.</p>
     <p style="margin-top:14px"><b>Springen zu</b></p>
     <div class="row" id="sprung">
       <button type="button" data-go="einstieg">Einrichtung</button>
@@ -136,6 +140,9 @@ body.schmal .note{padding:0 18px 40px;max-width:none}
       <fieldset><legend>Wie gut findest du dich auf Heute und in der Woche zurecht?</legend><div class="chips" data-q="heute" data-opts="gut|geht so|nicht gut"></div></fieldset>
       <fieldset><legend>Wie findest du den Coach?</legend><div class="chips" data-q="coach" data-opts="gut|geht so|nicht gut"></div></fieldset>
       <fieldset><legend>Wie findest du den Wochenrückblick?</legend><div class="chips" data-q="rueck" data-opts="gut|geht so|nicht gut"></div></fieldset>
+      <fieldset><legend>Welche Farbe gefällt dir am besten?</legend><div class="chips" data-q="farbe_best" data-opts="Gelb|Kupfer|Blau|Grün|Rot|Pink"></div></fieldset>
+      <label for="fb-farbe">Warum diese Farbe? Welche gefällt dir gar nicht?</label>
+      <textarea id="fb-farbe" name="farbe_warum" rows="2"></textarea>
       <fieldset><legend>Wie findest du das Design insgesamt?</legend><div class="chips" data-q="design" data-opts="gut|geht so|nicht gut"></div></fieldset>
       <label for="fb-design">Was gefällt dir, was stört dich am Design?</label>
       <textarea id="fb-design" name="design_text" rows="3"></textarea>
@@ -174,7 +181,7 @@ fb.querySelectorAll('.chips').forEach(c => {
 });
 fb.querySelectorAll('input,textarea:not(.out)').forEach(i => { if (st[i.name]) i.value = st[i.name]; i.addEventListener('input', () => { st[i.name] = i.value; save(); }); });
 const L = [['name','Name'],['eckig','Eckige Fassung'],['glas','Glas-Fassung'],['einrichtung','Einrichtung mit Plan'],['heute','Heute und Woche'],
-  ['coach','Coach'],['rueck','Wochenrückblick'],['design','Design insgesamt'],['design_text','Design, gefällt und stört'],
+  ['coach','Coach'],['rueck','Wochenrückblick'],['farbe_best','Farbe am besten'],['farbe_warum','Farbe, warum und gar nicht'],['design','Design insgesamt'],['design_text','Design, gefällt und stört'],
   ['bedienung','Gesucht oder verklickt'],['fehlt','Fehlt in der App'],['sonstiges','Sonst noch']];
 fb.addEventListener('submit', async e => {
   e.preventDefault();

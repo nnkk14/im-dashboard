@@ -14,6 +14,32 @@ const NEU = () => ({v:'E', abo:'plus', checkin:false, krank:false, fieber:false,
 let st = NEU();
 let hist = [], pos = [], cur = null, timer = null, storyT = null;
 
+/* ---------- Farben zum Ausprobieren (Entscheidung offen, 7.1) ---------- */
+const PAL = {
+  gelb:{name:'Gelb',E:{acc:'#FFD60A',g1:'#C9A908',g2:'#8F7806',kor:'#2A2405',txt:'#000000',link:'#FFD60A'},G:{acc:'#E2B12A',g1:'#B98F1F',g2:'#8A6B17',kor:'#2A220B',txt:'#000000',link:'#E2B12A'}},
+  kupfer:{name:'Kupfer',E:{acc:'#F09A5A',g1:'#C07B48',g2:'#8A5734',kor:'#2A1A0E',txt:'#000000',link:'#F09A5A'},G:{acc:'#B8793F',g1:'#93612F',g2:'#6E4923',kor:'#24170C',txt:'#000000',link:'#D9A06B'}},
+  blau:{name:'Blau',E:{acc:'#3D6BFF',g1:'#3156CC',g2:'#23409A',kor:'#0E1A3D',txt:'#FFFFFF',link:'#86A2FF'},G:{acc:'#3B54B5',g1:'#2F4391',g2:'#23326C',kor:'#0F1635',txt:'#FFFFFF',link:'#8FA0E6'}},
+  gruen:{name:'Grün',E:{acc:'#2EE07A',g1:'#25B362',g2:'#1B8649',kor:'#0E2E1B',txt:'#000000',link:'#2EE07A'},G:{acc:'#6FBF8A',g1:'#589970',g2:'#437454',kor:'#12261A',txt:'#000000',link:'#8FD3A6'}},
+  rot:{name:'Rot',E:{acc:'#F0443A',g1:'#C0362E',g2:'#902922',kor:'#2E0F0C',txt:'#000000',link:'#FF7066'},G:{acc:'#C8584B',g1:'#A04639',g2:'#78352B',kor:'#2A100D',txt:'#000000',link:'#E58A7E'}},
+  pink:{name:'Pink',E:{acc:'#FF4F9A',g1:'#CC3F7B',g2:'#99305C',kor:'#2E0E1C',txt:'#000000',link:'#FF4F9A'},G:{acc:'#D46A93',g1:'#AA5576',g2:'#7F4058',kor:'#2A1520',txt:'#000000',link:'#E58FB0'}}
+};
+let pal = 'gelb';
+try { const f = localStorage.getItem('mt-farbe'); if (f && PAL[f]) pal = f; } catch (e) {}
+const ACC = (v = st.v) => PAL[pal][v === 'G' ? 'G' : 'E'].acc;
+const ACC_TXT = (v = st.v) => PAL[pal][v === 'G' ? 'G' : 'E'].txt;
+function umfaerben(html, v) {
+  if (pal === 'gelb') return html;
+  const b = PAL.gelb[v === 'G' ? 'G' : 'E'], p = PAL[pal][v === 'G' ? 'G' : 'E'], rx = x => new RegExp(x, 'gi');
+  html = html.replace(rx('background:\\s*' + b.acc + ';\\s*color:\\s*#000(000)?\\b'), 'background:' + p.acc + ';color:' + p.txt);
+  html = html.replace(rx('([^-])color:\\s*' + b.acc), '$1color:' + p.link).replace(rx('stroke="' + b.acc + '"'), 'stroke="' + p.link + '"');
+  for (const k of ['acc', 'g1', 'g2', 'kor']) html = html.replace(rx(b[k]), p[k]);
+  /* Verläufe in Glas: helle Stufe und halbdurchsichtige Akzentfarbe */
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+  html = html.replace(rx('#F5D06A'), p.link).replace(rx('rgba\\(245, ?208, ?106'), 'rgba(' + rgb(p.link))
+    .replace(rx('rgba\\(226, ?177, ?42'), 'rgba(' + rgb(PAL[pal].G.acc)).replace(rx('rgba\\(255, ?214, ?10'), 'rgba(' + rgb(PAL[pal].E.acc));
+  return html;
+}
+
 const vn = t => {
   if (!t.includes('*')) return t;
   const a = t.replace('*', st.v); if (has(a)) return a;
@@ -381,7 +407,7 @@ async function show(id, y = 0) {
     try { history.replaceState(null, '', '#' + id); } catch (e) {}
     nachLaden(id, neu.contentDocument); melden(id);
   };
-  neu.srcdoc = html;
+  neu.srcdoc = umfaerben(html, S[id].v);
 }
 function nachLaden(id, d) {
   if (/^PL-4/.test(id)) timer = setTimeout(() => { if (cur === id) go(R.planErgebnis(), {replace:true}); }, 6500);
@@ -545,7 +571,7 @@ function chip(el) {
 function tag(el) {
   const b = el.closest('button'); if (!b) return;
   const bg = cs(b).backgroundColor, lang = b.querySelector('span');
-  const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A';
+  const acc = ACC();
   const frei = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent', weiss = bg === 'rgb(255, 255, 255)';
   if (frei) Object.assign(b.style, {background:'#FFFFFF', color:'#000', border:'0', fontWeight:'700'});
   else if (weiss) {
@@ -558,7 +584,7 @@ function tag(el) {
 function haken(el) {
   const zeile = el.closest('div'), box = zeile && zeile.querySelector('span'); if (!box) return;
   const d = box.ownerDocument, an = box.dataset.an === '1';
-  const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A';
+  const acc = ACC();
   box.dataset.an = an ? '0' : '1';
   box.style.background = an ? 'transparent' : acc; box.style.borderColor = an ? '#4A4C53' : acc;
   box.innerHTML = an ? '' : '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -573,7 +599,7 @@ function schalter(el) {
   const an = s.getAttribute('aria-checked') === 'true', k = s.firstElementChild;
   if (an) s.dataset.akzent = s.style.background;
   s.setAttribute('aria-checked', String(!an));
-  s.style.background = an ? '#3A3C42' : (s.dataset.akzent || (st.v === 'E' ? '#FFD60A' : '#E2B12A'));
+  s.style.background = an ? '#3A3C42' : (s.dataset.akzent || ACC());
   if (k) k.style.left = an ? '3px' : '23px';
 }
 /* Zielzeit nur, wenn Zielzeit gewählt ist */
@@ -752,7 +778,7 @@ function coachFrage(text) {
     ps[ps.length - 1].textContent = a ? (a[st.v] || a.E || a.G) : 'Im Entwurf antwortet hier noch keine KI. In der App kommt die Antwort nach ein paar Sekunden.';
     if (a && a.karte) {
       const k = d.createElement('div'); k.style.marginTop = '10px';
-      const acc = st.v === 'E' ? '#FFD60A' : '#E2B12A', r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
+      const acc = ACC(), r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
       const bg = st.v === 'E' ? 'background:#16171A' : 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
       k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;
       v.appendChild(k);
@@ -807,6 +833,16 @@ document.getElementById('seg').addEventListener('click', e => {
   if (cur && istStory(cur)) return go(STORY[st.v][0], {reset:true});
   go(R.heute(), {reset:true});
 });
+(() => {
+  const f = document.getElementById('farben'); if (!f) return;
+  const zeichnen = () => { f.innerHTML = Object.entries(PAL).map(([k, v]) => `<button type="button" data-p="${k}" aria-pressed="${k === pal}"><i aria-hidden="true"><b style="background:${v.E.acc}"></b><b style="background:${v.G.acc}"></b></i>${v.name}</button>`).join(''); };
+  zeichnen();
+  f.addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === pal) return;
+    pal = b.dataset.p; try { localStorage.setItem('mt-farbe', pal); } catch (er) {}
+    zeichnen(); if (cur) show(cur, scrollJetzt());
+  });
+})();
 document.getElementById('abo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   st.abo = b.dataset.a;
