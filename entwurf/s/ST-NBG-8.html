@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gelb Glas: Offline und Fehler</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A1A1A6}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+p{margin:0}
+.scr>*:not(nav):not(style){animation:inUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.scr>*:nth-child(2){animation-delay:30ms}.scr>*:nth-child(3){animation-delay:60ms}.scr>*:nth-child(4){animation-delay:90ms}.scr>*:nth-child(5){animation-delay:120ms}.scr>*:nth-child(6){animation-delay:150ms}.scr>*:nth-child(7){animation-delay:180ms}.scr>*:nth-child(8){animation-delay:210ms}.scr>*:nth-child(9){animation-delay:240ms}
+@keyframes inUp{0%{opacity:0;transform:translateY(8px)}6%,100%{opacity:1;transform:none}}
+.bars rect{transform-box:fill-box;transform-origin:50% 100%;animation:barUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.bars rect:nth-of-type(2){animation-delay:70ms}.bars rect:nth-of-type(3){animation-delay:140ms}.bars rect:nth-of-type(4){animation-delay:210ms}.bars rect:nth-of-type(5){animation-delay:280ms}.bars rect:nth-of-type(6){animation-delay:350ms}.bars rect:nth-of-type(7){animation-delay:420ms}.bars rect:nth-of-type(8){animation-delay:490ms}
+@keyframes barUp{0%{transform:scaleY(0)}13%,100%{transform:none}}
+.grow-x>div>div:first-child{transform-origin:0 50%;animation:barX 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.grow-x>div:nth-child(2)>div:first-child{animation-delay:120ms}.grow-x>div:nth-child(3)>div:first-child{animation-delay:240ms}.grow-x>div:nth-child(4)>div:first-child{animation-delay:360ms}
+@keyframes barX{0%{transform:scaleX(0)}15%,100%{transform:none}}
+.pop{animation:pop 4s cubic-bezier(.2,.8,.2,1) 300ms 1 both}@keyframes pop{0%{transform:scale(.97);opacity:0}5%{transform:scale(1.04);opacity:1}8%,100%{transform:none;opacity:1}}
+button{transition:transform 100ms cubic-bezier(.2,.8,.2,1)}button:active{transform:scale(.97)}
+
+h1{font-size:36px!important;letter-spacing:-.03em!important}
+</style>
+<style>/* korrektur */.scr>nav{margin-top:auto!important;flex-shrink:0;padding-top:0!important;padding-bottom:8px!important}.scr button[aria-label=Einstellungen],.scr button[aria-label='Schließen']{width:44px!important;height:44px!important;margin:-2px 0!important;flex:none}[role=tablist]{display:flex!important;padding:0!important;gap:0!important}[role=tab]{flex:1 1 auto!important;height:44px!important;padding:0 8px!important;border-style:solid!important;border-color:transparent!important;border-width:4px 2px!important;background-clip:padding-box!important;box-sizing:border-box!important;white-space:nowrap}</style><style>/* angleich 08.12. */.scr>nav{padding:2px 0 10px 0!important;flex-shrink:0}.scr>nav,.scr>nav *{text-transform:none!important}.scr>nav{position:absolute!important;left:0;right:0;bottom:0;height:72px!important;box-sizing:border-box!important;margin:0!important;z-index:5}.scr button[aria-label=Schließen],.scr button[aria-label=Zurück],.scr button[aria-label=Einstellungen]{width:44px!important;height:44px!important;flex:none}.scr button[aria-label=Einstellungen],.scr button[aria-label=Schließen],.scr button[aria-label=Zurück]{border-radius:22px!important}</style></helmet>
+<div class="scr" style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: 'Sora', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; letter-spacing: -0.01em">
+<div style="padding:14px 22px 0 22px;display:flex;justify-content:space-between;align-items:center;min-height:40px"><span style="font-size:15px;color:#A1A1A6">Dienstag, 01.12.</span><span style="font-size:13px;color:#A1A1A6;border:1px solid #4A4C53;border-radius:22px;padding:6px 10px">Ohne Netz, Stand 08:15</span></div><div style="padding:12px 22px 0 22px"><h1 style="margin:0;font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-0.03em">Zügig gehen, 25 Minuten.</h1><p style="margin:10px 0 0 0;font-size:18px;color:#A1A1A6;line-height:1.35">Dein Training für heute. Neue Werte kommen, sobald du wieder Netz hast.</p></div><div style="margin:22px 22px 0 22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;padding:16px 18px;"><p style="font-size:16px;font-weight:700">Keine Verbindung.</p><p style="font-size:15px;color:#A1A1A6;margin-top:6px;line-height:1.45">Dein Training und der Plan sind gespeichert. Coach und neue Auswertungen gehen erst wieder mit Netz.</p><div style="margin-top:14px"><button style="height:52px;width:100%;border-radius:24px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-size:17px;font-weight:700;height:44px">Erneut versuchen</button></div></div><div style="margin:22px 22px 0 22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;padding:16px 18px;"><p class="lab" style="font-size:14px;color:#A1A1A6"><span aria-hidden="true" style="color:#FF9F43;font-weight:800;margin-right:6px">!</span>Fehler beim Laden</p><p style="font-size:15px;line-height:1.45;margin-top:6px">intervals.icu hat nicht geantwortet. Prüfe die Verbindung in den Einstellungen.</p><div style="margin-top:14px"><button style="height:52px;width:100%;border-radius:24px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-size:17px;font-weight:700;height:44px">Verbindungen prüfen</button></div></div><div style="margin:22px 22px 0 22px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;padding:14px 16px"><p class="lab" style="font-size:14px;color:#A1A1A6;">Erholung</p><p style="font-size:28px;font-weight:800;margin-top:4px">71<span style="font-size:15px;font-weight:500;color:#A1A1A6;text-transform:none"> von 100</span></p><p style="font-size:13px;color:#A1A1A6;margin-top:2px">Stand 08:15</p></div><div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;padding:14px 16px"><p class="lab" style="font-size:14px;color:#A1A1A6;">Woche</p><p style="font-size:28px;font-weight:800;margin-top:4px">45 Min.</p><p style="font-size:13px;color:#A1A1A6;margin-top:2px">von 95 Min.</p></div></div>
+
+<nav aria-label="Bereiche" style="margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#16171A;border-top:1px solid #4A4C53;padding:2px 0 10px 0"><a href="#" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;font-weight:700;text-decoration:none;color:#FFFFFF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8.5H4z"></path><path d="M10 19.5v-5h4v5"></path></svg>Heute</a><a href="#" style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;font-weight:500;text-decoration:none;color:#A1A1A6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Training</a><a href="#" style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;font-weight:500;text-decoration:none;color:#A1A1A6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>Erholung</a><a href="#" style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;font-weight:500;text-decoration:none;color:#A1A1A6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Coach</a></nav>
+</div>
+</x-dc>
+<style id="entwurf">
+html,body{margin:0;background:#000;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.scr{overflow:clip!important}
+.scr>nav{position:sticky;bottom:0;z-index:30}
+button,a,[role=tab],[role=switch]{cursor:pointer}
+</style>
+</body>
+</html>

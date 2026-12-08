@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gelb eckig: Plan erstellen, Kraft: Schwerpunkt und Ausstattung</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A1A1A6}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+p{margin:0}
+.scr>*:not(nav):not(style){animation:inUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.scr>*:nth-child(2){animation-delay:30ms}.scr>*:nth-child(3){animation-delay:60ms}.scr>*:nth-child(4){animation-delay:90ms}.scr>*:nth-child(5){animation-delay:120ms}.scr>*:nth-child(6){animation-delay:150ms}.scr>*:nth-child(7){animation-delay:180ms}.scr>*:nth-child(8){animation-delay:210ms}.scr>*:nth-child(9){animation-delay:240ms}
+@keyframes inUp{0%{opacity:0;transform:translateY(8px)}6%,100%{opacity:1;transform:none}}
+.bars rect{transform-box:fill-box;transform-origin:50% 100%;animation:barUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.bars rect:nth-of-type(2){animation-delay:70ms}.bars rect:nth-of-type(3){animation-delay:140ms}.bars rect:nth-of-type(4){animation-delay:210ms}.bars rect:nth-of-type(5){animation-delay:280ms}.bars rect:nth-of-type(6){animation-delay:350ms}.bars rect:nth-of-type(7){animation-delay:420ms}.bars rect:nth-of-type(8){animation-delay:490ms}
+@keyframes barUp{0%{transform:scaleY(0)}13%,100%{transform:none}}
+.grow-x>div>div:first-child{transform-origin:0 50%;animation:barX 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.grow-x>div:nth-child(2)>div:first-child{animation-delay:120ms}.grow-x>div:nth-child(3)>div:first-child{animation-delay:240ms}.grow-x>div:nth-child(4)>div:first-child{animation-delay:360ms}
+@keyframes barX{0%{transform:scaleX(0)}15%,100%{transform:none}}
+.pop{animation:pop 4s cubic-bezier(.2,.8,.2,1) 300ms 1 both}@keyframes pop{0%{transform:scale(.97);opacity:0}5%{transform:scale(1.04);opacity:1}8%,100%{transform:none;opacity:1}}
+button{transition:transform 100ms cubic-bezier(.2,.8,.2,1)}button:active{transform:scale(.97)}
+
+h1{font-family:'Barlow Condensed',sans-serif!important;text-transform:uppercase;font-weight:800!important;letter-spacing:0!important;line-height:.95!important;font-size:38px!important}.lab{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.06em}button:not([role=tab]){font-family:'Barlow Condensed',sans-serif!important;text-transform:uppercase;letter-spacing:.04em}
+</style>
+<style>/* korrektur */.scr>nav{margin-top:auto!important;flex-shrink:0;padding-top:0!important;padding-bottom:8px!important}.scr button[aria-label=Einstellungen],.scr button[aria-label='Schließen']{width:44px!important;height:44px!important;margin:-2px 0!important;flex:none}[role=tablist]{display:flex!important;padding:0!important;gap:0!important}[role=tab]{flex:1 1 auto!important;height:44px!important;padding:0 8px!important;border-style:solid!important;border-color:transparent!important;border-width:4px 2px!important;background-clip:padding-box!important;box-sizing:border-box!important;white-space:nowrap}</style><style>/* plan */@keyframes puls{0%,100%{opacity:.45}50%{opacity:1}}.puls{animation:puls 1.4s ease-in-out infinite}@keyframes lauf{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}.lauf{animation:lauf 1.6s cubic-bezier(.4,0,.2,1) infinite}@media (prefers-reduced-motion:reduce){.puls,.lauf{animation:none}}.scr>*:not(nav):not(style),.bars rect,.pop{animation-iteration-count:1!important}@media (prefers-reduced-motion:reduce){.scr>*,.bars rect,.pop{animation:none!important}}</style></helmet>
+
+<div class="scr" style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: 'Barlow', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; letter-spacing: -0.01em"><div style="display:flex;gap:6px;padding:16px 22px 0 22px" aria-label="Schritt 3 von 5"><span style="flex:1;height:4px;border-radius:2px;background:#FFD60A"></span><span style="flex:1;height:4px;border-radius:2px;background:#FFD60A"></span><span style="flex:1;height:4px;border-radius:2px;background:#FFD60A"></span><span style="flex:1;height:4px;border-radius:2px;background:#3A3C42"></span><span style="flex:1;height:4px;border-radius:2px;background:#3A3C42"></span></div><div style="padding:14px 22px 0 22px;display:flex;justify-content:space-between;align-items:center;min-height:44px"><span style="display:flex;align-items:center;gap:12px"><button aria-label="Zurück" style="width:44px;height:44px;border-radius:4px;border:0;background:#16171A;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span style="font-size:15px;color:#A1A1A6">Plan erstellen, Schritt 3 von 5</span></span><button aria-label="Schließen" style="width:44px;height:44px;border-radius:4px;border:0;background:#16171A;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div style="padding:12px 22px 0 22px"><h1 style="margin:0;font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-0.03em">Wo willst du stärker werden?</h1></div><div style="margin:22px 22px 0 22px"><div style="display:flex;flex-wrap:wrap;gap:8px"><button style="min-height:44px;padding:0 14px;border-radius:4px;background:#FFFFFF;color:#000;border:0;font-weight:700;font-size:15px">Ganzkörper</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Oberkörper</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Beine und Po</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Rumpf und Bauch</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Rücken</button></div></div><div style="margin:22px 22px 0 22px"><p class="lab" style="font-size:14px;color:#A1A1A6;margin:0 0 10px 0">Womit?</p><div style="display:grid;grid-template-columns:repeat(1,1fr);gap:8px"><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Nur Körpergewicht</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:transparent;color:#FFFFFF;border:1px solid #4A4C53;font-weight:500;font-size:15px">Kurzhanteln zu Hause</button><button style="min-height:44px;padding:0 14px;border-radius:4px;background:#FFFFFF;color:#000;border:0;font-weight:700;font-size:15px">Geräte im Fitnessstudio</button></div></div><div style="margin:auto 22px 22px 22px;padding-top:22px"><button style="height:52px;width:100%;border-radius:4px;background:#FFD60A;color:#000000;border:0;font-size:17px;font-weight:700;">Weiter</button></div></div>
+</x-dc>
+<style id="entwurf">
+html,body{margin:0;background:#000;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.scr{overflow:clip!important}
+.scr>nav{position:sticky;bottom:0;z-index:30}
+button,a,[role=tab],[role=switch]{cursor:pointer}
+</style>
+</body>
+</html>

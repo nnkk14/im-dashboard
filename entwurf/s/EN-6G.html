@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gelb Glas: Einstieg, Fertig eingerichtet</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A1A1A6}a:hover{color:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+p{margin:0}
+.scr>*:not(nav):not(style){animation:inUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.scr>*:nth-child(2){animation-delay:30ms}.scr>*:nth-child(3){animation-delay:60ms}.scr>*:nth-child(4){animation-delay:90ms}.scr>*:nth-child(5){animation-delay:120ms}.scr>*:nth-child(6){animation-delay:150ms}.scr>*:nth-child(7){animation-delay:180ms}.scr>*:nth-child(8){animation-delay:210ms}.scr>*:nth-child(9){animation-delay:240ms}
+@keyframes inUp{0%{opacity:0;transform:translateY(8px)}6%,100%{opacity:1;transform:none}}
+.bars rect{transform-box:fill-box;transform-origin:50% 100%;animation:barUp 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.bars rect:nth-of-type(2){animation-delay:70ms}.bars rect:nth-of-type(3){animation-delay:140ms}.bars rect:nth-of-type(4){animation-delay:210ms}.bars rect:nth-of-type(5){animation-delay:280ms}.bars rect:nth-of-type(6){animation-delay:350ms}.bars rect:nth-of-type(7){animation-delay:420ms}.bars rect:nth-of-type(8){animation-delay:490ms}
+@keyframes barUp{0%{transform:scaleY(0)}13%,100%{transform:none}}
+.grow-x>div>div:first-child{transform-origin:0 50%;animation:barX 4s cubic-bezier(.2,.8,.2,1) 1 both}
+.grow-x>div:nth-child(2)>div:first-child{animation-delay:120ms}.grow-x>div:nth-child(3)>div:first-child{animation-delay:240ms}.grow-x>div:nth-child(4)>div:first-child{animation-delay:360ms}
+@keyframes barX{0%{transform:scaleX(0)}15%,100%{transform:none}}
+.pop{animation:pop 4s cubic-bezier(.2,.8,.2,1) 300ms 1 both}@keyframes pop{0%{transform:scale(.97);opacity:0}5%{transform:scale(1.04);opacity:1}8%,100%{transform:none;opacity:1}}
+button{transition:transform 100ms cubic-bezier(.2,.8,.2,1)}button:active{transform:scale(.97)}
+
+h1{font-size:36px!important;letter-spacing:-.03em!important}
+</style>
+<style>/* korrektur */.scr>nav{margin-top:auto!important;flex-shrink:0;padding-top:0!important;padding-bottom:8px!important}.scr button[aria-label=Einstellungen],.scr button[aria-label='Schließen']{width:44px!important;height:44px!important;margin:-2px 0!important;flex:none}[role=tablist]{display:flex!important;padding:0!important;gap:0!important}[role=tab]{flex:1 1 auto!important;height:44px!important;padding:0 8px!important;border-style:solid!important;border-color:transparent!important;border-width:4px 2px!important;background-clip:padding-box!important;box-sizing:border-box!important;white-space:nowrap}</style><style>/* angleich 08.12. */.scr>nav{padding:2px 0 10px 0!important;flex-shrink:0}.scr>nav,.scr>nav *{text-transform:none!important}.scr>nav{position:absolute!important;left:0;right:0;bottom:0;height:72px!important;box-sizing:border-box!important;margin:0!important;z-index:5}.scr button[aria-label=Schließen],.scr button[aria-label=Zurück],.scr button[aria-label=Einstellungen]{width:44px!important;height:44px!important;flex:none}.scr button[aria-label=Einstellungen],.scr button[aria-label=Schließen],.scr button[aria-label=Zurück]{border-radius:22px!important}</style></helmet>
+<div class="scr" style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: 'Sora', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; letter-spacing: -0.01em"><div style="padding:56px 22px 0 22px"><svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#3DDC84"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="padding:12px 22px 0 22px"><h1 style="margin:0;font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-0.03em">Fertig eingerichtet.</h1></div><div style="margin:22px 22px 0 22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;padding:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;"><span style="font-size:15px;color:#A1A1A6">Ziel</span><span style="font-size:16px;font-weight:600;text-align:right">Gesund bleiben</span></div><div style="display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;border-top:1px solid #2C2E33;"><span style="font-size:15px;color:#A1A1A6">Sportarten</span><span style="font-size:16px;font-weight:600;text-align:right">Laufen, Gehen, Kraft</span></div><div style="display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;border-top:1px solid #2C2E33;"><span style="font-size:15px;color:#A1A1A6">Uhr</span><span style="font-size:16px;font-weight:600;text-align:right">Garmin, verbunden</span></div><div style="display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;border-top:1px solid #2C2E33;"><span style="font-size:15px;color:#A1A1A6">Zeit</span><span style="font-size:16px;font-weight:600;text-align:right"><span style="white-space:nowrap">3 <span style="text-transform:none">h</span></span> pro Woche, 5 Tage</span></div><div style="display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;border-top:1px solid #2C2E33;"><span style="font-size:15px;color:#A1A1A6">Coach</span><span style="font-size:16px;font-weight:600;text-align:right">KI eingeschaltet</span></div></div><div style="margin:16px 22px 0 22px;padding:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);border-radius:20px;display:flex;gap:14px;align-items:center"><span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:18px;background:#3DDC84;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><p style="font-size:16px;font-weight:700">Dein Plan steht.</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px;line-height:1.35">3 Phasen, los geht es am 07.12.</p></div></div><div style="margin:auto 22px 22px 22px;padding-top:22px"><button style="height:52px;width:100%;border-radius:24px;background:#E2B12A;color:#000000;border:0;font-size:17px;font-weight:700;">Zu Heute</button></div>
+</div>
+</x-dc>
+<style id="entwurf">
+html,body{margin:0;background:#000;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.scr{overflow:clip!important}
+.scr>nav{position:sticky;bottom:0;z-index:30}
+button,a,[role=tab],[role=switch]{cursor:pointer}
+</style>
+</body>
+</html>
