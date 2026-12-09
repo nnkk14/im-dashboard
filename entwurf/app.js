@@ -554,7 +554,11 @@ function nachher(id, d, umgekehrt) {
 }
 function nachLaden(id, d) {
   if (/^PL-4/.test(id)) timer = setTimeout(() => { if (cur === id) go(R.planErgebnis(), {replace:true}); }, 6500);
-  if (id === 'LG-2-Start-eckig' || id === 'LG-3-Start-Glas') { if (hist.length === 1 && start.splash) timer = setTimeout(() => { start.splash = false; go('EN-0E', {reset:true}); }, 2600); }
+  /* Startanimationen (7.27, Runde 16): erster Start etwa 3 s, Alltag etwa 1,1 s, danach kurz stehen lassen */
+  if (start.ziel && hist.length === 1 && Object.values(START).some(x => x.E === id || x.G === id)) {
+    const dauer = RM() ? 700 : (id === START.besonders.E || id === START.besonders.G ? 3900 : 1900);
+    timer = setTimeout(() => { const z = start.ziel; start.ziel = null; start.splash = false; go(typeof z === 'function' ? z() : z, {reset:true}); }, dauer);
+  }
   const seq = STORY[st.v === 'G' ? 'G' : 'E'], i = seq.indexOf(id);
   if (i >= 0 && !RM()) storyT = setTimeout(() => storyWeiter(1), 7000);
   anpassen(id, d);
@@ -1224,9 +1228,11 @@ document.getElementById('mini').addEventListener('click', e => {
   if (ziel) ziel.click();
 });
 const EINSTIEG_ANFANG = new Set(['EN-0E', 'EN-1E', 'EN-AE', 'LG-2-Start-eckig', 'LG-3-Start-Glas']);
+const START_IDS = new Set(['LG-4-Reveal-Alltag-eckig', 'LG-5-Reveal-Alltag-Glas', 'LG-6-Reveal-besonders-eckig', 'LG-7-Reveal-besonders-Glas']);
 document.getElementById('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.v === st.v) return;
   setV(b.dataset.v);
+  if (cur && START_IDS.has(cur)) { const art = /besonders/.test(cur) ? 'besonders' : 'alltag'; clearTimeout(timer); go(START[art][st.v === 'G' ? 'G' : 'E'], {reset:true}); return; }
   if (cur && EINSTIEG_ANFANG.has(cur)) { if (cur === 'EN-1E') st.goal = b.dataset.v === 'G' ? 'gesund' : 'wk'; return; }
   const p = cur && partner(cur, st.v);
   if (p) { hist = hist.map(h => partner(h, st.v) || h); show(p, scrollJetzt()); return; }
@@ -1256,6 +1262,8 @@ document.getElementById('abo').addEventListener('click', e => {
 });
 const SPRUNG = {
   einstieg: () => { neuStart(false); return 'EN-0E'; },
+  oeffnen: () => { st.checkin = false; st.krank = false; st.done = false; st.rb = false; start.ziel = () => R.heute(); return START.alltag[st.v === 'G' ? 'G' : 'E']; },
+  erster: () => { neuStart(false); start.ziel = 'EN-0E'; return START.besonders[st.v === 'G' ? 'G' : 'E']; },
   checkin: () => { st.checkin = false; st.krank = false; st.done = false; return R.heute(); },
   heute: () => { st.checkin = true; st.krank = false; st.done = false; st.rb = false; return R.heute(); },
   erledigt: () => { st.checkin = true; st.krank = false; st.done = true; return R.heute(); },
@@ -1293,10 +1301,12 @@ function liste() {
 document.getElementById('alle-zu').addEventListener('click', () => document.getElementById('alle').close());
 
 /* ---------- Start ---------- */
-const start = {splash:true};
+const start = {splash:true, ziel:null};
+/* Startanimationen aus dem Canvas (Seite 10, LG-4 bis LG-7): erster Start und nach Updates die besondere, sonst die Alltagsfassung */
+const START = {besonders: {E: 'LG-6-Reveal-besonders-eckig', G: 'LG-7-Reveal-besonders-Glas'}, alltag: {E: 'LG-4-Reveal-Alltag-eckig', G: 'LG-5-Reveal-Alltag-Glas'}};
 function neuStart(mitSplash = true) {
-  const v = st.v, abo = st.abo; st = NEU(); st.v = v; st.abo = abo; start.splash = mitSplash;
-  if (mitSplash) go(v === 'G' ? 'LG-3-Start-Glas' : 'LG-2-Start-eckig', {reset:true}); else return 'EN-0E';
+  const v = st.v, abo = st.abo; st = NEU(); st.v = v; st.abo = abo; start.splash = mitSplash; start.ziel = null;
+  if (mitSplash) { start.ziel = 'EN-0E'; go(START.besonders[v === 'G' ? 'G' : 'E'], {reset:true}); } else return 'EN-0E';
 }
 document.getElementById('neu').addEventListener('click', () => neuStart(true));
 window.addEventListener('resize', passen); passen(); miniZeichnen();
