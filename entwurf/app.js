@@ -135,7 +135,7 @@ const TAGWAHL = ['mo','di','mi','do','fr','sa','so'].flatMap(t => [[t, 'tag'], [
 const ZIEL = [['ankommen', el => { zielzeit(el, false); return 'chip'; }], ['zielzeit', el => { zielzeit(el, true); return 'chip'; }]];
 const CHECKIN_ENDE = () => { st.checkin = true; if (st.ciZurueck) { st.ciZurueck = null; return '@erholung'; } return '@heute'; };
 const PLAN_WEG = () => { while (hist.length > 1 && /^PL-/.test(hist[hist.length - 1])) hist.pop(); };
-const TAUSCH = {rad:'Rad, 60 Minuten locker.', schwimmen:'Schwimmen, 45 Minuten locker.', laufen:'Lauf, 20 Minuten locker.', kraft:'Kraft zu Hause, 20 Minuten.'};
+const TAUSCH = {rad:'Rad, 60 Minuten locker.', schwimmen:'Schwimmen, 45 Minuten locker.', laufen:'Lauf, 25 Minuten locker.', kraft:'Kraft zu Hause, 20 Minuten.'};
 const NUR_HEUTE = 'toast:Der geführte Ablauf ist im Entwurf nur für die Einheit von heute gestaltet.';
 
 const M = {
@@ -154,7 +154,7 @@ const M = {
     ['später verbinden', 'EN-4*'], ['öffnen', 'toast:Öffnet intervals.icu, im Entwurf nicht verbunden']],
   'EN-3o*': [['weiter', 'EN-4*']],
   'EN-4*': [['weiter', () => pflicht() || (tageMerken(frames[aktiv].contentDocument), 'EN-5*')], ...TAGWAHL,
-    ...['m','w','d'].map(x => [x, el => { st.geschlecht = ({m:'männlich', w:'weiblich', d:'divers'})[x]; chip(el); return 'none'; }])],
+    ...['mann','frau','divers'].map(x => [x, el => { st.geschlecht = ({mann:'Mann', frau:'Frau', divers:'Divers'})[x]; chip(el); return 'none'; }])],
   'EN-5*': [['~mindestens 18', 'haken'], ['~ich willige ein', 'haken'],
     ['einwilligen und weiter', () => { st.ki = true; return 'EN-5b*'; }],
     ['ohne ki weiter', () => { st.ki = false; return 'EN-5b*'; }],
@@ -351,7 +351,7 @@ const M = {
 
   /* Werkzeuge */
   'WZ-2E': [['wettkampf eintragen', 'KA-11E'], ['~ironman frankfurt', 'WZ-3E'],
-    ['~halbmarathon freiburg', () => { st.wk = ['Halbmarathon Freiburg.', '28.03.2027, Laufen, B Wichtig']; return 'WZ-3bE'; }],
+    ['~halbmarathon freiburg', () => { st.wk = ['Halbmarathon Freiburg.', '28.03.2027, Laufen, Priorität B']; return 'WZ-3bE'; }],
     ['~silvesterlauf', () => { st.wk = ['Silvesterlauf Heilbronn.', '31.12.2026, Laufen, 10 km, C Test']; return 'WZ-3bE'; }],
     ['~frankfurt marathon', 'toast:Vergangener Wettkampf']],
   'WZ-3E': [['wettkampf bearbeiten', 'KA-11E'], ['neu suchen', 'toast:Die KI sucht neu.']],
@@ -609,13 +609,13 @@ function anpassen(id, d) {
 }
 function abschnitt1(doc) {
   texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 1 von 3'], ['Zone 2, locker', 'Einlaufen'], [/^Locker$/, 'Sehr locker'], ['24:10', '10:00'], ['11:20', '5:00'],
-    ['Puls 130 bis 145', 'Puls unter 130'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: 30 Minuten in Zone 2'],
+    ['Puls 140 bis 152', 'Puls unter 140'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: 30 Minuten in Zone 2'],
     ['Danach: 5 Minuten sehr locker', 'Danach: 15 Minuten locker']]);
 }
 function abschnitt3(doc) {
   doc = doc || frames[aktiv].contentDocument; if (!doc) return;
   texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 3 von 3'], ['Zone 2, locker', 'Auslaufen'], [/^Locker$/, 'Sehr locker'], ['24:10', '5:00'], ['11:20', '5:00'],
-    ['Puls 130 bis 145', 'Puls unter 130'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: fertig'], ['Danach: 5 Minuten sehr locker', 'Danach: fertig']]);
+    ['Puls 140 bis 152', 'Puls unter 140'], ['Puls 100 bis 120', 'Puls unter 100'], ['Danach: 5 Minuten auslaufen', 'Danach: fertig'], ['Danach: 5 Minuten sehr locker', 'Danach: fertig']]);
   const b = [...doc.querySelectorAll('button')].find(x => /nächster abschnitt/i.test(x.innerText)); if (b) b.textContent = 'Fertig';
 }
 
@@ -716,7 +716,7 @@ function ohneTeile(d) {
   const wert = kopf && kopf.nextElementSibling; if (!wert) return;
   const glas = S[cur] && S[cur].v === 'G';
   const zeit = glas ? summe + ' Min.' : Math.floor(summe / 60) + ':' + String(summe % 60).padStart(2, '0') + ' h';
-  wert.textContent = zeit + (/mal Kraft/.test(wert.textContent) && kraft ? ', ' + kraft + '-mal Kraft' : '');
+  wert.textContent = zeit + (/mal Kraft/.test(wert.textContent) && kraft ? ', ' + (['', 'einmal', 'zweimal', 'dreimal'][kraft] || kraft + '-mal') + ' Kraft' : '');
   toast(!st.mitKraft ? 'Ohne Kraft geplant' : 'Ohne Ausdauer geplant');
 }
 function ohneUhrAnpassen(id, d) {
@@ -727,7 +727,7 @@ function ohneUhrAnpassen(id, d) {
       if (!ohneKnopf || !z.querySelector('button,a')) z.style.display = 'none'; });
   };
   if (/^ST-GE[EG]-0/.test(id)) {
-    texte(d, [['Du hast gut geschlafen. Ruhepuls etwas höher als sonst.', 'Ohne Uhr fragt die App nur, wie du dich fühlst.']]);
+    texte(d, [['Du hast gut geschlafen. Dein Ruhepuls ist etwas höher als sonst.', 'Ohne Uhr fragt die App nur, wie du dich fühlst.']]);
     const ring = d.querySelector('svg[aria-label^="Deine Nacht"]'); if (ring) { let z = ring; while (z.parentElement && !z.parentElement.matches('.scr')) z = z.parentElement; z.style.display = 'none'; }
     verstecke('Herzvariabilität');
   }
@@ -749,7 +749,7 @@ function einstellungen(d) {
   if (!st.ki) { texte(d, [['✓ erteilt', 'nicht erteilt']]); grau(d, 'nicht erteilt'); }
   if (!st.eigene) return;
   const g = st.geschlecht, j = st.jahr;
-  if (g || j) texte(d, [[/^(\d{4}), (männlich|weiblich|divers)$/, (m0, a, b) => (j || a) + ', ' + (g || b)]]);
+  if (g || j) texte(d, [[/^(\d{4}), (Mann|Frau|Divers)$/, (m0, a, b) => (j || a) + ', ' + (g || b)]]);
   const std = /^\d+/.test(st.std || '') ? st.std.match(/^\d+/)[0] : null, n = st.tage ? Object.values(st.tage).filter(x => x !== 'frei').length : null;
   if (st.sports.length) texte(d, [[/^[A-ZÄÖÜ][^,]*(, [A-ZÄÖÜ][^,]*)*, (\d+) $/, st.sports.join(', ') + ', ' + (std || '$2') + ' ']]);
   if (n) texte(d, [[/pro Woche, \d Tage/, 'pro Woche, ' + n + ' Tage']]);
@@ -761,7 +761,7 @@ function einstellungen(d) {
 function grau(d, text) { d.querySelectorAll('span,p,b').forEach(x => { if (!x.children.length && x.textContent.trim() === text) x.style.color = '#A1A1A6'; }); }
 function uhrText(d) {
   const direkt = st.uhr === 'Garmin';
-  texte(d, [['Garmin dort verbinden', direkt ? 'Garmin dort verbinden' : (/^(Coros|Polar)$/.test(st.uhr) ? st.uhr : 'Deine Uhr') + ' dort verbinden'],
+  texte(d, [[/^(Garmin|Apple Watch) dort verbinden$/, (m0, a) => (direkt ? 'Garmin' : /^(Coros|Polar|Apple Watch)$/.test(st.uhr) ? st.uhr : st.uhr ? 'Deine Uhr' : a) + ' dort verbinden'],
     ['„Öffnen“ führt direkt zu Garmin unter „Verbindungen“.', direkt ? '„Öffnen“ führt direkt zu Garmin unter „Verbindungen“.' : '„Öffnen“ zeigt die Verbindungen bei intervals.icu.']]);
 }
 function blattTitel(d) {
@@ -1142,14 +1142,14 @@ const ANTWORT = {
   'knie tut weh': {E:'Lass das Laufen heute weg, wenn es schon beim Gehen wehtut. Rad oder Schwimmen gehen oft ohne Schmerz. Wird es nicht besser, lass es ärztlich anschauen.', G:'Dann heute lieber nicht laufen. Ein ruhiger Spaziergang geht, wenn er nicht wehtut. Wird es nicht besser, lass es ärztlich anschauen.', karte:true},
   'essen vor dem lauf': {E:'Für 45 Minuten locker reicht deine normale Mahlzeit zwei bis drei Stunden vorher. Unterwegs brauchst du nur Wasser, wenn es warm ist.'},
   'essen vor dem training': {G:'Für 25 Minuten zügiges Gehen brauchst du nichts Besonderes. Trink etwas Wasser.'},
-  'lieber rad heute?': {E:'Ja. Fahr heute 60 Minuten locker in Zone 2. Das passt zu deiner Erholung und schont die Beine.', karte:'tausch'},
-  'lieber laufen heute?': {G:'Ja, wenn dir danach ist. Lauf 25 Minuten ganz locker, du kannst dich dabei unterhalten.', karte:'tausch'}
+  'heute lieber rad?': {E:'Ja. Fahr heute 60 Minuten locker in Zone 2. Das passt zu deiner Erholung und schont die Beine.', karte:'tausch'},
+  'heute lieber laufen?': {G:'Ja, wenn dir danach ist. Lauf 25 Minuten ganz locker, du kannst dich dabei unterhalten.', karte:'tausch'}
 };
 /* Eigene Fragen zum Tausch erkennt der Entwurf an Stichworten (G31) */
 function stichwort(f) {
   const t = norm(f);
-  if (st.v === 'E' && /\brad|fahrrad|radfahren/.test(t)) return ANTWORT['lieber rad heute?'];
-  if (st.v === 'G' && /lauf|jogg/.test(t)) return ANTWORT['lieber laufen heute?'];
+  if (st.v === 'E' && /\brad|fahrrad|radfahren/.test(t)) return ANTWORT['heute lieber rad?'];
+  if (st.v === 'G' && /lauf|jogg/.test(t)) return ANTWORT['heute lieber laufen?'];
   return null;
 }
 function coachFrage(text) {
@@ -1174,7 +1174,7 @@ function coachFrage(text) {
       const acc = ACC(), r = st.v === 'E' ? '4px' : '20px', rk = st.v === 'E' ? '4px' : '24px';
       const bg = st.v === 'E' ? 'background:#16171A' : 'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)';
       if (a.karte === 'tausch') {
-        k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Statt heute</p><p style="font-size:17px;font-weight:700;margin-top:2px">${st.v === 'E' ? 'Rad, 60 Minuten locker' : 'Lauf, 25 Minuten locker'}</p><button style="height:48px;width:100%;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700;margin-top:12px">Für heute übernehmen</button></div>`;
+        k.innerHTML = `<div style="${bg};border-radius:${r};padding:14px 16px"><p style="font-size:13px;color:#A1A1A6">Neu für heute</p><p style="font-size:17px;font-weight:700;margin-top:2px">${st.v === 'E' ? 'Rad, 60 Minuten locker' : 'Lauf, 25 Minuten locker'}</p><button style="height:48px;width:100%;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700;margin-top:12px">Für heute übernehmen</button></div>`;
         v.appendChild(k); BW.rein(k, {ursprung: '0% 100%'}); v.scrollTop = v.scrollHeight; return;
       }
       k.innerHTML = `<div style="${bg};border-radius:${r};padding:12px 16px 16px 16px"><p style="font-size:13px;color:#A1A1A6">Eintragen?</p><p style="font-size:17px;font-weight:700;margin-top:2px">Verletzt, Knie</p><p style="font-size:14px;color:#A1A1A6;margin-top:2px">seit heute</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><button style="height:48px;border-radius:${rk};background:transparent;border:1px solid #4A4C53;color:#FFFFFF;font-size:16px;font-weight:700">Nein</button><button style="height:48px;border-radius:${rk};background:${acc};border:0;color:#000;font-size:16px;font-weight:700">Eintragen</button></div></div>`;

@@ -172,7 +172,7 @@ body.schmal .mini{display:flex;gap:6px;align-items:center;justify-content:center
       <p class="status" id="fb-status" role="status" aria-live="polite"></p>
       <textarea id="fb-out" class="out" rows="8" readonly hidden aria-label="Deine Antworten als Text"></textarea>
     </form>
-    <p class="small">Stand 08.12.2026. Der frühere Entwurf liegt unter <a href="alt/" style="color:#A1A1A6">alt/</a>.</p>
+    <p class="small">Stand 09.12.2026. Der frühere Entwurf liegt unter <a href="alt/" style="color:#A1A1A6">alt/</a>.</p>
   </div>
 </div>
 <dialog id="alle" aria-label="Alle Bildschirme">
@@ -215,7 +215,7 @@ const L = [['name','Name'],['eckig','Eckige Fassung'],['glas','Glas-Fassung'],['
   ['bedienung','Gesucht oder verklickt'],['fehlt','Fehlt in der App'],['sonstiges','Sonst noch']];
 fb.addEventListener('submit', async e => {
   e.preventDefault();
-  const txt = 'Feedback zum klickbaren Entwurf (08.12.)\n' + L.map(([k, n]) => n + ': ' + ((st[k] || '').trim() || '(leer)')).join('\n');
+  const txt = 'Feedback zum klickbaren Entwurf (09.12.)\n' + L.map(([k, n]) => n + ': ' + ((st[k] || '').trim() || '(leer)')).join('\n');
   const out = document.getElementById('fb-out'), stat = document.getElementById('fb-status'); out.value = txt;
   try { await navigator.clipboard.writeText(txt); stat.textContent = 'Kopiert. Öffne jetzt WhatsApp, füge den Text im Chat mit Noah ein und schick ihn ab.'; out.hidden = true; }
   catch (err) { out.hidden = false; out.focus(); out.select(); stat.textContent = 'Kopieren ging hier nicht. Markier den Text unten, kopier ihn und füge ihn in WhatsApp an Noah ein.'; }
