@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-Z/XoPzBgEsp+wJMkKiEnVJ5Rsl5Bv1FquzrCOjBxPxU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-rZDettzVuL4DBxdY9EJQIEbM+XyF3lVpXgf4aIIyUkg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1254,7 +1254,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="109";
+const VERSION="110";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1724,10 +1724,10 @@ function parsePlan(txt){
   return arr.map(x=>({date:String(x.date).slice(0,10),sport:String(x.sport||"Workout"),name:String(x.name||"Training"),minutes:+x.minutes||0,description:String(x.description||"")})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date));
 }
 async function importPlan(items){
-  let n=0;const B=[];for(const p of items){
+  let n=0;const B=[];LETZT109=null;for(const p of items){
     const body={category:"WORKOUT",start_date_local:p.date+"T00:00:00",type:p.sport,name:p.name,description:p.description,external_id:"coach-"+p.date+"-"+n+"-"+Date.now().toString(36)};if(p.minutes)body.moving_time=Math.round(p.minutes*60);
     if(!isLive()){const l=store.get("imDemoPlan",[]);l.push(p);store.set("imDemoPlan",l)}else B.push(body);n++}
-  if(B.length){if(sammel109()){const r=await api("/events/bulk?upsert=true&upsertOnUid=false&updatePlanApplied=false",{method:"POST",body:JSON.stringify(B),signal:AbortSignal.timeout(12e4)});
+  if(B.length){if(sammel109()){const r=await api("/events/bulk?upsert=true&upsertOnUid=false&updatePlanApplied=false",{method:"POST",body:JSON.stringify(B),signal:zeit110(12e4)});
       LETZT109=new Set((Array.isArray(r)?r:[]).map(e=>String(e.id)))} /* v109: ein Abruf für den ganzen Plan */
     else for(const b of B)await api("/events",{method:"POST",body:JSON.stringify(b)})}
   return n;
@@ -6561,14 +6561,15 @@ async function rohLive(){const end=today(),k=srvKh(settings.apiKey||""),R=ROH;
   Object.assign(N,{ath,k,tag:end,netz:Date.now(),eigen:false,dirty:SCHREIB109!==s0});ROH=sort109(N);
   return[N.acts,N.well,N.evs,N.ath]}
 /* Sammel-Aufrufe für Pläne nur mit Schlüssel und Uhr an. Bei „Uhr aus“ leitet api95 nur einzelne Einheiten ins Gerät um. */
+const zeit110=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}; /* v110: AbortSignal.timeout fehlt in Safari vor 16 */
 const sammel109=()=>!!settings.apiKey&&!settings.watchOff;
 /* Löschen: Einheiten im Gerät (l…) einzeln, alle anderen in einem Aufruf. Wer vorher anlegt, ruft das erst danach (V103). */
 async function delEvents(ids){ids=(ids||[]).map(String);const B=settings.apiKey?ids.filter(i=>/^\d+$/.test(i)):[];
   for(const i of ids.filter(i=>!B.includes(i)))await api("/events/"+encodeURIComponent(i),{method:"DELETE"});
-  if(B.length)await api("/events/bulk-delete",{method:"PUT",body:JSON.stringify(B.map(i=>({id:+i}))),signal:AbortSignal.timeout(12e4)})}
+  if(B.length)await api("/events/bulk-delete",{method:"PUT",body:JSON.stringify(B.map(i=>({id:+i}))),signal:zeit110(12e4)})}
 api=(f=>async function(path,opts){const m=String(opts&&opts.method||"GET").toUpperCase();if(m==="GET")return f.apply(this,arguments);
   if(LADEN109)throw new Error("Deine Daten werden noch geladen. Bitte versuch es gleich nochmal.");
-  SCHREIB109++;const r=await f.apply(this,arguments);
+  SCHREIB109++;let r;try{r=await f.apply(this,arguments)}catch(e){if(ROH)ROH.dirty=true;throw e} /* v110: Fehler heißt nicht, dass nichts geschrieben wurde */
   if(ROH)try{const p=String(path).split("?")[0],id=decodeURIComponent((p.match(/^\/events\/([^\/]+)$/)||[])[1]||""),
       setz=e=>{if(!e||e.id==null)throw 0;ROH.evs=ROH.evs.filter(x=>String(x.id)!==String(e.id)).concat([e])};
     if(p==="/events"&&m==="POST")setz(r);
