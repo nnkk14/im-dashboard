@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-rZDettzVuL4DBxdY9EJQIEbM+XyF3lVpXgf4aIIyUkg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-+dyiL+GJHFgIU4ivxVUjSfZZuJniEtpInzLYgnLW0OU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1254,7 +1254,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="110";
+const VERSION="111";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -3423,7 +3423,7 @@ Fasse die Gemeinsamkeiten in höchstens 12 kurzen Stichpunkten zusammen: Wochenu
 (function(){let y0=null,pull=0;const ind=document.createElement("div");ind.id="ptr";ind.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';document.body.appendChild(ind);
   addEventListener("touchstart",e=>{y0=scrollY<=0&&!document.querySelector(".modal.open")&&!document.documentElement.classList.contains("touring")?e.touches[0].clientY:null;pull=0},{passive:true});
   addEventListener("touchmove",e=>{if(y0==null)return;pull=Math.max(0,e.touches[0].clientY-y0);ind.style.transform=`translate(-50%,${Math.min(70,pull*.5)-40}px) rotate(${pull*2}deg)`;ind.style.opacity=Math.min(1,pull/90)},{passive:true});
-  addEventListener("touchend",()=>{if(y0!=null&&pull>110){ind.classList.add("spin");load();setTimeout(()=>{ind.classList.remove("spin");ind.style.opacity=0},1500)}else ind.style.opacity=0;ind.style.transform="";y0=null})})();
+  addEventListener("touchend",()=>{if(y0!=null&&pull>110){ind.classList.add("spin");if(ROH)ROH.dirty=true;load(); /* v111: von Hand immer alles laden */setTimeout(()=>{ind.classList.remove("spin");ind.style.opacity=0},1500)}else ind.style.opacity=0;ind.style.transform="";y0=null})})();
 
 
 
@@ -6617,7 +6617,7 @@ $("cSave").onclick=()=>{
   settings=Object.assign(settings,{theme:$("cTheme").value,mode:$("cMode").value,aiKey:$("cAi").value.trim(),apiKey:$("cKey").value.trim(),forceDemo:$("cDemo").checked});
   store.set("imSettings",settings);applyTheme();close("mSet");load();
 };
-$("btnRefresh").onclick=load;
+$("btnRefresh").onclick=()=>{if(ROH)ROH.dirty=true;load()}; /* v111 */
 let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(DATA)renderCharts()},200)});
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)close(m.id)}));
 setTab("heute");window.scrollTo(0,0);
