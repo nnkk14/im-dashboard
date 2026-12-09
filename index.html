@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-DtRl1XNOcSJGQi1uyyyKvZq6pUapH9nK/EUbVRvcZZI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-e1/SykiX13cek2Hg8NNr0XCRevltBBj3q5dFbypaK8k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1254,7 +1254,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="112";
+const VERSION="113";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -5324,7 +5324,7 @@ async function tpRun(id){if(TPRUN)throw new Error("Es läuft schon ein Testplan.
   const ch=$("coachHint"),chT=ch?ch.textContent:null,cap={items:[],phases:""};
   const s=Object.assign({},DEFAULTS,tpc(p.set),{aiKey:S0.aiKey,tier:"max",dev:true,pal:S0.pal,theme:S0.theme,own:{},ownDays:{},healthOk:true});if(!p.nw)s.apiKey="pruefstand";
   const goal=Object.assign({gNote:""},tpc(p.goal));let err=null,avg=0,rc=null,ov=null;
-  TPOV={imOnb:true,imSettings:s,imGoal:goal};if(RES[id])TPOV.imPlanRes=RES[id];TPRUN=true;
+  TPOV={imOnb:true,imSettings:s,imGoal:goal,imKonsens:store.get("imKonsens",null)};/* v113: Einwilligung gilt auch im Prüfstand */if(RES[id])TPOV.imPlanRes=RES[id];TPRUN=true;
   try{settings=s;KRT=Date.now();KRNO=!s.sports.includes("kraft");DATA=prep(tpRaw(p));avg=avgHours(DATA);rc=raceRecent(DATA);
     writeNote=async(d,txt,nm)=>{if(/Plan Übersicht/.test(nm||""))cap.phases=String(txt||"");return 1};
     delCoachFrom=async()=>{};ensureExArt=async()=>{};load=async()=>{};saveGoal=()=>store.get("imGoal",{});api=async()=>[];
@@ -6598,6 +6598,10 @@ function hardTxt(txt,k){const z=((DATA&&DATA.zones)||{})[k]||{},pc=p=>Math.round
     if(z.tp>0)l=l.replace(/(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?\s*(?:min\s*)?\/\s*(km|100\s*m(?:tr)?)\b/gi,(m,a,b,c,e,u)=>{const sec=av(+a*60+ +b,c!=null?+c*60+ +e:null);return sec?pc((/km/i.test(u)?1000:100)/sec/z.tp*100):m});
     if(z.ftp>0)l=l.replace(/(\d{2,4})(?:\s*-\s*(\d{2,4}))?\s*w(?:att)?\b/gi,(m,a,b)=>pc(av(+a,b!=null?+b:null)/z.ftp*100));
     return l}).join("\n")}
+
+/* ---------- v113 ---------- */
+/* Fund Prüfstand 09.12.: tpRun kopiert die Einwilligung (imKonsens) in die Speicherkopie TPOV (im Kern geändert). Vorher brach jeder Lauf mit Zugangscode
+   mit „Für die KI brauchen wir zuerst deine Einwilligung“ ab. Nur lesend: Änderungen im Lauf bleiben in TPOV. */
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
