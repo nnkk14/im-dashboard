@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-bmCzsVUvGrL/a/dpTj1s8shuz6xqWOMGUGWwzI5Y3zg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-Z/XoPzBgEsp+wJMkKiEnVJ5Rsl5Bv1FquzrCOjBxPxU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1254,7 +1254,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="108";
+const VERSION="109";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1311,12 +1311,7 @@ function sickFromEvent(e){
 }
 async function loadLive(){
   const end=today(),start=addDays(end,-180);
-  const [acts,well,evs,ath]=await Promise.all([
-    api(`/activities?oldest=${addDays(end,-365)}&newest=${end}`),
-    api(`/wellness?oldest=${start}&newest=${end}`),
-    api(`/events?oldest=${addDays(end,-365)}&newest=${addDays(end,730)}`),
-    api("").catch(()=>null)
-  ]);
+  const [acts,well,evs,ath]=await rohLive(); /* v109: alles oder nur Neues, siehe Block v109 */
   const zones={};((ath&&ath.sportSettings)||[]).forEach(z=>{const k=sportOf((z.types||[])[0]);if(k==="other"||zones[k])return;zones[k]={hr:z.hr_zones||null,lthr:z.lthr||null,max:z.max_hr||null,ftp:z.ftp||null,pz:z.power_zones||null,tp:z.threshold_pace||null}});
   window.__ath=ath?{up:!!(ath.icu_garmin_upload_workouts||ath.coros_upload_workouts||ath.wahoo_upload_workouts||ath.suunto_upload_workouts||ath.zepp_upload_workouts||ath.huawei_upload_workouts),garmin:!!ath.icu_garmin_sync_activities,prov:ath.icu_garmin_upload_workouts?"garmin":ath.coros_upload_workouts?"coros":ath.wahoo_upload_workouts?"wahoo":ath.suunto_upload_workouts?"suunto":ath.zepp_upload_workouts?"zepp":ath.huawei_upload_workouts?"huawei":"",last:ath.icu_garmin_upload_workouts?ath.icu_garmin_last_upload||null:null}:null;const lastSI=(well||[]).slice().reverse().find(w=>w.sportInfo&&w.sportInfo.some(x=>x.type==="Ride"&&x.eftp));const eftp=lastSI?lastSI.sportInfo.find(x=>x.type==="Ride").eftp:null;
   const activities=(acts||[]).filter(a=>a&&a.start_date_local).map(a=>({
@@ -1636,7 +1631,9 @@ async function load(){
   lastLoad=Date.now();const btn=$("btnRefresh");btn.classList.add("spin");$("banner").innerHTML="";
   try{
     if(!isLive())DATA=prep(demoData());
-    else{DATA=prep(await loadLive());store.set("imCache",{t:Date.now(),d:Object.assign({},DATA,{wm:undefined})})}
+    else{if(!DATA&&settings.apiKey){const c=store.get("imCache",null); /* v109: beim Start sofort den letzten Stand zeigen, Schreiben wartet bis frische Daten da sind */
+        if(c&&c.d){DATA=prep(c.d);DATA.source="intervals.icu (Stand "+new Date(c.t).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+")";LADEN109=true;render()}}
+      DATA=prep(await loadLive());store.set("imCache",{t:Date.now(),d:Object.assign({},DATA,{wm:undefined})})}
     render();
     setTimeout(aiAuto,500);
   }catch(e){
@@ -1645,7 +1642,7 @@ async function load(){
     else DATA=prep(demoData());
     $("banner").innerHTML=!navigator.onLine||/fetch|network|load/i.test(e.message)?"":`<div class="banner err"><b>Fehler beim Laden:</b> ${esc(e.message)}</div>`;
     render();
-  }finally{btn.classList.remove("spin")}
+  }finally{btn.classList.remove("spin");LADEN109=false}
 }
 
 /* ---------- Krankheit ---------- */
@@ -1727,9 +1724,12 @@ function parsePlan(txt){
   return arr.map(x=>({date:String(x.date).slice(0,10),sport:String(x.sport||"Workout"),name:String(x.name||"Training"),minutes:+x.minutes||0,description:String(x.description||"")})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date));
 }
 async function importPlan(items){
-  let n=0;for(const p of items){
+  let n=0;const B=[];for(const p of items){
     const body={category:"WORKOUT",start_date_local:p.date+"T00:00:00",type:p.sport,name:p.name,description:p.description,external_id:"coach-"+p.date+"-"+n+"-"+Date.now().toString(36)};if(p.minutes)body.moving_time=Math.round(p.minutes*60);
-    if(!isLive()){const l=store.get("imDemoPlan",[]);l.push(p);store.set("imDemoPlan",l)}else await api("/events",{method:"POST",body:JSON.stringify(body)});n++}
+    if(!isLive()){const l=store.get("imDemoPlan",[]);l.push(p);store.set("imDemoPlan",l)}else B.push(body);n++}
+  if(B.length){if(sammel109()){const r=await api("/events/bulk?upsert=true&upsertOnUid=false&updatePlanApplied=false",{method:"POST",body:JSON.stringify(B),signal:AbortSignal.timeout(12e4)});
+      LETZT109=new Set((Array.isArray(r)?r:[]).map(e=>String(e.id)))} /* v109: ein Abruf für den ganzen Plan */
+    else for(const b of B)await api("/events",{method:"POST",body:JSON.stringify(b)})}
   return n;
 }
 loadGoal();
@@ -1741,7 +1741,7 @@ async function writeNote(date,text,name){
   for(const n of alt)await api("/events/"+encodeURIComponent(n.id),{method:"DELETE"});
   await load();return 1;
 }
-window.coach={live:()=>isLive(),version:VERSION,writeNote,summary:()=>coachText(),data:()=>DATA,importPlan:async items=>{const n=await importPlan(items);await load();return n},deletePlanned:async ids=>{for(const id of ids)await api("/events/"+encodeURIComponent(id),{method:"DELETE"});await load();return ids.length}};
+window.coach={live:()=>isLive(),version:VERSION,writeNote,summary:()=>coachText(),data:()=>DATA,importPlan:async items=>{const n=await importPlan(items);await load();return n},deletePlanned:async ids=>{await delEvents(ids);await load();return ids.length}};
 
 /* ---------- Coach-Karte ---------- */
 
@@ -2110,7 +2110,7 @@ document.addEventListener("click",e=>{if(e.target.closest(".grip"))return;const 
 $("gRace").addEventListener("change",()=>{goalUI();saveGoal()});$("gSrc").addEventListener("change",()=>{goalUI();saveGoal()});
 async function delPlan(b){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Alle Einheiten von der KI ab heute löschen?";b.classList.add("red");return}
   b.disabled=true;b.textContent="Lösche …";const t=today(),ids=DATA.planned.filter(p=>p.coach&&p.date>=t&&p.id).map(p=>p.id);
-  try{if(isLive()){for(const id of ids)await api("/events/"+encodeURIComponent(id),{method:"DELETE"});const ov=noteBy("Coach Plan Übersicht");if(ov)await api("/events/"+encodeURIComponent(ov.id),{method:"DELETE"})}await load()}
+  try{if(isLive()){const ov=noteBy("Coach Plan Übersicht");await delEvents(ov?ids.concat([ov.id]):ids)}await load()}
   catch(e){$("coachHint").textContent="Fehler: "+e.message;b.disabled=false}}
 async function planAuto(){const D=DATA,t=today();if(goalInfo(D).src==="extern"||!noteBy("Coach Plan Übersicht"))return;const fut=D.planned.filter(p=>p.date>t);if(fut.some(p=>!p.coach))return;
   const last=fut.map(p=>p.date).sort().pop();if(last&&last>addDays(t,13))return;if(!lockOnce("plan"+t))return;try{await aiPlan(false)}catch(e){}}
@@ -2213,7 +2213,7 @@ function fuelData(w){const k=spKey(w.sport||w.label),z=w.zone?zNum(w.zone):2,ins
 async function toCal(w,btn){const t=today(),k=spKey(w.sport),sp=SPAPI[k];if(!sp)return;btn.disabled=true;btn.textContent="Trage ein …";
   try{const alt=DATA.planned.filter(p=>p.date===t&&p.coach&&p.id); /* v103: erst anlegen, dann löschen */
     await importPlan([{date:t,sport:sp,name:w.title||"Training",minutes:w.minutes||0,description:w.description||""}]);
-    for(const p of alt)await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});await load()}
+    await delEvents(alt.map(p=>p.id));await load()}
   catch(e){btn.disabled=false;btn.textContent="Fehler: "+e.message}}
 $("coachCard").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const w=(window.__cw||[])[+b.dataset.cal];if(!w)return;
   if(b.dataset.sure!=="1"){const ex=DATA.planned.some(p=>p.date===today()&&p.coach);b.dataset.sure="1";b.textContent=ex?"Geplante Einheit ersetzen?":"Für heute eintragen?";return}toCal(w,b)});
@@ -2252,9 +2252,11 @@ async function aiPlanCheck(){const b=$("pcBtn");b.disabled=true;b.textContent="D
   try{const o=jsonFrom(await claude(pr,2500));o.changes=(o.changes||[]).filter(c=>DATA.planned.some(p=>String(p.id)===String(c.id)&&p.coach)&&(c.action==="delete"||/^\d{4}-\d{2}-\d{2}$/.test(c.date||"")));PCR=o;MOVED=[];renderPlanCheck()}
   catch(e){b.disabled=false;b.textContent="Fehler: "+e.message}}
 async function applyPC(){const b=$("pcApply");b.disabled=true;b.textContent="Übernehme …";
-  try{for(const c of PCR.changes){if(c.action==="delete")await api("/events/"+encodeURIComponent(c.id),{method:"DELETE"});else await api("/events/"+encodeURIComponent(c.id),{method:"PUT",body:JSON.stringify({start_date_local:c.date+"T00:00:00"})})}PCR=null;MOVED=[];await load()}
+  try{for(const c of PCR.changes)if(c.action!=="delete")await api("/events/"+encodeURIComponent(c.id),{method:"PUT",body:JSON.stringify({start_date_local:c.date+"T00:00:00"})});
+    await delEvents(PCR.changes.filter(c=>c.action==="delete").map(c=>c.id));PCR=null; /* v109: erst verschieben, dann gesammelt löschen */MOVED=[];await load()}
   catch(e){b.disabled=false;b.textContent="Fehler: "+e.message}}
-async function delCoachFrom(from,liste){if(!isLive())return;for(const p of liste||DATA.planned.filter(p=>p.coach&&p.date>=from&&p.id))await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"})}
+async function delCoachFrom(from,liste){if(!isLive())return;
+  await delEvents((liste||DATA.planned.filter(p=>p.coach&&p.date>=from&&p.id)).filter(p=>!(LETZT109&&LETZT109.has(String(p.id)))).map(p=>p.id))} /* v109: nie löschen, was der Sammel-Aufruf gerade angelegt hat */
 /* Ziel: Wettkampf direkt anlegen */
 function goalInfo(D){const t=today(),g=store.get("imGoal",{}),R=(D&&D.races)||[],up=R.filter(r=>r.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),main=up.find(r=>r.prio==="A")||up[0];
   const gr=g.gRace==="__new"?"":g.gRace;let race=gr?R.find(r=>String(r.id)===String(gr)):null;if(!race&&!g.gSet&&!g.gDate&&main)race=main;
@@ -2678,7 +2680,7 @@ REGELN
     const w=o.workout,cp=pt.filter(p=>p.coach&&p.id);
     if(/angepasst/.test(ps.status||"")&&gi.src!=="extern"&&cp.length&&w&&w.minutes>0&&SPAPI[spKey(w.sport)]&&spKey(w.sport)!=="kombi"){
       await importPlan([{date:t,sport:SPAPI[spKey(w.sport)],name:w.title||"Training",minutes:w.minutes,description:w.description||""}]);
-      for(const p of cp)await api("/events/"+encodeURIComponent(p.id),{method:"DELETE"});await load()} /* v103: erst anlegen, dann löschen */
+      await delEvents(cp.map(p=>p.id));await load()} /* v103: erst anlegen, dann löschen */
     if(w&&spKey(w.sport)==="kraft")ensureExArt(parseStr(w.description||"").filter(x=>!x.warm));
   }catch(e){aiErrMsg=e.message;if(manual)store.set("imAiDay","")}
   finally{aiBusy=false;render()}}
@@ -6537,6 +6539,49 @@ window.fetch=function(u,o){o=o||{};if(o.signal)return fetch108(u,o);
     t=setTimeout(stop,o.body&&typeof o.body!=="string"?6e4:2e4);
   return fetch108(u,Object.assign({},o,{signal:c.signal})).then(r=>{clearTimeout(t);setTimeout(stop,6e4);return r},e=>{clearTimeout(t);throw e})};
 
+/* ---------- v109 ---------- */
+/* 1.4 (4) Weniger Abrufe an intervals.icu. ROH hält die Rohdaten des letzten Abrufs (nur mit Schlüssel, nur im Speicher der Seite).
+   Alles holen: erstes Laden der Sitzung, neuer Tag, nach 6 Stunden, anderer Schlüssel, unklarer Stand (dirty). Sonst nur ein Fenster:
+   Einheiten und Erholungswerte der letzten 14 Tage, Kalender ab 30 Tagen zurück, Profil bleibt. Das Fenster ersetzt den alten Stand darin, Älteres bleibt.
+   Eigene Änderungen passen ROH an (api-Hülle unten). Das nächste load() rechnet dann ohne Abruf neu, solange der letzte Abruf jünger als 5 Minuten ist.
+   Schreibt die App, während ein Abruf läuft, ist der Stand unklar und das nächste Laden holt alles. Einheiten nur mit den Feldern, die loadLive braucht. */
+let ROH=null,SCHREIB109=0,LETZT109=null,LADEN109=false;
+const FELDER109="id,start_date_local,type,name,moving_time,elapsed_time,distance,icu_training_load,average_heartrate,max_heartrate,icu_weighted_avg_watts,icu_ftp,total_elevation_gain,decoupling,icu_intensity,icu_hr_zone_times,interval_summary,group,race,trainer,average_cadence,icu_rpe,feel,device_name";
+const tag109=x=>String(x.start_date_local||x.id||"").slice(0,10);
+function misch109(alt,neu,ab){const da=new Set(neu.map(x=>String(x.id)));return alt.filter(x=>tag109(x)<ab&&!da.has(String(x.id))).concat(neu)}
+function sort109(R){R.acts.sort((a,b)=>tag109(b)<tag109(a)?-1:tag109(b)>tag109(a)?1:0);R.well.sort((a,b)=>a.id<b.id?-1:1);R.evs.sort((a,b)=>String(a.start_date_local)<String(b.start_date_local)?-1:1);return R}
+async function rohLive(){const end=today(),k=srvKh(settings.apiKey||""),R=ROH;
+  const voll=!settings.apiKey||!R||R.k!==k||R.dirty||R.tag!==end||Date.now()-R.voll>6*36e5;
+  if(!voll&&R.eigen&&Date.now()-R.netz<5*6e4){R.eigen=false;lastLoad=R.netz;sort109(R);return[R.acts,R.well,R.evs,R.ath]}
+  const a=addDays(end,voll?-365:-14),w=addDays(end,voll?-180:-14),e=addDays(end,voll?-365:-30),s0=SCHREIB109;
+  const [acts,well,evs,ath]=await Promise.all([api(`/activities?oldest=${a}&newest=${end}&fields=${FELDER109}`),api(`/wellness?oldest=${w}&newest=${end}`),
+    api(`/events?oldest=${e}&newest=${addDays(end,730)}`),voll?api("").catch(()=>null):Promise.resolve(R.ath)]);
+  if(!settings.apiKey){ROH=null;return[acts,well,evs,ath]}
+  const N=voll?{acts:(acts||[]).slice(),well:(well||[]).slice(),evs:(evs||[]).slice(),voll:Date.now()}:{acts:misch109(R.acts,acts||[],a),well:misch109(R.well,well||[],w),evs:misch109(R.evs,evs||[],e),voll:R.voll};
+  Object.assign(N,{ath,k,tag:end,netz:Date.now(),eigen:false,dirty:SCHREIB109!==s0});ROH=sort109(N);
+  return[N.acts,N.well,N.evs,N.ath]}
+/* Sammel-Aufrufe für Pläne nur mit Schlüssel und Uhr an. Bei „Uhr aus“ leitet api95 nur einzelne Einheiten ins Gerät um. */
+const sammel109=()=>!!settings.apiKey&&!settings.watchOff;
+/* Löschen: Einheiten im Gerät (l…) einzeln, alle anderen in einem Aufruf. Wer vorher anlegt, ruft das erst danach (V103). */
+async function delEvents(ids){ids=(ids||[]).map(String);const B=settings.apiKey?ids.filter(i=>/^\d+$/.test(i)):[];
+  for(const i of ids.filter(i=>!B.includes(i)))await api("/events/"+encodeURIComponent(i),{method:"DELETE"});
+  if(B.length)await api("/events/bulk-delete",{method:"PUT",body:JSON.stringify(B.map(i=>({id:+i}))),signal:AbortSignal.timeout(12e4)})}
+api=(f=>async function(path,opts){const m=String(opts&&opts.method||"GET").toUpperCase();if(m==="GET")return f.apply(this,arguments);
+  if(LADEN109)throw new Error("Deine Daten werden noch geladen. Bitte versuch es gleich nochmal.");
+  SCHREIB109++;const r=await f.apply(this,arguments);
+  if(ROH)try{const p=String(path).split("?")[0],id=decodeURIComponent((p.match(/^\/events\/([^\/]+)$/)||[])[1]||""),
+      setz=e=>{if(!e||e.id==null)throw 0;ROH.evs=ROH.evs.filter(x=>String(x.id)!==String(e.id)).concat([e])};
+    if(p==="/events"&&m==="POST")setz(r);
+    else if(p==="/events/bulk"&&m==="POST"){if(!Array.isArray(r))throw 0;r.forEach(setz)}
+    else if(p==="/events/bulk-delete"&&m==="PUT"){const w=new Set(JSON.parse(opts.body).map(x=>String(x.id)));ROH.evs=ROH.evs.filter(x=>!w.has(String(x.id)))}
+    else if(id&&m==="PUT")setz(r);
+    else if(id&&m==="DELETE")ROH.evs=ROH.evs.filter(x=>String(x.id)!==id);
+    else throw 0;
+    ROH.eigen=true}catch(e){ROH.dirty=true}
+  return r})(api);
+/* umzug95 schreibt an der Hülle vorbei (apiBasis), danach alles neu holen */
+umzug95=(f=>async function(){try{return await f.apply(this,arguments)}finally{if(ROH)ROH.dirty=true}})(umzug95);
+
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
 $("btnRace").onclick=()=>openRace(null);
@@ -6576,9 +6621,10 @@ let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)close(m.id)}));
 setTab("heute");window.scrollTo(0,0);
 load();
-async function checkUpdate(){try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION)location.replace(location.pathname+"?v="+j.version)}catch(e){}}
+async function checkUpdate(){if(!/^http/.test(location.protocol))return;try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION&&new URLSearchParams(location.search).get("v")!==String(j.version))location.replace(location.pathname+"?v="+j.version)}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;checkUpdate();if(Date.now()-lastLoad>5*6e4)load()});
 setInterval(()=>{if(!document.hidden){checkUpdate();load()}},15*6e4);
+checkUpdate(); /* v109: die Startseite kommt aus dem Speicher des Geräts, neue Fassung über version.json */
 </script>
 </body>
 </html>
