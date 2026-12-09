@@ -18,12 +18,12 @@ let hist = [], pos = [], cur = null, timer = null, storyT = null;
 
 /* ---------- Farben zum Ausprobieren (Entscheidung offen, 7.1) ---------- */
 const PAL = {
-  gelb:{name:'Gelb',E:{acc:'#FFD60A',g1:'#C9A908',g2:'#8F7806',kor:'#2A2405',txt:'#000000',link:'#FFD60A'},G:{acc:'#E2B12A',g1:'#B98F1F',g2:'#8A6B17',kor:'#2A220B',txt:'#000000',link:'#E2B12A'}},
-  kupfer:{name:'Kupfer',E:{acc:'#F09A5A',g1:'#C07B48',g2:'#8A5734',kor:'#2A1A0E',txt:'#000000',link:'#F09A5A'},G:{acc:'#B8793F',g1:'#93612F',g2:'#6E4923',kor:'#24170C',txt:'#000000',link:'#D9A06B'}},
-  blau:{name:'Blau',E:{acc:'#3D6BFF',g1:'#3156CC',g2:'#23409A',kor:'#0E1A3D',txt:'#FFFFFF',link:'#86A2FF'},G:{acc:'#3B54B5',g1:'#2F4391',g2:'#23326C',kor:'#0F1635',txt:'#FFFFFF',link:'#8FA0E6'}},
-  gruen:{name:'Grün',E:{acc:'#2EE07A',g1:'#25B362',g2:'#1B8649',kor:'#0E2E1B',txt:'#000000',link:'#2EE07A'},G:{acc:'#6FBF8A',g1:'#589970',g2:'#437454',kor:'#12261A',txt:'#000000',link:'#8FD3A6'}},
-  rot:{name:'Rot',E:{acc:'#F0443A',g1:'#C0362E',g2:'#902922',kor:'#2E0F0C',txt:'#000000',link:'#FF7066'},G:{acc:'#C8584B',g1:'#A04639',g2:'#78352B',kor:'#2A100D',txt:'#000000',link:'#E58A7E'}},
-  pink:{name:'Pink',E:{acc:'#FF4F9A',g1:'#CC3F7B',g2:'#99305C',kor:'#2E0E1C',txt:'#000000',link:'#FF4F9A'},G:{acc:'#D46A93',g1:'#AA5576',g2:'#7F4058',kor:'#2A1520',txt:'#000000',link:'#E58FB0'}}
+  gelb:{name:'Gelb',E:{acc:'#FFD60A',g1:'#C9A908',g2:'#8F7806',kor:'#2A2405',txt:'#000000',link:'#FFD60A',z:['#FEB555', '#FE925C', '#FC6969']},G:{acc:'#E2B12A',g1:'#B98F1F',g2:'#8A6B17',kor:'#2A220B',txt:'#000000',link:'#E2B12A',z:['#E78E2D', '#DE6E49', '#CB5564']}},
+  kupfer:{name:'Kupfer',E:{acc:'#F09A5A',g1:'#C07B48',g2:'#8A5734',kor:'#2A1A0E',txt:'#000000',link:'#F09A5A',z:['#E87B66', '#D2647C', '#B2548F']},G:{acc:'#B8793F',g1:'#93612F',g2:'#6E4923',kor:'#24170C',txt:'#000000',link:'#D9A06B',z:['#BB5436', '#AA3F51', '#A14175']}},
+  blau:{name:'Blau',E:{acc:'#2F5BE8',g1:'#2649BA',g2:'#1C378B',kor:'#0D1838',txt:'#FFFFFF',link:'#86A2FF',z:['#7E56EF', '#A743D2', '#C530A6']},G:{acc:'#3B54B5',g1:'#2F4391',g2:'#23326C',kor:'#0F1635',txt:'#FFFFFF',link:'#8FA0E6',z:['#6F52B9', '#8C46A3', '#A13C83']}},
+  gruen:{name:'Grün',E:{acc:'#2EE07A',g1:'#25B362',g2:'#1B8649',kor:'#0E2E1B',txt:'#000000',link:'#2EE07A',z:['#00C6A7', '#14ACB3', '#1394B8']},G:{acc:'#6FBF8A',g1:'#589970',g2:'#437454',kor:'#12261A',txt:'#000000',link:'#8FD3A6',z:['#1DB098', '#1098A0', '#1180A2']}},
+  rot:{name:'Rot',E:{acc:'#F0443A',g1:'#C0362E',g2:'#902922',kor:'#2E0F0C',txt:'#000000',link:'#FF7066',z:['#D6286C', '#C434A0', '#A945CC']},G:{acc:'#C8584B',g1:'#A04639',g2:'#78352B',kor:'#2A100D',txt:'#000000',link:'#E58A7E',z:['#B04263', '#9E4182', '#8A49A0']}},
+  pink:{name:'Pink',E:{acc:'#FF4F9A',g1:'#CC3F7B',g2:'#99305C',kor:'#2E0E1C',txt:'#000000',link:'#FF4F9A',z:['#D445BE', '#A245D8', '#7758F2']},G:{acc:'#D46A93',g1:'#AA5576',g2:'#7F4058',kor:'#2A1520',txt:'#000000',link:'#E58FB0',z:['#B05DA3', '#8754AB', '#6359B5']}}
 };
 let pal = 'gelb';
 try { const f = localStorage.getItem('mt-farbe'); if (f && PAL[f]) pal = f; } catch (e) {}
@@ -41,6 +41,10 @@ function umfaerbenEine(html, v) {
   html = html.replace(rx('background:\\s*' + b.acc + ';\\s*color:\\s*#000(000)?\\b'), 'background:' + p.acc + ';color:' + p.txt);
   html = html.replace(rx('([^-])color:\\s*' + b.acc), '$1color:' + p.link).replace(rx('stroke="' + b.acc + '"'), 'stroke="' + p.link + '"');
   for (const k of ['acc', 'g1', 'g2', 'kor']) html = html.replace(rx(b[k]), p[k]);
+  /* Zonen 3 bis 5 nach Weg B (G25, Runde 17), Punkte und Flächen auch als rgb() (Fund 09.12.: Punkt über Schlaf blieb gelb) */
+  b.z.forEach((c, i) => { html = html.replace(rx(c), p.z[i]); });
+  const rgbT = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ');
+  html = html.replace(rx('rgb\\(' + rgbT(b.acc).replace(/ /g, ' ?') + '\\)'), 'rgb(' + rgbT(p.acc) + ')');
   /* Verläufe in Glas: helle Stufe und halbdurchsichtige Akzentfarbe */
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
   html = html.replace(rx('#F5D06A'), p.link).replace(rx('rgba\\(245, ?208, ?106'), 'rgba(' + rgb(p.link))
