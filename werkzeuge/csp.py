@@ -8,9 +8,10 @@ Jede Änderung am Skript ändert die Prüfsumme. Deshalb vor jedem Push:
   python3 werkzeuge/csp.py index.html          Prüfsummen neu setzen
   python3 werkzeuge/csp.py index.html --pruefen nur prüfen (Fehlercode 1 bei Abweichung, läuft in ci_pruefung.py)
 
+Seit V108 schreibt das Skript auch version.json (liest checkUpdate) und prüft, dass sie zu const VERSION passt.
 Stimmt eine Prüfsumme nicht, läuft die App gar nicht. Neue Dienste (Adressen für fetch, Bilder, Schriften) hier eintragen.
 """
-import base64, hashlib, re, sys
+import base64, hashlib, json, os, re, sys
 
 QUELLEN = {
     "default-src": ["'self'"],
@@ -43,6 +44,8 @@ def main():
     p = sys.argv[1] if len(sys.argv) > 1 else "index.html"
     html = open(p, encoding="utf-8").read()
     ohne = MARKE.sub("", html)
+    v = re.search(r'const VERSION="(\d+)"', html)
+    vj, vtext = os.path.join(os.path.dirname(os.path.abspath(p)), "version.json"), json.dumps({"version": v.group(1) if v else ""}) + "\n"
     meta = '<meta http-equiv="Content-Security-Policy" content="' + policy(ohne) + '">\n'
     if "--pruefen" in sys.argv:
         m = MARKE.search(html)
@@ -52,13 +55,17 @@ def main():
         if re.search(r'\son[a-z]+="', ohne) or "javascript:" in ohne:
             print("Inline-Handler (on…=\") oder javascript:-Link gefunden, die CSP blockiert sie")
             sys.exit(1)
+        if not v or not os.path.exists(vj) or open(vj, encoding="utf-8").read() != vtext:
+            print("version.json passt nicht zu const VERSION: python3 werkzeuge/csp.py " + p + " ausführen")
+            sys.exit(1)
         print("CSP ok (" + str(len(SKRIPT.findall(ohne))) + " Skriptblöcke)")
         return
     neu = ohne.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + meta, 1)
     if neu == ohne:
         sys.exit("<meta charset=\"utf-8\"> nicht gefunden")
     open(p, "w", encoding="utf-8").write(neu)
-    print("CSP gesetzt")
+    open(vj, "w", encoding="utf-8").write(vtext)
+    print("CSP gesetzt, version.json " + vtext.strip())
 
 if __name__ == "__main__":
     main()
