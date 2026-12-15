@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-e1/SykiX13cek2Hg8NNr0XCRevltBBj3q5dFbypaK8k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-0FIOjjRn7+UB4N3nKv2ATz241k9GJy/MBQMGtCmw4FA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1254,7 +1254,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="113";
+const VERSION="114";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -5901,8 +5901,8 @@ window.addEventListener("click",async e=>{
 /* ---------- v87 ---------- */
 /* 6.29 Konto über den Zugangscode und 6.4 Sicherung über den Server.
    Gesichert werden alle Einträge im Gerätespeicher (Schlüssel im…) außer Zwischenspeichern, Gerätezählern und Testdaten.
-   imSettings ohne apiKey, aiKey und srvUrl. Die App verschlüsselt vorher (AES-GCM, Schlüssel per PBKDF2 aus dem Zugangscode),
-   der Server speichert nur Bytes. Zusammenführen je Schlüssel nach Zeitpunkt der letzten Änderung (imSyncT).
+   imSettings ohne apiKey, aiKey und srvUrl. Bis V113 verschlüsselte die App vorher (MTS1, AES-GCM, Schlüssel per PBKDF2 aus dem Zugangscode).
+   Seit V114 (6.3 a5) schickt sie MTS2 und der Server verschlüsselt mit einem Schlüssel je Konto, siehe v114. Zusammenführen je Schlüssel nach Zeitpunkt der letzten Änderung (imSyncT).
    Neuere Daten von einem anderen Gerät kommen erst nach Neuladen in die App (imSyncNeu), damit nichts im Arbeitsspeicher sie überschreibt. */
 const SYNC_AUS=new Set(["imDev","imSrv","imLim","imAiSpend","imCache","imPB","imPB2","imPBPrev","imCalV","imTab","imTsub","imDemoNotes","imDemoPlan","imDemoRaces","imDemoSick","imTestPlans","imTPRes","imAiT","imAiFail","imAiDayErr","imExFail"]);
 const SYNC_GEHEIM=["apiKey","aiKey","srvUrl"],SYNC_ITER=600000;
@@ -5922,21 +5922,23 @@ store.set=(f=>function(k,v){const m=syncTeil(k);let alt=null;if(m)try{alt=localS
   if(m&&!(typeof TPRUN!=="undefined"&&TPRUN))try{if(localStorage.getItem(k)!==alt){const T=syncT();T[k]=Date.now();syncSchreib("imSyncT",T);syncSpaeter()}}catch(e){}
   return r})(store.set);
 function syncStand(){const T=syncT(),o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncTeil(k))continue;let v=localStorage.getItem(k);if(v==null)continue;if(k==="imSettings")v=syncOhneGeheim(v);o[k]={t:T[k]||1,v}}}catch(e){}return o}
-/* Verschlüsseln: "MTS1", 1 Byte gzip ja/nein, 16 Byte Salz, 12 Byte IV, dann AES-GCM (Kopf als zusätzliche Daten) */
+/* v114: Packen "MTS2", 1 Byte gzip ja/nein, dann die Daten. Lesen kann die App auch noch MTS1 (bis V113), dafür braucht sie den Zugangscode:
+   "MTS1", 1 Byte gzip ja/nein, 16 Byte Salz, 12 Byte IV, dann AES-GCM (Kopf als zusätzliche Daten) */
 const syncHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join(""),syncUnhex=s=>new Uint8Array((String(s||"").match(/../g)||[]).map(x=>parseInt(x,16)));
 async function syncSchluessel(code,salt){const id=srvKh(code)+":"+syncHex(salt);if(SYNC.k.has(id))return SYNC.k.get(id);
   const basis=await crypto.subtle.importKey("raw",new TextEncoder().encode("mein-training-sicherung|"+code),"PBKDF2",false,["deriveKey"]);
   const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:SYNC_ITER,hash:"SHA-256"},basis,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);SYNC.k.set(id,k);return k}
 async function syncZip(b,packen){if(typeof CompressionStream==="undefined")return null;
   const s=new Blob([b]).stream().pipeThrough(packen?new CompressionStream("gzip"):new DecompressionStream("gzip"));return new Uint8Array(await new Response(s).arrayBuffer())}
-async function syncPacken(obj,code,salt){const roh=new TextEncoder().encode(JSON.stringify(obj));let z=null;try{z=await syncZip(roh,true)}catch(e){}
-  const kopf=new Uint8Array(33);kopf.set([77,84,83,49]);kopf[4]=z?1:0;kopf.set(salt,5);const iv=crypto.getRandomValues(new Uint8Array(12));kopf.set(iv,21);
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:kopf},await syncSchluessel(code,salt),z||roh));
-  const out=new Uint8Array(33+ct.length);out.set(kopf);out.set(ct,33);return out}
-async function syncAuspacken(buf,code){const b=new Uint8Array(buf);if(b.length<50||b[0]!==77||b[1]!==84||b[2]!==83||b[3]!==49)throw new Error("format");
+async function syncPacken(obj){const roh=new TextEncoder().encode(JSON.stringify(obj));let z=null;try{z=await syncZip(roh,true)}catch(e){}
+  const d=z||roh,out=new Uint8Array(5+d.length);out.set([77,84,83,50,z?1:0]);out.set(d,5);return out}
+async function syncAuspacken(buf,code){const b=new Uint8Array(buf);
+  if(b.length>5&&b[0]===77&&b[1]===84&&b[2]===83&&b[3]===50){const roh=b[4]===1?await syncZip(b.slice(5),false):b.slice(5);if(!roh)throw new Error("gzip");
+    return{obj:JSON.parse(new TextDecoder().decode(roh)),salt:crypto.getRandomValues(new Uint8Array(16)),art:2}}
+  if(b.length<50||b[0]!==77||b[1]!==84||b[2]!==83||b[3]!==49)throw new Error("format");
   const kopf=b.slice(0,33),salt=kopf.slice(5,21),iv=kopf.slice(21,33);
   const pt=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:kopf},await syncSchluessel(code,salt),b.slice(33)));
-  const roh=kopf[4]===1?await syncZip(pt,false):pt;if(!roh)throw new Error("gzip");return{obj:JSON.parse(new TextDecoder().decode(roh)),salt}}
+  const roh=kopf[4]===1?await syncZip(pt,false):pt;if(!roh)throw new Error("gzip");return{obj:JSON.parse(new TextDecoder().decode(roh)),salt,art:1}}
 /* Mit dem Server abgleichen */
 function syncKopf(code,x){return Object.assign({"x-zugang":code,"x-geraet":devId()},x||{})}
 function syncSpaeter(){if(!syncAn())return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(()=>syncJetzt("aenderung"),20000)}
@@ -5949,7 +5951,7 @@ async function syncRunde(o){const code=settings.aiKey,kh=srvKh(code),I=syncInfo(
   if(g.status===401||g.status===429){SYNC.fehler=g.status===401?"zugang":"gesperrt";return"fehler"}
   if(g.status!==200&&g.status!==204){SYNC.fehler="netz";return"fehler"}
   const stand=+(g.headers.get("x-stand")||0);let R=null,rt=gleich?(I.rt||{}):{},salt=gleich&&I.salt?syncUnhex(I.salt):null;
-  if(g.status===200){const buf=await g.arrayBuffer();if(o.neu){R={};rt={}}else{try{const x=await syncAuspacken(buf,code);R=x.obj.keys||{};salt=x.salt;rt={};Object.keys(R).forEach(k=>rt[k]=R[k].t)}catch(e){SYNC.fehler=e&&e.message==="gzip"?"gzip":"schluessel";return"fehler"}}}
+  if(g.status===200){const buf=await g.arrayBuffer();if(o.neu){R={};rt={}}else{try{const x=await syncAuspacken(buf,code);R=x.obj.keys||{};salt=x.salt;rt={};Object.keys(R).forEach(k=>rt[k]=R[k].t);if(x.art===1)rt={} /* v114: MTS1 einmal als MTS2 hochladen */}catch(e){SYNC.fehler=e&&e.message==="gzip"?"gzip":"schluessel";return"fehler"}}}
   else if(stand===0&&gleich&&I.stand>0){store.set("imSyncOk",0);localStorage.removeItem("imSyncInfo");localStorage.removeItem("imSyncNeu");SYNC.fehler="geloescht";return"fehler"} /* v103: auf einem anderen Gerät gelöscht */
   else if(stand===0){R={};rt={}}
   if(!salt||salt.length!==16)salt=crypto.getRandomValues(new Uint8Array(16));
@@ -5960,7 +5962,7 @@ async function syncRunde(o){const code=settings.aiKey,kh=srvKh(code),I=syncInfo(
   const L=syncStand(),M=Object.assign({},L);Object.keys(P).forEach(k=>{if(P[k].t>((L[k]||{}).t||0))M[k]=P[k]});
   const hoch=Object.keys(M).some(k=>M[k].t>(rt[k]||0));
   let info={k:kh,stand,rt,zeit:g.headers.get("x-zeit")||(gleich?I.zeit:null),salt:syncHex(salt)};
-  if(hoch){const bytes=await syncPacken({v:1,zeit:Date.now(),keys:M},code,salt);
+  if(hoch){const bytes=await syncPacken({v:1,zeit:Date.now(),keys:M});
     const p=await fetch(srvUrl()+"/sicherung",{method:"PUT",headers:syncKopf(code,{"content-type":"application/octet-stream","x-stand":String(stand)}),body:bytes});
     if(p.status===409){syncSchreib("imSyncInfo",Object.assign(info,{stand:-1}));return"konflikt"}
     const j=await p.json().catch(()=>({}));
@@ -6026,7 +6028,7 @@ obDraw=(f=>function(){const r=f.apply(this,arguments);try{if(OB&&OB.i===0&&!OB.p
     else{store.set("imSyncOk",0);s87Zeigen()}};
   $("s87Jetzt").onclick=async()=>{codeUebernehmen();if(!syncAn()){SYNC.fehler=srvOn()?"aus":"code";s87Zeigen();return}const b=$("s87Jetzt");b.textContent="Wird gesichert …";
     await syncJetzt("knopf",SYNC.fehler==="schluessel"?{neu:true}:null);b.textContent="Jetzt sichern"};
-  $("s87Holen").onclick=()=>{close("mSet");s87Modal();const c=codeFeld()||settings.aiKey||"";if(c&&!/^sk-/.test(c))$("s87Code").value=c};
+  $("s87Holen").onclick=()=>{close("mSet");s87Modal();const c=codeFeld()||settings.aiKey||"";if(c&&!/^sk-/.test(c)&&!SITZ_FORM.test(c))$("s87Code").value=c}; /* v114: nie das Sitzungstoken als Code zeigen */
   let scharf=0;$("s87Del").onclick=async()=>{const b=$("s87Del");if(!srvOn()){SYNC.fehler="code";s87Zeigen();return}
     if(Date.now()-scharf>4000){scharf=Date.now();b.textContent="Wirklich löschen? Nochmal tippen";setTimeout(()=>{if(Date.now()-scharf>=4000)b.textContent="Sicherung löschen"},4100);return}
     scharf=0;b.textContent="Wird gelöscht …";
@@ -6037,7 +6039,7 @@ obDraw=(f=>function(){const r=f.apply(this,arguments);try{if(OB&&OB.i===0&&!OB.p
 function s87Zeit(iso){try{const d=new Date(iso),h=new Date(),t=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
   return d.toDateString()===h.toDateString()?"heute "+t:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+". "+t}catch(e){return""}}
 function s87Zeigen(){const st=$("s87Stand");if(!st)return;const an=!!store.get("imSyncOk",0),I=syncInfo(),au=$("s87Auto");if(au)au.checked=an&&srvOn();
-  const F={zugang:"Der Zugangscode stimmt nicht.",gesperrt:"Zu viele falsche Versuche. Bitte später nochmal.",schluessel:"Die Sicherung lässt sich mit diesem Code nicht öffnen. Mit „Jetzt sichern“ legst du eine neue an.",
+  const F={zugang:"Der Zugangscode stimmt nicht oder deine Anmeldung ist abgelaufen.",gesperrt:"Zu viele falsche Versuche. Bitte später nochmal.",schluessel:"Die Sicherung lässt sich mit diesem Code nicht öffnen. Mit „Jetzt sichern“ legst du eine neue an.",
     groesse:"Deine Daten sind zu groß für die Sicherung.",tag:"Heute wurde schon sehr oft gesichert. Morgen geht es weiter.",netz:"Server gerade nicht erreichbar. Die App versucht es später nochmal.",
     code:"Trag zuerst deinen Zugangscode ein.",aus:"Schalte zuerst „Automatisch sichern“ ein.",geloescht:"Sicherung gelöscht. Automatisch sichern ist aus.",gzip:"Dieser Browser kann die Sicherung nicht öffnen. Bitte aktualisiere ihn. Deine Sicherung bleibt unverändert."};
   let t,cls="";
@@ -6058,7 +6060,7 @@ if($("btnSettings"))$("btnSettings").onclick=openSettings;
 /* 6.8 Datenschutz, Impressum und Einwilligung. Einwilligung in imKonsens {v, t, ki, ab18} (wird mitgesichert).
    Ohne Einwilligung keine KI über den Server (Hülle um aiPost), die App läuft dann nur auf dem Gerät.
    Texte: Stand 24.11.2026, vor der Veröffentlichung von einem Fachanwalt prüfen lassen. */
-const DS_STAND="24.11.2026",DS_NAME="Noah Kern",DS_ADR="Trappensee 2, 74074 Heilbronn",DS_MAIL="trainingsapp.feedback@gmail.com",KONSENS_V=1;
+const DS_STAND="15.12.2026",DS_NAME="Noah Kern",DS_ADR="Trappensee 2, 74074 Heilbronn",DS_MAIL="trainingsapp.feedback@gmail.com",KONSENS_V=1;
 const KONSENS_FEHLER="Für die KI brauchen wir zuerst deine Einwilligung. Du findest sie unter Einstellungen, Konto und Sicherung.";
 function konsensOk(){const k=store.get("imKonsens",null);return!!(k&&k.ki&&k.ab18&&k.v>=KONSENS_V&&!k.widerruf)}
 let KONSENS_GEZEIGT=false;
@@ -6070,9 +6072,9 @@ const DS_TEXT=`<h3>Datenschutz</h3><p class="hint">Stand ${DS_STAND}. Die App is
 <h4>Daten von intervals.icu</h4><p>Hast du einen intervals.icu-Schlüssel eingetragen, holt die App deine Einheiten, Erholungswerte und Kalendereinträge direkt von intervals.icu auf dein Gerät, nicht über unseren Server. Pläne, Notizen und Anpassungen schreibt die App auf deinen Wunsch in deinen Kalender bei intervals.icu. Dafür gilt die Datenschutzerklärung von intervals.icu.</p>
 <h4>Aufruf der App</h4><p>Die App liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf speichert GitHub nach eigenen Angaben deine IP-Adresse aus Sicherheitsgründen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>KI-Auswertung (nur mit Einwilligung)</h4><p>Für Tagesempfehlung, Pläne, Bewertungen und Antworten des Coachs schickt die App die dafür nötigen Daten an unseren Server: Trainingseinheiten mit Dauer, Puls, Leistung und Tempo, Erholungswerte wie Ruhepuls, Herzfrequenzvariabilität und Schlaf, Check-ins, Krankheit und Pausen, Ziel, Alter und Geschlecht, soweit angegeben, und deine Fragen an den Coach. Das sind Gesundheitsdaten. Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Unser Server leitet die Anfrage ohne deinen Namen an den KI-Dienst Anthropic weiter (Vertragspartner Anthropic Ireland, Limited, Verarbeitung auch in den USA möglich). Anthropic verarbeitet die Daten nach seinem Vertrag zur Auftragsverarbeitung, nutzt sie nicht zum Training und löscht Anfragen und Antworten nach eigenen Angaben innerhalb von 30 Tagen, außer bei Verstößen gegen seine Nutzungsrichtlinie oder wenn ein Gesetz es verlangt.</p>
-<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen. Er speichert je Aufruf den Namen deines Zugangs, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der KI-Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes speichert er eine Prüfsumme der IP-Adresse für höchstens zwei Stunden, um Angriffe abzuwehren. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<h4>Sicherung (freiwillig)</h4><p>Schaltest du „Automatisch sichern“ ein, speichert die App deine Einträge verschlüsselt auf unserem Server. Den Schlüssel bildet die App auf deinem Gerät aus deinem Zugangscode. Weil unser Server diesen Code auch kennt, könnte das Team die Sicherung technisch öffnen. Wir tun das nicht und geben sie nicht weiter. Der intervals.icu-Schlüssel wird nicht gesichert. Die Sicherung bleibt, bis du sie unter Einstellungen löschst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO).</p>
-<h4>Feedback</h4><p>Hast du einen Zugangscode, schickt die App dein Feedback an unseren Server bei Cloudflare. Gespeichert werden Art und Text, die Version der App, der Name deines Zugangs, der Zeitpunkt, auf Wunsch Bereich und Gerät der App und bis zu drei Bildschirmfotos. Die App verkleinert die Bilder vorher, Ortsangaben fallen dabei weg. Nur das Team kann es lesen. Ohne Zugangscode öffnet sich dein Mailprogramm. Die Mail geht an unser Postfach bei Google (Gmail), mit deinem Text und deiner Absenderadresse. Den Text, aber keine Bilder und keine Mailadressen, übernehmen wir in unser nicht öffentliches Arbeitsverzeichnis bei GitHub, um die Arbeit an der App zu planen. Dort bleibt er im Verlauf gespeichert. Wir nutzen Feedback nur, um die App zu verbessern. Auf dem Server und im Postfach löschen wir es spätestens 90 Tage, nachdem es erledigt ist. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen an die KI. Für dein Konto speichert er eine zufällige Kennung, den Namen deines Zugangs und deine Stufe. Für jedes angemeldete Gerät speichert er eine Prüfsumme der Anmeldung, eine gekürzte Geräte-ID und wann sie zuletzt genutzt wurde. Eine Anmeldung endet, wenn du dich abmeldest, nach 90 Tagen ohne Nutzung und spätestens nach einem Jahr. Je Aufruf der KI speichert er Kennung und Namen deines Kontos, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes speichert er eine Prüfsumme der IP-Adresse für höchstens zwei Stunden, um Angriffe abzuwehren. Löschst du dein Konto unter Einstellungen, löscht der Server Konto, Anmeldungen, Sicherung und Feedback. Nur die Zähler für die Monatsgrenze bleiben, unter der zufälligen Kennung und ohne deinen Namen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h4>Sicherung (freiwillig)</h4><p>Schaltest du „Automatisch sichern“ ein, schickt die App deine Einträge über eine verschlüsselte Verbindung an unseren Server. Dort liegen sie verschlüsselt mit einem eigenen Schlüssel für dein Konto, der getrennt von den Daten gespeichert ist. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht und geben sie nicht weiter. Der intervals.icu-Schlüssel wird nicht gesichert. Die Sicherung bleibt, bis du sie oder dein Konto unter Einstellungen löschst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO).</p>
+<h4>Feedback</h4><p>Bist du angemeldet, schickt die App dein Feedback an unseren Server bei Cloudflare. Gespeichert werden Art und Text, die Version der App, Kennung und Name deines Kontos, der Zeitpunkt, auf Wunsch Bereich und Gerät der App und bis zu drei Bildschirmfotos. Die App verkleinert die Bilder vorher, Ortsangaben fallen dabei weg. Nur das Team kann es lesen. Ohne Anmeldung öffnet sich dein Mailprogramm. Die Mail geht an unser Postfach bei Google (Gmail), mit deinem Text und deiner Absenderadresse. Den Text, aber keine Bilder und keine Mailadressen, übernehmen wir in unser nicht öffentliches Arbeitsverzeichnis bei GitHub, um die Arbeit an der App zu planen. Dort bleibt er im Verlauf gespeichert. Wir nutzen Feedback nur, um die App zu verbessern. Auf dem Server und im Postfach löschen wir es spätestens 90 Tage, nachdem es erledigt ist. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>Empfänger und Übermittlung in die USA</h4><p>Cloudflare, Anthropic, GitHub und Google verarbeiten Daten auch in den USA. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. Für die übrigen gelten deren Verträge mit Standardvertragsklauseln der EU-Kommission oder deren Zertifizierung nach dem Data Privacy Framework.</p>
 <h4>Mindestalter</h4><p>Die App ist in der Testphase für Personen ab 18 Jahren.</p>
 <h4>Deine Rechte</h4><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Deine Einwilligung kannst du jederzeit unter Einstellungen, Konto und Sicherung widerrufen. Was bis dahin verarbeitet wurde, bleibt rechtmäßig (Art. 7 Abs. 3 DSGVO). Schreib uns dafür an ${DS_MAIL}. Du kannst dich auch bei einer Datenschutzaufsicht beschweren, z. B. beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg.</p>`;
@@ -6603,6 +6605,82 @@ function hardTxt(txt,k){const z=((DATA&&DATA.zones)||{})[k]||{},pc=p=>Math.round
 /* Fund Prüfstand 09.12.: tpRun kopiert die Einwilligung (imKonsens) in die Speicherkopie TPOV (im Kern geändert). Vorher brach jeder Lauf mit Zugangscode
    mit „Für die KI brauchen wir zuerst deine Einwilligung“ ab. Nur lesend: Änderungen im Lauf bleiben in TPOV. */
 
+/* ---------- v114 ---------- */
+/* 6.3 (a): Konto auf dem Server (Server 11 und 12).
+   a3 Anmeldung: Der Zugangscode meldet das Gerät einmal an (POST /anmelden). Danach steht in settings.aiKey das Sitzungstoken ("s1." und 43 Zeichen),
+   der Code liegt nicht mehr auf dem Gerät. Alle Aufrufe bleiben gleich, v102 schickt den Wert als Bearer. srvOn() gilt für Code und Token.
+   a5 Sicherung: Vor dem Tausch packt die App eine alte Sicherung (MTS1, mit dem Code verschlüsselt) aus und lädt sie unverändert als MTS2 hoch.
+   Klappt etwas nicht, bleibt der Code und die App versucht es beim nächsten Start wieder. Neue Sicherungen sind immer MTS2 (v87, syncPacken).
+   Endet die Sitzung am Server (401 "sitzung": abgemeldet, 90 Tage nicht genutzt, Konto gelöscht), ist das Gerät abgemeldet und braucht den Code neu.
+   Einstellungen: Abmelden, Auf allen Geräten abmelden, Konto löschen (a6: Knopf zweimal tippen, dann Dialog, DELETE /konto, danach alles auf dem Gerät). */
+const SITZ_FORM=/^s1\.[A-Za-z0-9_-]{43}$/,SITZ={laeuft:false};
+function sitzAn(){return SITZ_FORM.test((settings&&settings.aiKey)||"")}
+SRVT.zugang="Dein Zugangscode stimmt nicht oder deine Anmeldung ist abgelaufen. Bitte trag ihn unter Einstellungen neu ein.";
+async function konto114Start(){const code=settings.aiKey;
+  if(SITZ.laeuft||!srvOn()||!srvUrl()||sitzAn()||(typeof TPRUN!=="undefined"&&TPRUN))return;
+  if(SYNC.laeuft){setTimeout(konto114Start,3000);return}
+  SITZ.laeuft=SYNC.laeuft=true;let T=null,ok=false;
+  try{const a=await fetch(srvUrl()+"/anmelden",{method:"POST",headers:syncKopf(code)});if(!a.ok)return;
+    T=(await a.json()).token;if(!SITZ_FORM.test(T||""))return;
+    const g=await fetch(srvUrl()+"/sicherung",{headers:syncKopf(T),cache:"no-store"});let stand=null;
+    if(g.status===200){const b=new Uint8Array(await g.arrayBuffer());
+      if(b[3]===49){const x=await syncAuspacken(b,code); /* wirft, wenn es nicht klappt: dann bleibt der Code */
+        const p=await fetch(srvUrl()+"/sicherung",{method:"PUT",headers:syncKopf(T,{"content-type":"application/octet-stream","x-stand":g.headers.get("x-stand")||"0"}),body:await syncPacken(x.obj)});
+        if(!p.ok)return;stand=(await p.json()).stand}}
+    else if(g.status!==204)return;
+    if(settings.aiKey!==code)return;
+    settings.aiKey=T;store.set("imSettings",settings);ok=true;
+    const kh=srvKh(code),s=store.get("imSrv",{})||{},I=syncInfo();
+    if(s.k===kh)store.set("imSrv",Object.assign(s,{k:srvKh(T)}));
+    if(I.k===kh)syncSchreib("imSyncInfo",Object.assign(I,{k:srvKh(T)},stand!=null?{stand}:{}));
+  }catch(e){}
+  finally{SITZ.laeuft=SYNC.laeuft=false;
+    if(ok){try{k114Zeigen()}catch(e){}setTimeout(()=>{if(syncAn())syncJetzt("konto")},300)}
+    else if(T)fetch(srvUrl()+"/abmelden",{method:"POST",headers:syncKopf(T)}).catch(()=>{})}} /* nicht genutzte Sitzung gleich wieder beenden */
+setTimeout(konto114Start,1500);
+/* Neuer Code eingetragen (Einstellungen, Einstieg, Zurückholen): gleich anmelden */
+store.set=(f=>function(k){const r=f.apply(this,arguments);try{if(k==="imSettings"&&!SITZ.laeuft&&srvOn()&&!sitzAn())setTimeout(konto114Start,1500)}catch(e){}return r})(store.set);
+/* Sitzung am Server beendet: auf diesem Gerät abmelden */
+window.fetch=(f=>async function(u,o){const r=await f.apply(this,arguments);
+  try{const t=o&&o.headers&&!(o.headers instanceof Headers)?o.headers["x-zugang"]:null;
+    if(r.status===401&&t&&SITZ_FORM.test(t)&&t===settings.aiKey&&((await r.clone().json()).error||{}).code==="sitzung"&&t===settings.aiKey)
+      kontoLokalAbmelden(false,"Deine Anmeldung ist abgelaufen. Trag deinen Zugangscode unter Einstellungen neu ein.")}catch(e){}
+  return r})(window.fetch);
+function kontoLokalAbmelden(ganz,msg){settings.aiKey="";store.set("imSettings",settings);if(ganz)store.set("imSyncOk",0);
+  if($("cAi"))$("cAi").value="";try{k114Zeigen();s87Zeigen()}catch(e){}if(msg)toast(msg)}
+async function kontoAbmelden(alle){let r=null;try{r=await fetch(srvUrl()+"/abmelden"+(alle?"?alle=1":""),{method:"POST",headers:syncKopf(settings.aiKey)})}catch(e){}
+  if(!r||!(r.ok||r.status===401))return false;
+  if(settings.aiKey)kontoLokalAbmelden(true,alle?"Auf allen Geräten abgemeldet.":"Abgemeldet.");return true}
+function geraetLeeren(){try{Object.keys(localStorage).filter(k=>/^im[A-Z]/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}location.replace(location.pathname)}
+async function kontoLoeschenJetzt(){const r=await fetch(srvUrl()+"/konto",{method:"DELETE",headers:syncKopf(settings.aiKey)});if(!r.ok)throw new Error(String(r.status));geraetLeeren()}
+function m114Del(){if(!$("m114Del")){document.body.insertAdjacentHTML("beforeend",`<div class="modal" id="m114Del"><div class="sheet">
+  <h3>Konto löschen</h3><p class="hint">Das löscht dein Konto auf unserem Server mit Sicherung, Feedback und allen Anmeldungen. Danach löscht die App alles auf diesem Gerät. Das lässt sich nicht rückgängig machen. Deine Daten in intervals.icu bleiben. Mit deinem Zugangscode legst du später ein neues, leeres Konto an.</p>
+  <div class="err" id="m114Err"></div><div class="actions"><button class="btn" type="button" id="m114Ab">Abbrechen</button><button class="btn red" type="button" id="m114Los">Endgültig löschen</button></div></div></div>`);
+    const m=$("m114Del");m.addEventListener("click",e=>{if(e.target===m)close("m114Del")});$("m114Ab").onclick=()=>close("m114Del");
+    $("m114Los").onclick=async()=>{const b=$("m114Los");b.disabled=true;b.textContent="Wird gelöscht …";$("m114Err").textContent="";
+      try{await kontoLoeschenJetzt()}catch(e){b.disabled=false;b.textContent="Endgültig löschen";$("m114Err").textContent="Der Server war nicht erreichbar oder deine Anmeldung ist abgelaufen. Es wurde nichts gelöscht."}}}
+  $("m114Err").textContent="";close("mSet");open("m114Del")}
+/* Knopf zweimal tippen: erst fragen, dann tun */
+function zweimal(b,frage,los){let t=0;if(!b.dataset.n)b.dataset.n=b.textContent;
+  b.onclick=()=>{if(Date.now()-t>4000){t=Date.now();b.dataset.scharf="1";b.textContent=frage;setTimeout(()=>{if(Date.now()-t>=4000){delete b.dataset.scharf;b.textContent=b.dataset.n}},4100);return}
+    t=0;delete b.dataset.scharf;b.textContent=b.dataset.n;los()}}
+function k114Zeigen(){const an=srvOn(),z=$("k114");if(z)z.style.display=an?"":"none";
+  const d=$("d93Del");if(d){d.dataset.n=an?"Konto löschen":"Alle Daten löschen";if(!d.dataset.scharf)d.textContent=d.dataset.n}
+  const i=$("cAi");if(!i)return;i.placeholder=sitzAn()?"Angemeldet":"Code vom Team";if(sitzAn())i.value="";
+  const h=(i.closest(".eyew")||i).nextElementSibling;
+  if(h&&h.classList.contains("hint"))h.textContent=sitzAn()?"Du bist angemeldet. Dein Code ist nicht auf diesem Gerät gespeichert. Für ein anderes Konto trag hier dessen Zugangscode ein.":"Bekommst du vom Team. Damit nutzt du die KI und sicherst deine Daten."}
+(function(){try{const s=$("s87Jetzt"),l=s&&s.closest(".setlinks");if(!l||$("k114"))return;
+  l.insertAdjacentHTML("afterend",'<div class="setlinks" id="k114"><button class="lnk" type="button" id="k114Ab">Abmelden</button><button class="lnk" type="button" id="k114Alle">Auf allen Geräten abmelden</button></div>');
+  const ab=async(alle,b)=>{b.textContent="Wird abgemeldet …";const ok=await kontoAbmelden(alle);b.textContent=b.dataset.n;if(!ok)toast("Server nicht erreichbar. Du bist noch angemeldet.")};
+  zweimal($("k114Ab"),"Wirklich? Danach brauchst du deinen Code. Nochmal tippen",()=>ab(false,$("k114Ab")));
+  zweimal($("k114Alle"),"Alle Geräte abmelden? Nochmal tippen",()=>ab(true,$("k114Alle")));
+  const d=$("d93Del");if(d)zweimal(d,"Wirklich? Nochmal tippen",()=>{if(srvOn())m114Del();else geraetLeeren()});
+  if($("d93Hint"))$("d93Hint").textContent="Konto löschen entfernt dein Konto mit Sicherung, Feedback und allen Anmeldungen auf unserem Server und danach alles in dieser App auf diesem Gerät. Ohne Konto löscht es nur die Daten auf diesem Gerät. Deine Daten in intervals.icu bleiben.";
+  if($("s87Text"))$("s87Text").textContent="Deine Einträge in der App (Check-ins, Rückmeldungen, eigene Einheiten, Ziele und Einstellungen) liegen dann auf unserem Server, verschlüsselt mit einem eigenen Schlüssel für dein Konto. So holst du sie auf einem neuen Gerät mit deinem Zugangscode zurück. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht. Dein intervals.icu-Schlüssel wird nicht gesichert.";
+  k114Zeigen()}catch(e){}})();
+openSettings=(f=>function(){const r=f.apply(this,arguments);try{k114Zeigen()}catch(e){}return r})(openSettings);
+if($("btnSettings"))$("btnSettings").onclick=openSettings;
+
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
 $("btnRace").onclick=()=>openRace(null);
@@ -6634,7 +6712,7 @@ $("raceList").onclick=async ev=>{
 $("btnSettings").onclick=openSettings;
 $("cCancel").onclick=()=>close("mSet");
 $("cSave").onclick=()=>{
-  settings=Object.assign(settings,{theme:$("cTheme").value,mode:$("cMode").value,aiKey:$("cAi").value.trim(),apiKey:$("cKey").value.trim(),forceDemo:$("cDemo").checked});
+  settings=Object.assign(settings,{theme:$("cTheme").value,mode:$("cMode").value,aiKey:$("cAi").value.trim()||(sitzAn()?settings.aiKey:"") /* v114: das Feld zeigt das Token nicht, leer heißt angemeldet bleiben */,apiKey:$("cKey").value.trim(),forceDemo:$("cDemo").checked});
   store.set("imSettings",settings);applyTheme();close("mSet");load();
 };
 $("btnRefresh").onclick=()=>{if(ROH)ROH.dirty=true;load()}; /* v111 */
