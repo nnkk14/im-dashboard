@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-lSjKuIT+nb1MaVnff7yKcw99dPQTYjEL2iZKdvUs/8Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-DMDsXDjqv5uvEY+5xFFZ1e+sJI+jWxafkSVLJCaKSe8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-v2.png"><link rel="icon" type="image/png" href="icon-v2.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Sora:wght@400..800&family=Roboto:wght@500&display=swap" rel="stylesheet">
 <title>Mein Training</title>
 <style>
 :root{
@@ -1072,11 +1072,40 @@ body.uhrinfo #mInfo{z-index:30}
 .gar101k{grid-column:1/-1;margin:0 2px}
 .gar101h{text-align:center;margin:-4px 0 8px}
 .wst .wgar{position:absolute;left:18px;right:18px;bottom:14px;margin:0;color:rgba(255,255,255,.85);z-index:3}
-/* v116 */
-.g116{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;margin-top:10px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/20px "Google Sans",Roboto,Arial,sans-serif;cursor:pointer}
-.g116 svg{width:18px;height:18px;flex:none}.g116:disabled{opacity:.5}
-[data-theme=dark] .g116{background:#131314;border-color:#8e918f;color:#e3e3e3}
-#k116 .hint .lnk,#ob116 .hint .lnk{margin:0;font-size:inherit}#ob116{margin-top:14px;text-align:center}
+/* v117: Konto-Seiten (7.36, KO-1 bis KO-4). Immer dunkel, eckig, mit .glas im Gesundheitsmodus */
+#ko{--ka:#FFD60A;--kr:4px;--kb:4px;--kz:4px;--kf:#16171A;--kk:inset 0 1px 0 rgba(255,255,255,.06);--kd:"Barlow Condensed",sans-serif;z-index:21;background:#000;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:auto;overscroll-behavior:contain;font-family:Barlow,system-ui,sans-serif;font-size:16px;line-height:1.35;letter-spacing:-.01em;color-scheme:dark}
+#ko.glas{--ka:#E2B12A;--kr:20px;--kb:24px;--kz:22px;--kf:rgba(255,255,255,.06);--kk:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.1);--kd:Sora,system-ui,sans-serif;font-family:var(--kd)}
+#ko.open{display:block}#mDs88,#mCode89,#m114Del{z-index:22}
+#ko .ko{box-sizing:border-box;min-height:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+#ko .ko.rein>*{animation:koRein .24s cubic-bezier(.2,.8,.2,1) both}#ko .ko.rein>:nth-child(2){animation-delay:30ms}#ko .ko.rein>:nth-child(3){animation-delay:60ms}
+@keyframes koRein{from{opacity:0;transform:translateY(8px)}}
+#ko button,#ko a{font-family:inherit;letter-spacing:inherit;cursor:pointer;transition:transform .1s cubic-bezier(.2,.8,.2,1)}#ko button:active:not(:disabled){transform:scale(.97)}
+#ko :is(button,a):focus-visible{outline:2px solid var(--ka);outline-offset:2px}#ko h1:focus{outline:none}
+#ko .kopf{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;color:#A1A1A6}
+#ko .kz{width:44px;height:44px;border-radius:var(--kz);background:var(--kf);box-shadow:var(--kk);border:0;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+#ko h1{margin:12px 0 0;font:800 38px/.95 var(--kd);text-transform:uppercase;letter-spacing:0;color:#fff}#ko.glas h1{font:800 36px/1.05 var(--kd);text-transform:none;letter-spacing:-.03em}
+#ko form{flex:1;display:flex;flex-direction:column}#ko p{margin:20px 0 0;font-size:15px;line-height:1.4;color:#A1A1A6}#ko p button{display:inline;padding:0;background:none;border:0;color:#fff;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+#ko .lab{display:block;font:400 14px/1.2 var(--kd);text-transform:uppercase;letter-spacing:.06em;color:#A1A1A6;margin:16px 0 8px}#ko.glas .lab{text-transform:none;letter-spacing:-.01em}
+#ko .kfeld{position:relative}#ko input{box-sizing:border-box;width:100%;height:52px;border:0;border-radius:var(--kr);background:var(--kf);box-shadow:var(--kk);color:#fff;font-family:inherit;font-size:17px;letter-spacing:inherit;padding:0 16px;outline:none}
+#ko .kauge input{padding-right:52px}#ko input::placeholder{color:#8E8E93;opacity:1}#ko input:focus{box-shadow:inset 0 0 0 2px var(--ka)}#ko input[aria-invalid=true]:not(:focus){box-shadow:inset 0 0 0 2px #FF5A4E}
+#ko .kauge button{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;padding:0;background:none;display:flex;align-items:center;justify-content:center}
+#ko .kregeln{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:15px;color:#A1A1A6}#ko .kregeln li{display:flex;align-items:center;gap:8px}
+#ko .kregeln svg{display:none}#ko .kregeln i{width:6px;height:6px;margin:4px;border-radius:3px;background:#6E6F75}#ko .kregeln .ok{color:#fff}#ko .kregeln .ok svg{display:block}#ko .kregeln .ok i{display:none}
+#ko .kerr{margin:12px 0 0;font-size:15px;line-height:1.4;color:#FF5A4E}#ko .kerr:empty{display:none}
+#ko .klink{align-self:flex-end;margin-top:4px;min-height:44px;padding:0;background:none;border:0;font-size:15px;color:#A1A1A6}
+#ko .kunten{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:8px}
+#ko .kwechsel{align-self:center;min-height:44px;padding:0;background:none;border:0;font-size:15px;color:#A1A1A6}#ko .kwechsel u{color:#fff;text-underline-offset:3px}
+#ko .kbtn{box-sizing:border-box;height:52px;width:100%;border-radius:var(--kb);background:var(--ka);color:#000;border:0;font:700 17px/52px var(--kd);text-transform:uppercase;letter-spacing:.04em;text-align:center;text-decoration:none}#ko.glas .kbtn{text-transform:none;letter-spacing:-.01em}
+#ko .kbtn:disabled{background:#3A3C42;color:#8E8E93;cursor:default}#ko .kbtn.zwei{background:none;color:#fff;border:1px solid #4A4C53;font-weight:600;line-height:50px}
+#ko .kgoogle{height:52px;width:100%;border-radius:var(--kb);background:#131314;color:#E3E3E3;border:1px solid #8E918F;display:flex;align-items:center;justify-content:center;gap:12px}#ko .kgoogle,#ko .kgn{font:500 16px/1.35 Roboto,Arial,sans-serif;letter-spacing:.01em}#ko .kgoogle svg{width:20px;height:20px;flex:none}
+#ko .kkarte{margin-top:20px;background:var(--kf);box-shadow:var(--kk);border-radius:var(--kr);padding:12px 16px}#ko .kkarte p{margin:0;font-size:14px;line-height:1.2}#ko .kkarte b{display:block;margin-top:4px;font-size:20px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}#ko .kkarte.text{padding:16px}#ko .kkarte.text p:first-child{font-size:16px;line-height:1.45;color:#fff}#ko .kkarte.text p+p{font-size:15px;margin-top:12px;user-select:text;-webkit-user-select:text}
+#ko .kliste{background:var(--kf);box-shadow:var(--kk);border-radius:var(--kr);padding:4px 16px}#ko .kliste+.kliste{margin-top:12px}#ko h2.lab{margin-top:20px;font-weight:400}
+#ko .kliste>*{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:68px;padding:8px 0;background:none;border:0;color:#fff;font-size:16px;text-align:left}#ko .kliste>*+*{border-top:1px solid rgba(255,255,255,.08)}
+#ko .kliste span{flex:1;min-width:0}#ko .kliste em{font-style:normal;font-size:15px;font-weight:700;color:#3DDC84;white-space:nowrap}#ko .kliste svg{flex:none}#ko .kgn{display:flex;align-items:center;gap:8px}#ko .kgn svg{width:18px;height:18px}
+#ko .krot{align-self:center;min-height:44px;padding:0;background:none;border:0;font-size:15px;color:#FF5A4E}
+.k117{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:52px;margin:8px 0 4px;padding:8px 14px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
+.k117 span{flex:1;min-width:0}.k117 em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.k117 svg{flex:none}
+#ob117{display:flex;flex-direction:column;align-items:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -1259,7 +1288,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="116";
+const VERSION="117";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -3283,7 +3312,7 @@ function drawProfile(){const el=$("cProf");if(!el)return;const P={race:"Auf eine
 
 /* Einrichtung */
 const OBN21=6;
-function openOnb(){const first=!store.get("imOnb",false);OB={i:0,v:{purpose:settings.purpose||"",sports:first?[]:rawSports(),equip:(settings.equip||[]).slice(),extra:settings.extraSports||"",key:settings.apiKey||"",src:settings.apiKey?"watch":settings.noWatch?"nowatch":"",tier:""}};obDraw();open("mOnb")}
+function openOnb(){const first=!store.get("imOnb",false);OB={i:first&&srvOn()?1:0,v:{purpose:settings.purpose||"",sports:first?[]:rawSports(),equip:(settings.equip||[]).slice(),extra:settings.extraSports||"",key:settings.apiKey||"",src:settings.apiKey?"watch":settings.noWatch?"nowatch":"",tier:""}};obDraw();open("mOnb")}
 function obDraw(){const v=OB.v,m=$("mOnb");m.classList.toggle("onbfull",!OB.prof);
   const dots=`<div class="obdots">${Array.from({length:OBN21},(_,i)=>`<i class="${i===OB.i?"on":i<OB.i?"done":""}"></i>`).join("")}</div>`;let h="";
   const CK='<svg viewBox="0 0 24 24" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -6072,13 +6101,14 @@ let KONSENS_GEZEIGT=false;
 aiPost=(f=>async function(body){if(srvOn()&&!konsensOk()){if(!KONSENS_GEZEIGT)setTimeout(()=>konsensZeigen(),50);KONSENS_GEZEIGT=true;throw new Error(KONSENS_FEHLER)}return f.apply(this,arguments)})(aiPost);
 const DS_TEXT=`<h3>Datenschutz</h3><p class="hint">Stand ${DS_STAND}. Die App ist in einer Testphase.</p>
 <h4>Verantwortlich</h4><p>${DS_NAME}<br>${DS_ADR}<br>E-Mail: ${DS_MAIL}</p>
-<h4>Kurz gesagt</h4><p>Deine Daten bleiben auf deinem Gerät. Nur wenn du einwilligst, gehen sie für die KI-Auswertung an unseren Server und von dort an den KI-Dienst. Die Sicherung ist freiwillig und verschlüsselt. Es gibt keine Werbung, kein Tracking und keine Cookies.</p>
+<h4>Kurz gesagt</h4><p>Deine Daten bleiben auf deinem Gerät. Nur wenn du einwilligst, gehen sie für die KI-Auswertung an unseren Server und von dort an den KI-Dienst. Legst du ein Konto an, speichert unser Server, was du zum Anmelden brauchst, zum Beispiel deine E-Mail-Adresse. Die Sicherung ist freiwillig und verschlüsselt. Es gibt keine Werbung, kein Tracking und keine Cookies.</p>
 <h4>Auf deinem Gerät</h4><p>Einstellungen, Check-ins, Rückmeldungen, eigene Einheiten, Ziele, Gespräche mit dem Coach und zwischengespeicherte Trainingsdaten liegen im Speicher deines Browsers. Du löschst sie, indem du die Daten der Website im Browser löschst.</p>
 <h4>Daten von intervals.icu</h4><p>Hast du einen intervals.icu-Schlüssel eingetragen, holt die App deine Einheiten, Erholungswerte und Kalendereinträge direkt von intervals.icu auf dein Gerät, nicht über unseren Server. Pläne, Notizen und Anpassungen schreibt die App auf deinen Wunsch in deinen Kalender bei intervals.icu. Dafür gilt die Datenschutzerklärung von intervals.icu.</p>
 <h4>Aufruf der App</h4><p>Die App liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf speichert GitHub nach eigenen Angaben deine IP-Adresse aus Sicherheitsgründen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>KI-Auswertung (nur mit Einwilligung)</h4><p>Für Tagesempfehlung, Pläne, Bewertungen und Antworten des Coachs schickt die App die dafür nötigen Daten an unseren Server: Trainingseinheiten mit Dauer, Puls, Leistung und Tempo, Erholungswerte wie Ruhepuls, Herzfrequenzvariabilität und Schlaf, Check-ins, Krankheit und Pausen, Ziel, Alter und Geschlecht, soweit angegeben, und deine Fragen an den Coach. Das sind Gesundheitsdaten. Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Unser Server leitet die Anfrage ohne deinen Namen an den KI-Dienst Anthropic weiter (Vertragspartner Anthropic Ireland, Limited, Verarbeitung auch in den USA möglich). Anthropic verarbeitet die Daten nach seinem Vertrag zur Auftragsverarbeitung, nutzt sie nicht zum Training und löscht Anfragen und Antworten nach eigenen Angaben innerhalb von 30 Tagen, außer bei Verstößen gegen seine Nutzungsrichtlinie oder wenn ein Gesetz es verlangt.</p>
-<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen an die KI. Für dein Konto speichert er eine zufällige Kennung, einen Namen (den deines Zugangs, bei der Anmeldung mit Google einen zufälligen) und deine Stufe. Für jedes angemeldete Gerät speichert er eine Prüfsumme der Anmeldung, eine gekürzte Geräte-ID und wann sie zuletzt genutzt wurde. Eine Anmeldung endet, wenn du dich abmeldest, nach 90 Tagen ohne Nutzung und spätestens nach einem Jahr. Je Aufruf der KI speichert er Kennung und Namen deines Kontos, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes speichert er eine Prüfsumme der IP-Adresse für höchstens zwei Stunden, um Angriffe abzuwehren. Löschst du dein Konto unter Einstellungen, löscht der Server sofort Konto, Anmeldungen, Sicherung und Feedback. Einträge mit deinem Namen in unseren Protokollen löschen sich nach spätestens 90 Tagen von selbst. Die Zähler für die Monatsgrenze bleiben unter der zufälligen Kennung, ohne deinen Namen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<h4>Anmelden mit Google (freiwillig)</h4><p>Tippst du auf „Mit Google anmelden“ oder „Mit Google verbinden“, öffnet sich die Seite von Google (Google Ireland Limited, Irland, Verarbeitung auch in den USA möglich). Dort gilt die Datenschutzerklärung von Google. Google erfährt, dass du dich bei dieser App anmeldest, und schickt uns eine Bestätigung mit deiner Google-Kennung und deiner E-Mail-Adresse. Unser Server prüft sie und speichert davon nur eine Prüfsumme der Kennung, damit er dein Konto wiederfindet. Deine E-Mail-Adresse speichern wir nicht. Die Prüfsumme bleibt, bis du dein Konto löschst. Rechtsgrundlage ist die Bereitstellung deines Kontos auf deinen Wunsch (Art. 6 Abs. 1 lit. b DSGVO).</p>
+<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen an die KI. Für dein Konto speichert er eine zufällige Kennung, einen Namen (den deines Zugangs, sonst einen zufälligen) und deine Stufe. Für jedes angemeldete Gerät speichert er eine Prüfsumme der Anmeldung, eine gekürzte Geräte-ID und wann sie zuletzt genutzt wurde. Eine Anmeldung endet, wenn du dich abmeldest, nach 90 Tagen ohne Nutzung und spätestens nach einem Jahr. Je Aufruf der KI speichert er Kennung und Namen deines Kontos, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes, bei falschen Passwörtern und beim Anlegen eines Kontos speichert er eine Prüfsumme der IP-Adresse, bei falschen Passwörtern auch eine der eingegebenen E-Mail-Adresse, für höchstens zwei Stunden, um Angriffe abzuwehren. Löschst du dein Konto unter Einstellungen, löscht der Server sofort Konto, Anmeldungen, Sicherung und Feedback. Einträge mit deinem Namen in unseren Protokollen löschen sich nach spätestens 90 Tagen von selbst. Die Zähler für die Monatsgrenze bleiben unter der zufälligen Kennung, ohne deinen Namen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h4>Anmelden mit E-Mail und Passwort (freiwillig)</h4><p>Legst du ein Konto mit E-Mail und Passwort an, speichert unser Server deine E-Mail-Adresse und eine Prüfsumme deines Passworts, damit du dich anmelden kannst. Dein Passwort bleibt auf deinem Gerät. Die App berechnet daraus einen Wert und schickt nur diesen an den Server. Das Team sieht deine E-Mail-Adresse in seiner Übersicht der Konten. Wir nutzen sie nur für dein Konto, nicht für Werbung. Hast du dein Passwort vergessen und schreibst uns, geht deine Mail an unser Postfach bei Google (Gmail). E-Mail-Adresse und Prüfsumme bleiben, bis du dein Konto löschst. Rechtsgrundlage ist die Bereitstellung deines Kontos auf deinen Wunsch (Art. 6 Abs. 1 lit. b DSGVO).</p>
+<h4>Anmelden mit Google (freiwillig)</h4><p>Tippst du auf „Mit Google anmelden“ oder „Mit Google verbinden“, öffnet sich die Seite von Google (Google Ireland Limited, Irland, Verarbeitung auch in den USA möglich). Dort gilt die Datenschutzerklärung von Google. Google erfährt, dass du dich bei dieser App anmeldest, und schickt uns eine Bestätigung mit deiner Google-Kennung und deiner E-Mail-Adresse. Unser Server prüft sie und speichert davon nur eine Prüfsumme der Kennung, damit er dein Konto wiederfindet. Die E-Mail-Adresse von Google speichern wir nicht. Die Prüfsumme bleibt, bis du dein Konto löschst. Rechtsgrundlage ist die Bereitstellung deines Kontos auf deinen Wunsch (Art. 6 Abs. 1 lit. b DSGVO).</p>
 <h4>Sicherung (freiwillig)</h4><p>Schaltest du „Automatisch sichern“ ein, schickt die App deine Einträge über eine verschlüsselte Verbindung an unseren Server. Dort liegen sie verschlüsselt mit einem eigenen Schlüssel für dein Konto, der getrennt von den Daten gespeichert ist. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht und geben sie nicht weiter. Der intervals.icu-Schlüssel wird nicht gesichert. Die Sicherung bleibt, bis du sie oder dein Konto unter Einstellungen löschst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO).</p>
 <h4>Feedback</h4><p>Bist du angemeldet, schickt die App dein Feedback an unseren Server bei Cloudflare. Gespeichert werden Art und Text, die Version der App, Kennung und Name deines Kontos, der Zeitpunkt, auf Wunsch Bereich und Gerät der App und bis zu drei Bildschirmfotos. Die App verkleinert die Bilder vorher, Ortsangaben fallen dabei weg. Nur das Team kann es lesen. Ohne Anmeldung öffnet sich dein Mailprogramm. Die Mail geht an unser Postfach bei Google (Gmail), mit deinem Text und deiner Absenderadresse. Den Text, aber keine Bilder und keine Mailadressen, übernehmen wir in unser nicht öffentliches Arbeitsverzeichnis bei GitHub, um die Arbeit an der App zu planen. Dort bleibt er im Verlauf gespeichert. Wir nutzen Feedback nur, um die App zu verbessern. Auf dem Server und im Postfach löschen wir es spätestens 90 Tage, nachdem es erledigt ist. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>Empfänger und Übermittlung in die USA</h4><p>Cloudflare, Anthropic, GitHub und Google verarbeiten Daten auch in den USA. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. Für die übrigen gelten deren Verträge mit Standardvertragsklauseln der EU-Kommission oder deren Zertifizierung nach dem Data Privacy Framework.</p>
@@ -6199,14 +6229,14 @@ function t89Modal(){if(!$("mCode89")){document.body.insertAdjacentHTML("beforeen
     $("c89Los").onclick=async()=>{const b=$("c89Los");b.disabled=true;$("c89Err").textContent="";b.textContent="Wird geprüft …";
       const r=await syncHolen($("c89Code").value);b.disabled=false;b.textContent="Weiter";
       if(r.f){$("c89Err").textContent=r.f;return}
-      if(r.leer){close("mCode89");try{srvCheck()}catch(e){}t89Karte();toast("Dein Zugangscode ist gespeichert.");if(!konsensOk())setTimeout(()=>{KONSENS_GEZEIGT=true;konsensZeigen()},400);return}
+      if(r.leer){close("mCode89");koFertig();try{srvCheck()}catch(e){}t89Karte();toast("Dein Zugangscode ist gespeichert.");if(!konsensOk())setTimeout(()=>{KONSENS_GEZEIGT=true;konsensZeigen()},400);return}
       location.reload()}}
   $("c89Code").value="";$("c89Err").textContent="";open("mCode89");setTimeout(()=>{try{$("c89Code").focus()}catch(e){}},80)}
 obDraw=(f=>function(){const r=f.apply(this,arguments);try{const l=$("obRest");if(l&&!l.dataset.v89){l.dataset.v89="1";l.textContent="Zugangscode vom Team? Hier eintragen";l.onclick=t89Modal}}catch(e){}return r})(obDraw);
 
 /* 6.12 Anleitung und Liste „Ausprobieren“ */
 const T89_ANL=`<h3>So läuft die Testphase</h3><p class="hint">Danke, dass du mittestest. Die App ist noch in Arbeit. Wenn etwas hakt, sag uns Bescheid.</p>
-<h4>1. Anmelden</h4><p>Mit deinem Google-Konto oder mit dem Zugangscode vom Team. Gib den Code nicht weiter.</p>
+<h4>1. Anmelden</h4><p>Mit E-Mail und Passwort, mit deinem Google-Konto oder mit dem Zugangscode vom Team. Gib Passwort und Code nicht weiter.</p>
 <h4>2. Einwilligung geben</h4><p>Erst dann wertet die KI deine Daten aus. Ohne Einwilligung läuft die App nur auf deinem Gerät.</p>
 <h4>3. Daten verbinden</h4><p>Liegen die Einheiten deiner Uhr bei intervals.icu, trag in den Einstellungen deinen intervals.icu-Schlüssel ein. Ohne Uhr trägst du dein Training selbst ein.</p>
 <h4>4. Sicherung einschalten</h4><p>Unter Einstellungen, Konto und Sicherung. Dann öffnest du die App auf einem zweiten Gerät mit demselben Konto und hast dort deine Daten.</p>
@@ -6215,7 +6245,7 @@ const T89_ANL=`<h3>So läuft die Testphase</h3><p class="hint">Danke, dass du mi
 function t89Anleitung(){dsModal("mAnl89",T89_ANL)}
 function t89Liste(){const L=store.get("imTestListe",{})||{};L.ok=L.ok||{};return L}
 function t89Punkte(){const fb=(store.get("imFeedback",[])||[]).some(x=>x.an==="server");
-  return[{k:"code",n:"Anmelden",auto:srvOn(),los:t89Modal},
+  return[{k:"code",n:"Anmelden",auto:srvOn(),los:()=>koZeigen("an")},
     {k:"konsens",n:"Einwilligung für die KI geben",auto:konsensOk(),los:konsensZeigen},
     {k:"daten",n:"Uhr verbinden oder „Ohne Uhr“ wählen",auto:!!(settings.apiKey||settings.noWatch),los:()=>openSettings()},
     {k:"sicherung",n:"Automatisch sichern einschalten",auto:!!store.get("imSyncOk",0)&&srvOn(),los:()=>openSettings()},
@@ -6653,7 +6683,7 @@ window.fetch=(f=>async function(u,o){const r=await f.apply(this,arguments);
       kontoLokalAbmelden(false,SRVT.sitzung)}catch(e){}
   return r})(window.fetch);
 function kontoLokalAbmelden(ganz,msg){settings.aiKey="";store.set("imSettings",settings);if(ganz)store.set("imSyncOk",0);
-  if($("cAi"))$("cAi").value="";try{k114Zeigen();s87Zeigen()}catch(e){}if(msg)toast(msg)}
+  G116.konto=null;if($("cAi"))$("cAi").value="";try{k114Zeigen();s87Zeigen()}catch(e){}koAbgemeldet(ganz,msg)}
 async function kontoAbmelden(alle){let r=null;try{r=await fetch(srvUrl()+"/abmelden"+(alle?"?alle=1":""),{method:"POST",headers:syncKopf(settings.aiKey)})}catch(e){}
   if(!r||!(r.ok||r.status===401))return false;
   if(settings.aiKey)kontoLokalAbmelden(true,alle?"Auf allen Geräten abgemeldet.":"Abgemeldet.");return true}
@@ -6670,18 +6700,12 @@ function m114Del(){if(!$("m114Del")){document.body.insertAdjacentHTML("beforeend
 function zweimal(b,frage,los){let t=0;if(!b.dataset.n)b.dataset.n=b.textContent;
   b.onclick=()=>{if(Date.now()-t>4000){t=Date.now();b.dataset.scharf="1";b.textContent=frage;setTimeout(()=>{if(Date.now()-t>=4000){delete b.dataset.scharf;b.textContent=b.dataset.n}},4100);return}
     t=0;delete b.dataset.scharf;b.textContent=b.dataset.n;los()}}
-function k114Zeigen(){const an=srvOn(),z=$("k114");if(z)z.style.display=an?"":"none";
-  const d=$("d93Del");if(d){d.dataset.n=an?"Konto löschen":"Alle Daten löschen";if(!d.dataset.scharf)d.textContent=d.dataset.n}
+function k114Zeigen(){const an=srvOn(),d=$("d93Del"),dh=$("d93Hint");if(d)d.style.display=an?"none":"";
+  if(dh)dh.textContent=an?"Dein Konto mit allen Daten löschst du oben unter „Anmeldung“.":"Löschen entfernt alles in dieser App auf diesem Gerät. Deine Daten in intervals.icu bleiben.";
   const i=$("cAi");if(!i)return;i.placeholder=sitzAn()?"Angemeldet":"Code vom Team";if(sitzAn())i.value="";
   const h=(i.closest(".eyew")||i).nextElementSibling;
   if(h&&h.classList.contains("hint"))h.textContent=sitzAn()?"Du bist angemeldet. Auf diesem Gerät ist kein Code gespeichert. Für ein anderes Konto trag hier dessen Zugangscode ein.":"Bekommst du vom Team. Damit nutzt du die KI und sicherst deine Daten."}
-(function(){try{const s=$("s87Jetzt"),l=s&&s.closest(".setlinks");if(!l||$("k114"))return;
-  l.insertAdjacentHTML("afterend",'<div class="setlinks" id="k114"><button class="lnk" type="button" id="k114Ab">Abmelden</button><button class="lnk" type="button" id="k114Alle">Auf allen Geräten abmelden</button></div>');
-  const ab=async(alle,b)=>{b.textContent="Wird abgemeldet …";const ok=await kontoAbmelden(alle);b.textContent=b.dataset.n;if(!ok)toast("Server nicht erreichbar. Du bist noch angemeldet.")};
-  zweimal($("k114Ab"),"Wirklich? Danach musst du dich neu anmelden. Nochmal tippen",()=>ab(false,$("k114Ab")));
-  zweimal($("k114Alle"),"Alle Geräte abmelden? Nochmal tippen",()=>ab(true,$("k114Alle")));
-  const d=$("d93Del");if(d)zweimal(d,"Wirklich? Nochmal tippen",()=>{if(srvOn())m114Del();else geraetLeeren()});
-  if($("d93Hint"))$("d93Hint").textContent="Konto löschen entfernt dein Konto mit Sicherung, Feedback und allen Anmeldungen auf unserem Server und danach alles in dieser App auf diesem Gerät. Ohne Konto löscht es nur die Daten auf diesem Gerät. Deine Daten in intervals.icu bleiben.";
+(function(){try{const d=$("d93Del");if(d)zweimal(d,"Wirklich? Nochmal tippen",geraetLeeren);
   if($("s87Text"))$("s87Text").textContent="Deine Einträge in der App (Check-ins, Rückmeldungen, eigene Einheiten, Ziele und Einstellungen) liegen dann auf unserem Server, verschlüsselt mit einem eigenen Schlüssel für dein Konto. Meldest du dich auf einem neuen Gerät an, holst du sie dort zurück. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht. Dein intervals.icu-Schlüssel wird nicht gesichert.";
   k114Zeigen()}catch(e){}})();
 openSettings=(f=>function(){const r=f.apply(this,arguments);try{k114Zeigen()}catch(e){}return r})(openSettings);
@@ -6696,57 +6720,151 @@ if($("btnSettings"))$("btnSettings").onclick=openSettings;
    mit Weiterleitung, das Popup scheitert in der App vom Home-Bildschirm. Google schickt das ID-Token im Teil hinter # zurück, die App nimmt es
    gleich aus der Adresse und gibt es dem Server. Die Adresse der App muss in der Google Cloud Console als Weiterleitungs-URI stehen (genau, mit / am Ende).
    imGoogle merkt sich den Versuch: state (Antwort gehört zu diesem Gerät), nonce (Zufallswert, bei Google nur als Prüfsumme) und den Zweck. */
-const G116={cid:"11941221491-1uo5ei1grogr3qus123p1t31dvfhfask.apps.googleusercontent.com",msg:"",konto:null};
+const G116={cid:"11941221491-1uo5ei1grogr3qus123p1t31dvfhfask.apps.googleusercontent.com",konto:null};
 SYNC_AUS.add("imGoogle");
 const G116T={google_belegt:"Dieses Google-Konto gehört schon zu einem anderen Konto. Willst du es hier nutzen, melde dich zuerst damit an und lösche das andere Konto. Danach kannst du es hier verbinden.",
   google_anders:"Mit deinem Konto ist schon ein anderes Google-Konto verbunden.",google_weg:"Google ist gerade nicht erreichbar. Bitte versuch es später nochmal.",
-  gesperrt:"Zu viele falsche Versuche. Bitte in einer Stunde nochmal versuchen.",sitzung:"Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",netz:"Server nicht erreichbar. Bitte prüfe deine Verbindung."};
-async function googleStart(zweck){const z=n=>syncHex(crypto.getRandomValues(new Uint8Array(n))),state=z(16),nonce=z(32);
-  store.set("imGoogle",{state,nonce,zweck,t:Date.now()});
+  gesperrt:"Zu viele Versuche. Bitte in einer Stunde nochmal versuchen.",sitzung:"Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",netz:"Server nicht erreichbar. Bitte prüfe deine Verbindung."};
+const G116L='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+async function googleStart(zweck,von){const z=n=>syncHex(crypto.getRandomValues(new Uint8Array(n))),state=z(16),nonce=z(32);
+  store.set("imGoogle",{state,nonce,zweck,von,t:Date.now()});
   const summe=syncHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(nonce))));
   location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:G116.cid,redirect_uri:new URL("./",location.href).href,response_type:"id_token",scope:"openid email",prompt:"select_account",state,nonce:summe}))}
-async function googleFertig(m,token){const verb=m.zweck==="verbinden";let T=null;
+async function googleFertig(m,token){const verb=m.zweck==="verbinden";
   SITZ.laeuft=true; /* solange lädt checkUpdate nicht neu */
-  try{const r=await fetch(srvUrl()+(verb?"/konto/google":"/anmelden/google"),{method:"POST",headers:Object.assign({"content-type":"application/json"},verb?syncKopf(settings.aiKey):{"x-geraet":devId()}),body:JSON.stringify({token,nonce:m.nonce})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)return G116T[(j.error||{}).code]||"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.";
+  try{const j=await koApi(verb?"/konto/google":"/anmelden/google",{token,nonce:m.nonce},verb);
     if(verb){toast("Mit Google verbunden.");return""}
-    T=j.token;store.set("imSrv",{k:srvKh(T),ok:true,stufe:j.konto.stufe,anteil:0}); /* vor dem Token, sonst gilt kurz „Max“. Ohne d prüft srvCheck gleich nach */
-    if(!store.get("imOnb",false)){const h=await syncHolen(T);if(h.ok){location.reload();return""}
-      if(h.f){fetch(srvUrl()+"/abmelden",{method:"POST",headers:syncKopf(T)}).catch(()=>{});return h.f}}
-    else{settings.aiKey=T;store.set("imSettings",settings)}
-    toast(j.neu?"Dein Konto ist angelegt.":"Angemeldet.");srvCheck();if(DATA)render();return""}
-  catch(e){return G116T.netz}
+    return await kontoDa(j,j.neu?"Dein Konto ist angelegt.":"Angemeldet.")}
+  catch(e){return!e.c?G116T.netz:G116T[e.c]||"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal."}
   finally{SITZ.laeuft=false}}
-/* Zurück von Google. Der Teil hinter # verschwindet sofort aus Adresse und Verlauf */
+/* Zurück von Google. Der Teil hinter # verschwindet sofort aus Adresse und Verlauf. Weiter geht es auf der Seite, von der der Versuch kam */
 (function(){const h=new URLSearchParams(location.hash.slice(1));if(!h.has("state")||!(h.has("id_token")||h.has("error")))return;
   history.replaceState(null,"",location.pathname+location.search);
   const m=store.get("imGoogle",null);try{localStorage.removeItem("imGoogle")}catch(e){}
-  const zeigen=t=>{G116.msg=t;G116.konto=null;if(store.get("imOnb",false)){openSettings();const g=$("sgAcc");if(g)g.scrollIntoView()}else if($("mOnb").classList.contains("open"))obDraw();
-    setTimeout(()=>{G116.msg=""},10000)}; /* steht noch da, kommt aber beim nächsten Öffnen nicht wieder */
-  setTimeout(async()=>{
-    if(!m||m.state!==h.get("state")||Date.now()-m.t>15*60000)return zeigen("Die Anmeldung mit Google ist abgelaufen. Bitte versuch es nochmal.");
-    if(!h.has("id_token"))return zeigen(h.get("error")==="access_denied"?"":"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.");
-    zeigen(await googleFertig(m,h.get("id_token")))},0)})();
-/* Kasten für Einstellungen und Einstieg */
-function g116Html(){const an=srvOn(),K=G116.konto,verb=K&&K.wege.includes("google");
-  return(!an?`<button class="g116" type="button" data-g116="anmelden"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Mit Google anmelden</span></button>
-    <div class="hint">Beim ersten Mal entsteht dein Konto. Hast du schon einen Zugangscode vom Team? Dann trag zuerst den Code ein und verbinde Google danach in den Einstellungen.</div>`
-    :K?`<div class="s87st">Dein Konto: ${esc(K.name)}${verb?", mit Google verbunden":""}</div>${verb?"":'<button class="g116" type="button" data-g116="verbinden"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Mit Google verbinden</span></button><div class="hint">Danach meldest du dich auf neuen Geräten mit Google an und brauchst keinen Code mehr.</div>'}`:"")
-    +(!an||K&&!verb?'<div class="hint">Von Google speichern wir nur eine Prüfsumme deiner Kennung, nicht deinen Namen oder deine E-Mail-Adresse. <button class="lnk" type="button" data-g116="ds">Datenschutz</button></div>':"")
-    +`<div class="err" role="status">${esc(G116.msg)}</div>`}
-function k116Zeigen(){const b=$("k116");if(!b)return;b.innerHTML=g116Html();if(!srvOn()||!srvUrl())return;
-  const kh=srvKh(settings.aiKey);if(G116.konto&&G116.konto.k===kh)return;
-  G116.konto=null;b.innerHTML=g116Html();
-  fetch(srvUrl()+"/konto",{headers:syncKopf(settings.aiKey)}).then(r=>r.ok?r.json():null).then(j=>{if(j&&srvKh(settings.aiKey)===kh){G116.konto={k:kh,name:j.name,wege:j.wege||[]};b.innerHTML=g116Html()}}).catch(()=>{})}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-g116]");if(!b)return;
-  if(b.dataset.g116==="ds"){dsZeigen();return}
-  G116.msg="";b.disabled=true;googleStart(b.dataset.g116).catch(()=>{b.disabled=false})});
-window.addEventListener("pageshow",e=>{if(e.persisted)document.querySelectorAll("[data-g116]").forEach(b=>b.disabled=false)}); /* mit „Zurück“ von der Seite von Google */
-(function(){const h=document.querySelector("#sgAcc .sgh");if(h)h.insertAdjacentHTML("afterend",'<div id="k116"></div>')})();
-k114Zeigen=(f=>function(){const r=f.apply(this,arguments);try{k116Zeigen()}catch(e){}return r})(k114Zeigen);
-obDraw=(f=>function(){const r=f.apply(this,arguments);try{const l=$("obRest");if(l&&!$("ob116")){
-    if(srvOn())l.remove();else l.insertAdjacentHTML("beforebegin",'<div id="ob116">'+g116Html()+"</div>")}}catch(e){}return r})(obDraw);
+  setTimeout(async()=>{const von=srvOn()?"konto":m&&m.von==="neu"?"neu":"an";
+    if(von==="konto")openSettings();koZeigen(von);
+    if(!m||m.state!==h.get("state")||Date.now()-m.t>15*60000)return koFehler("Die Anmeldung mit Google ist abgelaufen. Bitte versuch es nochmal.");
+    if(!h.has("id_token"))return koFehler(h.get("error")==="access_denied"?"":"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.");
+    koWartet(true);const f=await googleFertig(m,h.get("id_token"));if(f===null)return;
+    koWartet(false);if(f)koFehler(f);else if(m.zweck==="verbinden")koZeigen("konto")},0)})();
+
+/* ---------- v117 ---------- */
+/* 6.3 (c) Anmelden mit E-Mail und Passwort (Server 15), Gestaltung 7.36. Eigene Seite #ko über allem: an (KO-1), neu (KO-2), vergessen (KO-3),
+   konto (KO-4), dazu aendern, einrichten und link (neues Passwort über den Link vom Team, #passwort=...).
+   Das Passwort bleibt auf dem Gerät: Die App rechnet daraus 600.000 Runden PBKDF2 mit der E-Mail als Salz und schickt nur das Ergebnis. Der Server
+   speichert davon eine Prüfsumme und kann die Regel fürs Passwort nicht prüfen, das machen PW_REGELN. Runden, Salz und die Schreibweise der E-Mail
+   nie ändern, sonst passt kein Passwort mehr. */
+const KO={s:"",weg:[],mail:"",link:"",netz:false};
+const PW_REGELN=[["Mindestens 10 Zeichen",p=>[...p].length>=10],["Eine Zahl oder ein Sonderzeichen",p=>/\P{L}/u.test(p)]];
+const KO_T={passwort:"E-Mail oder Passwort stimmt nicht.",mail_belegt:"Zu dieser E-Mail gibt es schon ein Konto.",link:"Der Link gilt nicht mehr oder gehört zu einer anderen E-Mail. Schreib uns, dann schicken wir dir einen neuen.",
+  gesperrt:G116T.gesperrt,sitzung:G116T.sitzung};
+const KO_S={
+  an:{h:"Willkommen zurück.",f:["mail","pw"],los:"Anmelden",g:"Mit Google anmelden",w:["neu","Noch kein Konto?","Konto anlegen"]},
+  neu:{h:"Konto anlegen.",f:["mail","neu"],los:"Konto anlegen",g:"Mit Google weiter",w:["an","Schon ein Konto?","Anmelden"],p:'Für dein Konto gilt unsere <button type="button" data-ko="ds">Datenschutzerklärung</button>.'},
+  vergessen:{h:"Passwort vergessen.",oben:"Anmelden"},
+  konto:{h:"Dein Konto.",oben:"Einstellungen"},
+  aendern:{h:"Passwort ändern.",oben:"Dein Konto",f:["alt","neu"],los:"Passwort ändern",p:"Danach bist du auf allen anderen Geräten abgemeldet."},
+  einrichten:{h:"E-Mail und Passwort.",oben:"Dein Konto",f:["mail","neu"],los:"Einrichten",p:"Damit meldest du dich auf jedem Gerät an demselben Konto an."},
+  link:{h:"Neues Passwort.",f:["mail","neu"],los:"Passwort speichern",p:"Gib die E-Mail deines Kontos ein. Danach bist du auf allen anderen Geräten abgemeldet und meldest dich dort mit dem neuen Passwort an, auch in der App auf dem Home-Bildschirm."}};
+const KO_PFEIL='<svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="#6E6F75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function koOffen(){const k=$("ko");return!!k&&k.classList.contains("open")}
+async function koSchluessel(mail,pw){const t=new TextEncoder(),k=await crypto.subtle.importKey("raw",t.encode(pw.normalize("NFKC")),"PBKDF2",false,["deriveBits"]);
+  return syncHex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("mein-training|"+mail),iterations:600000},k,256)))}
+/* Fehler vom Server kommen als e.c, ohne Verbindung fehlt e.c */
+async function koApi(pfad,body,sitz){const r=await fetch(srvUrl()+pfad,{method:"POST",headers:Object.assign({"content-type":"application/json"},sitz?syncKopf(settings.aiKey):{"x-geraet":devId()}),body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(String(r.status)),{c:(j.error||{}).code||"server"});return j}
+/* Angemeldet, egal auf welchem Weg. Gibt den Fehler zurück, "" wenn es weitergeht, null wenn die Seite neu lädt */
+async function kontoDa(j,msg){const T=j.token;
+  store.set("imSrv",{k:srvKh(T),ok:true,stufe:j.konto.stufe,anteil:0}); /* vor dem Token, sonst gilt kurz „Max“. Ohne d prüft srvCheck gleich nach */
+  if(!store.get("imOnb",false)){const h=await syncHolen(T);if(h.ok){location.reload();return null}
+    if(h.f){fetch(srvUrl()+"/abmelden",{method:"POST",headers:syncKopf(T)}).catch(()=>{});return h.f}}
+  else{settings.aiKey=T;store.set("imSettings",settings)}
+  koFertig();try{k114Zeigen();s87Zeigen()}catch(e){}toast(msg);srvCheck();if(DATA)render();return""}
+/* Seite schließen und im Einstieg bei Schritt 1 weitermachen */
+function koFertig(){koZu();if(store.get("imOnb",false))return;if($("mOnb").classList.contains("open")&&!OB.prof){OB.i=1;obDraw()}else openOnb()}
+function koZu(){if(!koOffen())return;close("ko");Object.assign(KO,{s:"",weg:[],mail:"",link:""});$("ko").innerHTML=""}
+/* statt: ersetzt die Seite (Wechsel zwischen Anmelden und Konto anlegen), sonst führt „Zurück“ wieder her */
+function koZeigen(s,statt){if(s==="konto"&&!srvOn())s="an";let k=$("ko");
+  if(!k){document.body.insertAdjacentHTML("beforeend",'<div class="modal" id="ko" role="dialog" aria-modal="true" aria-labelledby="koH"></div>');k=$("ko");k.addEventListener("click",koTipp);k.addEventListener("submit",e=>{e.preventDefault();koSenden()});k.addEventListener("input",()=>{koFehler("");koRegeln()})}
+  if(!koOffen())open("ko");else if(!statt&&KO.s!==s)KO.weg.push(KO.s);koMalen(s,true)}
+function koZurueck(){const s=KO.weg.pop();if(s)koMalen(s,true);else koZu()}
+function koFeld(k){const t={mail:"E-Mail",alt:"Bisheriges Passwort",pw:"Passwort",neu:KO.s==="aendern"||KO.s==="link"?"Neues Passwort":"Passwort"}[k];
+  /* type=text: Bei type=email schreiben Browser Umlaute in der Adresse verschieden um, dann wäre das Salz anders */
+  if(k==="mail")return`<label class="lab" for="koMail">${t}</label><div class="kfeld"><input id="koMail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@beispiel.de" maxlength="254" value="${esc(KO.mail)}"></div>`;
+  return`<label class="lab" for="ko_${k}">${t}</label><div class="kfeld kauge"><input id="ko_${k}" type="password" autocomplete="${k==="neu"?"new-password":"current-password"}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" placeholder="${k==="neu"?"Mindestens 10 Zeichen":"Passwort"}"${k==="neu"?' aria-describedby="koRegeln"':""}><button type="button" data-ko="auge" aria-label="Passwort anzeigen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`
+    +(k==="neu"?`<ul class="kregeln" id="koRegeln">${PW_REGELN.map(x=>`<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3DDC84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><i aria-hidden="true"></i>${x[0]}</li>`).join("")}</ul>`:"")}
+function koKontoHtml(){const K=G116.konto,mail=K&&K.wege.includes("mail"),go=K&&K.wege.includes("google");
+  return`<div class="kkarte"><p>Angemeldet als</p><b>${K?esc(K.mail||K.name):KO.netz?"Server nicht erreichbar":"Einen Moment …"}</b></div>
+  ${K?`<h2 class="lab">Anmeldewege</h2><div class="kliste">${mail?"<div><span>E-Mail und Passwort</span><em>✓ eingerichtet</em></div>":`<button type="button" data-ko="einrichten"><span>E-Mail und Passwort einrichten</span>${KO_PFEIL}</button>`}
+    ${go?`<div><span class="kgn">${G116L}Google</span><em>✓ verbunden</em></div>`:`<button type="button" data-ko="google"><span class="kgn">${G116L}Mit Google verbinden</span>${KO_PFEIL}</button>`}</div>`:""}
+  ${mail?`<div class="kliste" style="margin-top:12px"><button type="button" data-ko="aendern"><span>Passwort ändern</span>${KO_PFEIL}</button></div>`:""}
+  <div class="kerr" id="koErr" role="alert"></div>
+  <h2 class="lab">Geräte</h2><div class="kliste"><button type="button" id="koAb">Auf diesem Gerät abmelden</button><button type="button" id="koAlle">Auf allen Geräten abmelden</button></div>
+  <div class="kunten"><button class="krot" type="button" data-ko="loeschen">Konto löschen</button></div>`}
+function koMalen(s,rein){const k=$("ko"),S=KO_S[s],alt=$("koMail"),msg=!rein&&$("koErr")?$("koErr").textContent:"";if(alt)KO.mail=alt.value;KO.s=s;if(rein)k.inert=false;
+  k.classList.toggle("glas",isHealth()&&["konto","aendern","einrichten"].includes(s)); /* KO-1 bis KO-3 stehen vor der Wahl des Ziels und bleiben eckig */
+  k.innerHTML=`<div class="ko${rein?" rein":""}"><div class="kopf"><button class="kz" type="button" data-ko="zurueck" aria-label="Zurück"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>${S.oben||""}</div><h1 id="koH" tabindex="-1">${S.h}</h1>`
+    +(s==="konto"?koKontoHtml():s==="vergessen"?`<div class="kkarte text"><p>Schreib uns von der Adresse deines Kontos. Wir setzen dein Passwort zurück und schicken dir den Weg zum neuen Passwort.</p><p>${DS_MAIL}</p></div>
+      <div class="kunten"><button class="kbtn zwei" type="button" data-ko="kopieren">Adresse kopieren</button><a class="kbtn" href="mailto:${DS_MAIL}?subject=${encodeURIComponent("Passwort vergessen")}&body=${encodeURIComponent("Hallo, ich habe mein Passwort vergessen. Bitte schickt mir den Weg zum neuen Passwort.")}">Mail ans Team schreiben</a></div>`
+    :`<form novalidate>${s==="aendern"?`<input type="text" autocomplete="username" value="${esc((G116.konto||{}).mail||"")}" hidden>`:""}${S.f.map(koFeld).join("")}
+      ${s==="an"?'<button class="klink" type="button" data-ko="vergessen">Passwort vergessen?</button>':""}<div class="kerr" id="koErr" role="alert"></div>${S.p?`<p>${S.p}</p>`:""}
+      <div class="kunten">${S.w?`<button class="kwechsel" type="button" data-ko="${S.w[0]}">${S.w[1]} <u>${S.w[2]}</u></button>`:""}${S.g?`<button class="kgoogle" type="button" data-ko="google">${G116L}<span>${S.g}</span></button>`:""}<button class="kbtn" type="submit" id="koLos">${S.los}</button></div></form>`)+"</div>";
+  koRegeln();if(msg)koFehler(msg);if(rein){k.scrollTop=0;$("koH").focus({preventScroll:true})}
+  if(s!=="konto")return;
+  const ab=async(alle,b)=>{b.textContent="Wird abgemeldet …";const ok=await kontoAbmelden(alle);b.textContent=b.dataset.n;if(!ok)koFehler("Server nicht erreichbar. Du bist noch angemeldet.")};
+  zweimal($("koAb"),"Wirklich abmelden? Nochmal tippen",()=>ab(false,$("koAb")));zweimal($("koAlle"),"Alle Geräte abmelden? Nochmal tippen",()=>ab(true,$("koAlle")));
+  if(rein)kontoLesen().then(()=>{if(KO.s==="konto")koMalen("konto")})}
+/* Eigenes Konto vom Server, gemerkt in G116.konto */
+async function kontoLesen(){const kh=srvKh(settings.aiKey);KO.netz=false;if(G116.konto&&G116.konto.k!==kh)G116.konto=null;
+  try{const r=await fetch(srvUrl()+"/konto",{headers:syncKopf(settings.aiKey)});if(!r.ok)throw 0;const j=await r.json();
+    if(srvKh(settings.aiKey)===kh)G116.konto={k:kh,name:j.name,mail:j.mail,wege:j.wege||[]}}catch(e){KO.netz=true}}
+function koRegeln(){const i=$("ko_neu"),b=$("koLos");if(!i||!b)return;const p=i.value.normalize("NFKC"),ok=PW_REGELN.map(x=>x[1](p));
+  [...$("koRegeln").children].forEach((l,n)=>l.classList.toggle("ok",ok[n]));b.disabled=!ok.every(Boolean)}
+function koFehler(t,feld){const e=$("koErr");if(e)e.textContent=t;$("ko").querySelectorAll("input").forEach(i=>i.removeAttribute("aria-invalid"));
+  const i=feld&&$(feld);if(i){i.setAttribute("aria-invalid","true");i.focus()}}
+function koWartet(an){const k=$("ko"),b=$("koLos");k.inert=an;if(b)b.textContent=an?"Einen Moment …":KO_S[KO.s].los}
+async function koSenden(){const s=KO.s,v=k=>($("ko_"+k)||{}).value||"",mail=s==="aendern"?G116.konto.mail:$("koMail").value.trim().toLowerCase();
+  if(!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(mail))return koFehler("Bitte gib deine E-Mail-Adresse ein.","koMail");
+  for(const k of["pw","alt"])if($("ko_"+k)&&!v(k))return koFehler("Bitte gib dein Passwort ein.","ko_"+k);
+  koFehler("");koWartet(true);let f="",feld="";
+  try{const neu=await koSchluessel(mail,v(s==="an"?"pw":"neu"));
+    if(s==="aendern"){await koApi("/konto/passwort",{alt:await koSchluessel(mail,v("alt")),neu},true);toast("Dein neues Passwort gilt.");koZurueck()}
+    else if(s==="einrichten"){await koApi("/konto/mail",{mail,schluessel:neu},true);toast("E-Mail und Passwort sind eingerichtet.");koZurueck()}
+    else{const j=await koApi({an:"/anmelden/mail",neu:"/konto/neu",link:"/passwort/neu"}[s],{mail,schluessel:neu,link:KO.link||undefined});
+      f=await kontoDa(j,s==="neu"?"Dein Konto ist angelegt.":s==="an"?"Angemeldet.":"Dein neues Passwort gilt."+(j.google?" Google verbindest du unter Einstellungen, Anmeldung neu.":""));if(f===null)return;
+      if(f&&s!=="an"){koZeigen("an",true);f=(s==="neu"?"Dein Konto ist angelegt":"Dein neues Passwort gilt")+", aber der Server war danach nicht erreichbar. Bitte melde dich an."}}} /* gespeichert ist es schon, nochmal senden ginge schief */
+  catch(e){if(e.c==="sitzung")return koWartet(false); /* koAbgemeldet hat schon übernommen */
+    if(e.c==="passwort")feld=s==="aendern"?"ko_alt":"ko_pw";if(e.c==="mail_belegt")feld="koMail";
+    f=!e.c?G116T.netz:s==="aendern"&&e.c==="passwort"?"Dein bisheriges Passwort stimmt nicht.":KO_T[e.c]||"Das hat nicht geklappt. Bitte versuch es später nochmal."}
+  koWartet(false);if(f)koFehler(f,feld)}
+function koTipp(e){const b=e.target.closest("[data-ko]");if(!b)return;const w=b.dataset.ko;
+  if(w==="zurueck")koZurueck();
+  else if(w==="auge"){const i=b.previousElementSibling,an=i.type==="password";i.type=an?"text":"password";b.setAttribute("aria-label",an?"Passwort verbergen":"Passwort anzeigen");b.querySelector("svg").setAttribute("stroke",an?"#fff":"#A1A1A6")}
+  else if(w==="ds")dsZeigen();
+  else if(w==="google"){koFehler("");koWartet(true);googleStart(KO.s==="konto"?"verbinden":"anmelden",KO.s).catch(()=>{koWartet(false);koFehler(G116T.netz)})}
+  else if(w==="kopieren")navigator.clipboard.writeText(DS_MAIL).then(()=>toast("Adresse kopiert."),()=>toast("Bitte kopiere die Adresse von Hand."));
+  else if(w==="loeschen")m114Del();
+  else koZeigen(w,w==="an"||w==="neu")}
+window.addEventListener("pageshow",e=>{if(e.persisted&&koOffen())koWartet(false)}); /* mit „Zurück“ von der Seite von Google */
+/* Nach dem Abmelden und wenn die Sitzung am Server endet: „Willkommen zurück“, außer es ist gerade etwas anderes offen (zum Beispiel eine laufende Einheit) */
+function koAbgemeldet(selbst,msg){if(koOffen()&&KO.s==="link")return;
+  if(!selbst&&!koOffen()&&document.querySelector(".modal.open")){if(msg)toast(msg);return}
+  KO.weg=[];koZeigen("an",true);if(selbst)toast(msg);else koFehler(G116T.sitzung)}
+/* Link vom Team für ein neues Passwort. Verschwindet sofort aus Adresse und Verlauf */
+function koLink(){const m=location.hash.match(/^#passwort=([\w-]{43})$/);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
+  setTimeout(()=>{KO.link=m[1];KO.weg=[];koZeigen("link",true)},0)}
+koLink();window.addEventListener("hashchange",koLink);
+/* Einstellungen: Zeile „Anmeldung“ */
+function k117Zeigen(){const e=$("k117")&&$("k117").querySelector("em");if(!e)return;const an=srvOn(),K=G116.konto,da=K&&K.k===srvKh(settings.aiKey);
+  e.textContent=!an?"Nicht angemeldet":da?K.mail||K.name:"Angemeldet";if(an&&!da&&srvUrl())kontoLesen().then(()=>{if(G116.konto)k117Zeigen()})}
+(function(){const h=document.querySelector("#sgAcc .sgh");if(!h)return;h.insertAdjacentHTML("afterend",'<button class="k117" type="button" id="k117"><span>Anmeldung<em></em></span>'+KO_PFEIL+"</button>");$("k117").onclick=()=>koZeigen("konto")})();
+k114Zeigen=(f=>function(){const r=f.apply(this,arguments);try{k117Zeigen()}catch(e){}return r})(k114Zeigen);
+/* Einstieg: „Konto anlegen“ kommt gleich nach „Los geht’s“. Wer schon eingerichtet ist und den Einstieg nochmal öffnet, braucht dafür kein Konto */
+obDraw=(f=>function(){const r=f.apply(this,arguments);try{const l=$("obRest");if(l&&!$("ob117")){if(srvOn())l.remove();
+    else l.insertAdjacentHTML("beforebegin",'<div id="ob117">'+(store.get("imOnb",false)?"":'<button class="btn wide" type="button" data-ob117="demo">Mit Beispieldaten ansehen</button>')+'<button class="lnk" type="button" data-ob117="an">Schon ein Konto? Anmelden</button></div>')}}catch(e){}return r})(obDraw);
+$("mOnb").addEventListener("click",e=>{const b=e.target.closest("[data-ob117]");
+  if(b){if(b.dataset.ob117==="an")koZeigen("an");else close("mOnb");return} /* Beispieldaten: imOnb bleibt leer, beim nächsten Start kommt der Einstieg wieder */
+  if(OB.i===0&&!OB.prof&&!srvOn()&&!store.get("imOnb",false)&&e.target.closest('[data-ob="next"]')){e.stopImmediatePropagation();koZeigen("neu")}},true);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
@@ -6787,7 +6905,7 @@ let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)close(m.id)}));
 setTab("heute");window.scrollTo(0,0);
 load();
-async function checkUpdate(){if(!/^http/.test(location.protocol))return;try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION&&new URLSearchParams(location.search).get("v")!==String(j.version)&&!SITZ.laeuft)location.replace(location.pathname+"?v="+j.version)}catch(e){}}
+async function checkUpdate(){if(!/^http/.test(location.protocol))return;try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION&&new URLSearchParams(location.search).get("v")!==String(j.version)&&!SITZ.laeuft&&!koOffen() /* v117: nicht mitten im Anmelden neu laden */)location.replace(location.pathname+"?v="+j.version)}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;checkUpdate();if(Date.now()-lastLoad>5*6e4)load()});
 setInterval(()=>{if(!document.hidden){checkUpdate();load()}},15*6e4);
 checkUpdate(); /* v109: die Startseite kommt aus dem Speicher des Geräts, neue Fassung über version.json */
