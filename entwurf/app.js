@@ -136,13 +136,33 @@ const ZIEL = [['ankommen', el => { zielzeit(el, false); return 'chip'; }], ['zie
 const CHECKIN_ENDE = () => { st.checkin = true; if (st.ciZurueck) { st.ciZurueck = null; return '@erholung'; } return '@heute'; };
 const PLAN_WEG = () => { while (hist.length > 1 && /^PL-/.test(hist[hist.length - 1])) hist.pop(); };
 const TAUSCH = {rad:'Rad, 60 Minuten locker.', schwimmen:'Schwimmen, 45 Minuten locker.', laufen:'Lauf, 25 Minuten locker.', kraft:'Kraft zu Hause, 20 Minuten.'};
+const ANMELDEN = () => { st.onb = false; st.checkin = false; return '@heute'; };
+const ABMELDEN = () => { hist = []; return 'KO-1E'; };
+function pwZeigen(el) {
+  const f = el.parentElement && el.parentElement.querySelector('input'); if (!f) return 'none';
+  const zu = f.type === 'password'; f.type = zu ? 'text' : 'password';
+  el.setAttribute('aria-label', zu ? 'Passwort verbergen' : 'Passwort anzeigen'); el.style.opacity = zu ? '1' : '';
+  return 'none';
+}
 const NUR_HEUTE = 'toast:Der geführte Ablauf ist im Entwurf nur für die Einheit von heute gestaltet.';
 
 const M = {
   /* Einstieg */
-  'EN-0E': [['~los geht', () => { st.onb = true; return 'EN-1E'; }],
+  'EN-0E': [['~los geht', () => { st.onb = true; return 'KO-2E'; }],
     ['~mit beispieldaten', () => { st.onb = false; st.checkin = false; return '@heute'; }],
-    ['~anmelden', 'EN-AE']],
+    ['~anmelden', 'KO-1E']],
+  /* Anmelden und Konto (7.36, 28.12.): Konto anlegen kommt gleich nach „Los geht’s“ (Noah 28.12.) */
+  'KO-1E': [['anmelden', ANMELDEN], ['~mit google anmelden', () => { toast('Mit Google angemeldet (Beispiel)'); return ANMELDEN(); }],
+    ['~konto anlegen', 'KO-2E'], ['~passwort vergessen', 'KO-3E'], ['passwort anzeigen', el => pwZeigen(el)], ['passwort verbergen', el => pwZeigen(el)]],
+  'KO-2E': [['konto anlegen', () => { toast('Konto angelegt'); st.onb = true; return 'EN-1E'; }],
+    ['~mit google weiter', () => { toast('Mit Google verbunden (Beispiel)'); st.onb = true; return 'EN-1E'; }],
+    ['~anmelden', 'KO-1E'], ['passwort anzeigen', el => pwZeigen(el)], ['passwort verbergen', el => pwZeigen(el)], ['datenschutzerklärung', 'toast:Text zum Datenschutz folgt']],
+  'KO-3E': [['adresse kopieren', 'toast:Adresse kopiert'], ['mail ans team schreiben', 'toast:Öffnet dein Mailprogramm mit der Adresse des Teams']],
+  'KO-4*': [['~e-mail und passwort', 'toast:Ändern der E-Mail-Adresse, im Entwurf nicht gestaltet'],
+    ['~google', 'toast:Google trennen fragt vorher nach (nicht gestaltet).'], ['passwort ändern', 'toast:Passwort ändern, im Entwurf nicht gestaltet'],
+    ['auf diesem gerät abmelden', () => { toast('Abgemeldet'); return ABMELDEN(); }],
+    ['auf allen geräten abmelden', () => { toast('Auf allen Geräten abgemeldet'); return ABMELDEN(); }],
+    ['konto löschen', 'toast:Fragt vorher nach (nicht gestaltet).']],
   'EN-AE': [['~anmelden', () => { st.onb = false; st.checkin = false; toast('Angemeldet. Der Weg dafür ist noch offen.'); return '@heute'; }]],
   'EN-1E': [...wahl('goal', [['~wettkampf','wk'],['~fitter werden','fit'],['~gesund bleiben','gesund'],['~kraft aufbauen','kraft']]),
     ['weiter', () => pflicht() || (setV(st.goal === 'gesund' ? 'G' : 'E'), 'EN-2*')]],
@@ -321,7 +341,7 @@ const M = {
     ['nein', 'toast:Nicht eingetragen'], ['neues gespräch', 'repl:ST-GE*-9'], ['senden', 'toast:Im Entwurf antwortet hier noch keine KI.']],
 
   /* Einstellungen */
-  'ES-0*': [['~über dich', 'ES-1*'], ['~ziel und sportarten', 'ES-9*'],
+  'ES-0*': [['~anmeldung', 'KO-4*'], ['~über dich', 'ES-1*'], ['~ziel und sportarten', 'ES-9*'],
     ['~garmin', 'ES-2*'], ['~apple health', 'ES-2*'], ['~einheiten der app auf die uhr', 'switch'], ['~check-in am morgen', 'switch'],
     ['~animationen reduzieren', el => { schalter(el); const s = el.getAttribute('role') === 'switch' ? el : el.querySelector('[role=switch]'); BW.setRm(s && s.getAttribute('aria-checked') === 'true'); return 'none'; }], ['~einwilligung', 'ES-5*'], ['~code einlösen', () => R.abo()], ['~abo', () => R.abo()],
     ['~sicherung', 'ES-3*'], ['~deine daten', 'ES-4*'], ['~feedback geben', 'ES-7*'], ['~hilfe und begriffe', 'ES-8*'],
@@ -585,6 +605,7 @@ function anpassen(id, d) {
   if (/^(ST-Q1|RB-1-Heute|HK-1|HE-5)/.test(id) && !st.ki) d.querySelectorAll('span').forEach(x => { if (x.textContent.trim() === 'KI' && !x.children.length) x.style.display = 'none'; });
   if (/^(ER-0|EX-E0|EX-[EG]\d)/.test(id)) texte(d, [['Normal, gut geschlafen', ({fit:'Fit', normal:'Normal, gut geschlafen', 'müde':'Müde'})[st.ci] || 'Normal, gut geschlafen']]);
   if (/^ES-0/.test(id)) einstellungen(d);
+  if (id === 'KO-2E') kontoFelder(d);
   if (/^EN-3[EG]$/.test(id) && st.uhr) uhrText(d);
   if (/^PL-0E/.test(id)) { const w = vorgabeSport(); if (w) { st.ps = w; waehle(d, ({laufen:'Laufen', rad:'Rad', schwimmen:'Schwimmen', triathlon:'Triathlon', kraft:'Kraft'})[w]); } }
   if (/^PL-1E/.test(id)) { beispiele(d); const w = ({wk:'Ein Wettkampf', fit:'Einfach fitter werden'})[st.goal]; if (w) { st.pz = st.goal; waehle(d, w); } }
@@ -606,6 +627,23 @@ function anpassen(id, d) {
     const l = scr.lastElementChild;
     if (l && l.querySelector('button') && !l.matches('[data-fuehrung],template')) Object.assign(l.style, {position:'sticky', bottom:'0', zIndex:'25', background:'#000', boxShadow:'0 -12px 12px #000', marginBottom:'0', paddingBottom: BW.regelnAn() ? '20px' : '22px', paddingTop:'12px'});
   }
+}
+/* Konto anlegen: Passwort leer, Bedingungen haken sich beim Tippen ab, Knopf erst mit beiden (7.36) */
+function kontoFelder(d) {
+  const f = d.getElementById('pw2'), btn = [...d.querySelectorAll('button')].find(b => /konto anlegen/i.test(b.textContent));
+  if (!f || !btn) return;
+  f.value = '';
+  const regeln = [...d.querySelectorAll('span')].filter(x => /^(Mindestens 10 Zeichen|Eine Zahl oder ein Sonderzeichen)$/.test(x.textContent.trim()));
+  const tests = [v => v.length >= 10, v => /[0-9]|[^A-Za-z0-9äöüÄÖÜß]/.test(v)];
+  const zeichen = an => an ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3DDC84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>'
+    : '<span aria-hidden="true" style="width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center"><span style="width:6px;height:6px;border-radius:3px;background:#6E6F75"></span></span>';
+  const pruefen = () => {
+    const v = f.value; let alle = true;
+    regeln.forEach((r, i) => { const an = tests[i](v); alle = alle && an; const t = r.textContent.trim(); r.innerHTML = zeichen(an) + t; r.style.color = an ? '#FFFFFF' : '#A1A1A6'; });
+    if (alle) { btn.removeAttribute('disabled'); btn.style.background = ACC(); btn.style.color = '#000'; }
+    else { btn.setAttribute('disabled', ''); btn.style.background = '#3A3C42'; btn.style.color = '#8E8E93'; }
+  };
+  f.addEventListener('input', pruefen); pruefen();
 }
 function abschnitt1(doc) {
   texte(doc, [['Abschnitt 2 von 3', 'Abschnitt 1 von 3'], ['Zone 2, locker', 'Einlaufen'], [/^Locker$/, 'Sehr locker'], ['24:10', '10:00'], ['11:20', '5:00'],
@@ -1231,7 +1269,7 @@ document.getElementById('mini').addEventListener('click', e => {
   const ziel = b.dataset.v ? document.querySelector(`#seg button[data-v="${b.dataset.v}"]`) : document.querySelector(`#farben button[data-p="${b.dataset.p}"]`);
   if (ziel) ziel.click();
 });
-const EINSTIEG_ANFANG = new Set(['EN-0E', 'EN-1E', 'EN-AE', 'LG-2-Start-eckig', 'LG-3-Start-Glas']);
+const EINSTIEG_ANFANG = new Set(['EN-0E', 'EN-1E', 'EN-AE', 'KO-1E', 'KO-2E', 'KO-3E', 'LG-2-Start-eckig', 'LG-3-Start-Glas']);
 const START_IDS = new Set(['LG-4-Reveal-Alltag-eckig', 'LG-5-Reveal-Alltag-Glas', 'LG-6-Reveal-besonders-eckig', 'LG-7-Reveal-besonders-Glas']);
 document.getElementById('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.v === st.v) return;
