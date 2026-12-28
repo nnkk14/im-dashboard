@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-fpTbyIgzUwId1tVqOgQybjsfRiGBKyAvga/Y/IvzMUs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nPnPdj/MQpWC/YPJMm0VPkfvuUpE6q6mLQENpyMRTk=' 'sha256-lSjKuIT+nb1MaVnff7yKcw99dPQTYjEL2iZKdvUs/8Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://mein-training-server.noahkernhn.workers.dev https://api.anthropic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1072,6 +1072,11 @@ body.uhrinfo #mInfo{z-index:30}
 .gar101k{grid-column:1/-1;margin:0 2px}
 .gar101h{text-align:center;margin:-4px 0 8px}
 .wst .wgar{position:absolute;left:18px;right:18px;bottom:14px;margin:0;color:rgba(255,255,255,.85);z-index:3}
+/* v116 */
+.g116{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;margin-top:10px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/20px "Google Sans",Roboto,Arial,sans-serif;cursor:pointer}
+.g116 svg{width:18px;height:18px;flex:none}.g116:disabled{opacity:.5}
+[data-theme=dark] .g116{background:#131314;border-color:#8e918f;color:#e3e3e3}
+#k116 .hint .lnk,#ob116 .hint .lnk{margin:0;font-size:inherit}#ob116{margin-top:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -1254,7 +1259,7 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 delete settings.demo;
 let DATA=null,TAB=store.get("imTab","heute");if(TAB==="gesundheit")TAB="wiki";
 const isLive=()=>(!!settings.apiKey||!!settings.noWatch)&&!settings.forceDemo;
-const VERSION="115";
+const VERSION="116";
 const hasPlan=()=>!!settings.planStart&&+settings.planWeeks>0;let lastLoad=0;
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -6041,7 +6046,7 @@ function s87Zeit(iso){try{const d=new Date(iso),h=new Date(),t=d.toLocaleTimeStr
 function s87Zeigen(){const st=$("s87Stand");if(!st)return;const an=!!store.get("imSyncOk",0),I=syncInfo(),au=$("s87Auto");if(au)au.checked=an&&srvOn();
   const F={zugang:"Der Zugangscode stimmt nicht oder deine Anmeldung ist abgelaufen.",gesperrt:"Zu viele falsche Versuche. Bitte später nochmal.",schluessel:"Die Sicherung lässt sich mit diesem Code nicht öffnen. Mit „Jetzt sichern“ legst du eine neue an.",
     groesse:"Deine Daten sind zu groß für die Sicherung.",tag:"Heute wurde schon sehr oft gesichert. Morgen geht es weiter.",netz:"Server gerade nicht erreichbar. Die App versucht es später nochmal.",
-    code:"Trag zuerst deinen Zugangscode ein.",aus:"Schalte zuerst „Automatisch sichern“ ein.",geloescht:"Sicherung gelöscht. Automatisch sichern ist aus.",gzip:"Dieser Browser kann die Sicherung nicht öffnen. Bitte aktualisiere ihn. Deine Sicherung bleibt unverändert."};
+    code:"Melde dich zuerst an.",aus:"Schalte zuerst „Automatisch sichern“ ein.",geloescht:"Sicherung gelöscht. Automatisch sichern ist aus.",gzip:"Dieser Browser kann die Sicherung nicht öffnen. Bitte aktualisiere ihn. Deine Sicherung bleibt unverändert."};
   let t,cls="";
   if(SYNC.fehler&&F[SYNC.fehler]){t=F[SYNC.fehler];cls=SYNC.fehler==="geloescht"?"":"bad"}
   else if(!srvOn())t=F.code;
@@ -6060,7 +6065,7 @@ if($("btnSettings"))$("btnSettings").onclick=openSettings;
 /* 6.8 Datenschutz, Impressum und Einwilligung. Einwilligung in imKonsens {v, t, ki, ab18} (wird mitgesichert).
    Ohne Einwilligung keine KI über den Server (Hülle um aiPost), die App läuft dann nur auf dem Gerät.
    Texte: Stand 24.11.2026, vor der Veröffentlichung von einem Fachanwalt prüfen lassen. */
-const DS_STAND="15.12.2026",DS_NAME="Noah Kern",DS_ADR="Trappensee 2, 74074 Heilbronn",DS_MAIL="trainingsapp.feedback@gmail.com",KONSENS_V=1;
+const DS_STAND="28.12.2026",DS_NAME="Noah Kern",DS_ADR="Trappensee 2, 74074 Heilbronn",DS_MAIL="trainingsapp.feedback@gmail.com",KONSENS_V=1;
 const KONSENS_FEHLER="Für die KI brauchen wir zuerst deine Einwilligung. Du findest sie unter Einstellungen, Konto und Sicherung.";
 function konsensOk(){const k=store.get("imKonsens",null);return!!(k&&k.ki&&k.ab18&&k.v>=KONSENS_V&&!k.widerruf)}
 let KONSENS_GEZEIGT=false;
@@ -6072,7 +6077,8 @@ const DS_TEXT=`<h3>Datenschutz</h3><p class="hint">Stand ${DS_STAND}. Die App is
 <h4>Daten von intervals.icu</h4><p>Hast du einen intervals.icu-Schlüssel eingetragen, holt die App deine Einheiten, Erholungswerte und Kalendereinträge direkt von intervals.icu auf dein Gerät, nicht über unseren Server. Pläne, Notizen und Anpassungen schreibt die App auf deinen Wunsch in deinen Kalender bei intervals.icu. Dafür gilt die Datenschutzerklärung von intervals.icu.</p>
 <h4>Aufruf der App</h4><p>Die App liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf speichert GitHub nach eigenen Angaben deine IP-Adresse aus Sicherheitsgründen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>KI-Auswertung (nur mit Einwilligung)</h4><p>Für Tagesempfehlung, Pläne, Bewertungen und Antworten des Coachs schickt die App die dafür nötigen Daten an unseren Server: Trainingseinheiten mit Dauer, Puls, Leistung und Tempo, Erholungswerte wie Ruhepuls, Herzfrequenzvariabilität und Schlaf, Check-ins, Krankheit und Pausen, Ziel, Alter und Geschlecht, soweit angegeben, und deine Fragen an den Coach. Das sind Gesundheitsdaten. Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Unser Server leitet die Anfrage ohne deinen Namen an den KI-Dienst Anthropic weiter (Vertragspartner Anthropic Ireland, Limited, Verarbeitung auch in den USA möglich). Anthropic verarbeitet die Daten nach seinem Vertrag zur Auftragsverarbeitung, nutzt sie nicht zum Training und löscht Anfragen und Antworten nach eigenen Angaben innerhalb von 30 Tagen, außer bei Verstößen gegen seine Nutzungsrichtlinie oder wenn ein Gesetz es verlangt.</p>
-<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen an die KI. Für dein Konto speichert er eine zufällige Kennung, den Namen deines Zugangs und deine Stufe. Für jedes angemeldete Gerät speichert er eine Prüfsumme der Anmeldung, eine gekürzte Geräte-ID und wann sie zuletzt genutzt wurde. Eine Anmeldung endet, wenn du dich abmeldest, nach 90 Tagen ohne Nutzung und spätestens nach einem Jahr. Je Aufruf der KI speichert er Kennung und Namen deines Kontos, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes speichert er eine Prüfsumme der IP-Adresse für höchstens zwei Stunden, um Angriffe abzuwehren. Löschst du dein Konto unter Einstellungen, löscht der Server sofort Konto, Anmeldungen, Sicherung und Feedback. Einträge mit deinem Namen in unseren Protokollen löschen sich nach spätestens 90 Tagen von selbst. Die Zähler für die Monatsgrenze bleiben unter der zufälligen Kennung, ohne deinen Namen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h4>Unser Server</h4><p>Der Server läuft bei Cloudflare (Cloudflare, Inc., USA, Rechenzentren in der EU und den USA). Er speichert keine Inhalte deiner Anfragen an die KI. Für dein Konto speichert er eine zufällige Kennung, einen Namen (den deines Zugangs, bei der Anmeldung mit Google einen zufälligen) und deine Stufe. Für jedes angemeldete Gerät speichert er eine Prüfsumme der Anmeldung, eine gekürzte Geräte-ID und wann sie zuletzt genutzt wurde. Eine Anmeldung endet, wenn du dich abmeldest, nach 90 Tagen ohne Nutzung und spätestens nach einem Jahr. Je Aufruf der KI speichert er Kennung und Namen deines Kontos, eine gekürzte Geräte-ID, Zeitpunkt, Funktion, Dauer, Umfang und Kosten der Anfrage, damit wir Grenzen einhalten können. Diese Einträge löschen wir nach 35 Tagen, Warnungen nach 90 Tagen. Bei falschen Zugangscodes speichert er eine Prüfsumme der IP-Adresse für höchstens zwei Stunden, um Angriffe abzuwehren. Löschst du dein Konto unter Einstellungen, löscht der Server sofort Konto, Anmeldungen, Sicherung und Feedback. Einträge mit deinem Namen in unseren Protokollen löschen sich nach spätestens 90 Tagen von selbst. Die Zähler für die Monatsgrenze bleiben unter der zufälligen Kennung, ohne deinen Namen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bezahlbaren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h4>Anmelden mit Google (freiwillig)</h4><p>Tippst du auf „Mit Google anmelden“ oder „Mit Google verbinden“, öffnet sich die Seite von Google (Google Ireland Limited, Irland, Verarbeitung auch in den USA möglich). Dort gilt die Datenschutzerklärung von Google. Google erfährt, dass du dich bei dieser App anmeldest, und schickt uns eine Bestätigung mit deiner Google-Kennung und deiner E-Mail-Adresse. Unser Server prüft sie und speichert davon nur eine Prüfsumme der Kennung, damit er dein Konto wiederfindet. Deine E-Mail-Adresse speichern wir nicht. Die Prüfsumme bleibt, bis du dein Konto löschst. Rechtsgrundlage ist die Bereitstellung deines Kontos auf deinen Wunsch (Art. 6 Abs. 1 lit. b DSGVO).</p>
 <h4>Sicherung (freiwillig)</h4><p>Schaltest du „Automatisch sichern“ ein, schickt die App deine Einträge über eine verschlüsselte Verbindung an unseren Server. Dort liegen sie verschlüsselt mit einem eigenen Schlüssel für dein Konto, der getrennt von den Daten gespeichert ist. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht und geben sie nicht weiter. Der intervals.icu-Schlüssel wird nicht gesichert. Die Sicherung bleibt, bis du sie oder dein Konto unter Einstellungen löschst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO).</p>
 <h4>Feedback</h4><p>Bist du angemeldet, schickt die App dein Feedback an unseren Server bei Cloudflare. Gespeichert werden Art und Text, die Version der App, Kennung und Name deines Kontos, der Zeitpunkt, auf Wunsch Bereich und Gerät der App und bis zu drei Bildschirmfotos. Die App verkleinert die Bilder vorher, Ortsangaben fallen dabei weg. Nur das Team kann es lesen. Ohne Anmeldung öffnet sich dein Mailprogramm. Die Mail geht an unser Postfach bei Google (Gmail), mit deinem Text und deiner Absenderadresse. Den Text, aber keine Bilder und keine Mailadressen, übernehmen wir in unser nicht öffentliches Arbeitsverzeichnis bei GitHub, um die Arbeit an der App zu planen. Dort bleibt er im Verlauf gespeichert. Wir nutzen Feedback nur, um die App zu verbessern. Auf dem Server und im Postfach löschen wir es spätestens 90 Tage, nachdem es erledigt ist. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h4>Empfänger und Übermittlung in die USA</h4><p>Cloudflare, Anthropic, GitHub und Google verarbeiten Daten auch in den USA. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. Für die übrigen gelten deren Verträge mit Standardvertragsklauseln der EU-Kommission oder deren Zertifizierung nach dem Data Privacy Framework.</p>
@@ -6139,7 +6145,7 @@ function fb89Kopf(x){return Object.assign({"x-zugang":settings.aiKey,"x-geraet":
 async function fb89Schicken(p,bilder,id){
   if(!id){let r;try{r=await fetch(srvUrl()+"/feedback",{method:"POST",headers:fb89Kopf({"content-type":"application/json"}),body:JSON.stringify(Object.assign({},p,{bilder:bilder.length}))})}catch(e){return{netz:true,rest:bilder}}
     const j=await r.json().catch(()=>({}));
-    if(r.status===401)return{f:"Dein Zugangscode stimmt nicht. Prüf ihn in den Einstellungen."};
+    if(r.status===401)return{f:"Deine Anmeldung ist abgelaufen. Melde dich in den Einstellungen neu an."};
     if(r.status===429)return{f:(j.error&&j.error.message)||"Heute schon viel Feedback geschickt. Morgen geht es weiter."};
     if(!r.ok||!j.id)return r.status>=500?{netz:true,rest:bilder}:{f:"Das hat nicht geklappt. Bitte versuch es später nochmal."};
     id=j.id}
@@ -6200,16 +6206,16 @@ obDraw=(f=>function(){const r=f.apply(this,arguments);try{const l=$("obRest");if
 
 /* 6.12 Anleitung und Liste „Ausprobieren“ */
 const T89_ANL=`<h3>So läuft die Testphase</h3><p class="hint">Danke, dass du mittestest. Die App ist noch in Arbeit. Wenn etwas hakt, sag uns Bescheid.</p>
-<h4>1. Zugangscode eintragen</h4><p>Den Code bekommst du vom Team. Er ist dein Konto. Gib ihn nicht weiter.</p>
+<h4>1. Anmelden</h4><p>Mit deinem Google-Konto oder mit dem Zugangscode vom Team. Gib den Code nicht weiter.</p>
 <h4>2. Einwilligung geben</h4><p>Erst dann wertet die KI deine Daten aus. Ohne Einwilligung läuft die App nur auf deinem Gerät.</p>
 <h4>3. Daten verbinden</h4><p>Liegen die Einheiten deiner Uhr bei intervals.icu, trag in den Einstellungen deinen intervals.icu-Schlüssel ein. Ohne Uhr trägst du dein Training selbst ein.</p>
-<h4>4. Sicherung einschalten</h4><p>Unter Einstellungen, Konto und Sicherung. Dann öffnest du die App auf einem zweiten Gerät mit demselben Code und hast dort deine Daten.</p>
+<h4>4. Sicherung einschalten</h4><p>Unter Einstellungen, Konto und Sicherung. Dann öffnest du die App auf einem zweiten Gerät mit demselben Konto und hast dort deine Daten.</p>
 <h4>5. Ausprobieren und Rückmeldung geben</h4><p>Die Liste auf „Heute“ zeigt, was wir gern getestet hätten. Feedback schickst du über die Sprechblase oben. Bildschirmfotos helfen uns sehr.</p>
 <h4>Gut zu wissen</h4><p>In deinem intervals.icu-Kalender ändert die App nur etwas, wenn du es antippst, zum Beispiel einen Plan übernehmen. Die App ersetzt keine ärztliche Beratung.</p>`;
 function t89Anleitung(){dsModal("mAnl89",T89_ANL)}
 function t89Liste(){const L=store.get("imTestListe",{})||{};L.ok=L.ok||{};return L}
 function t89Punkte(){const fb=(store.get("imFeedback",[])||[]).some(x=>x.an==="server");
-  return[{k:"code",n:"Zugangscode eintragen",auto:srvOn(),los:t89Modal},
+  return[{k:"code",n:"Anmelden",auto:srvOn(),los:t89Modal},
     {k:"konsens",n:"Einwilligung für die KI geben",auto:konsensOk(),los:konsensZeigen},
     {k:"daten",n:"Uhr verbinden oder „Ohne Uhr“ wählen",auto:!!(settings.apiKey||settings.noWatch),los:()=>openSettings()},
     {k:"sicherung",n:"Automatisch sichern einschalten",auto:!!store.get("imSyncOk",0)&&srvOn(),los:()=>openSettings()},
@@ -6262,7 +6268,7 @@ obDraw=(f=>function(){const r=f.apply(this,arguments);try{if(typeof OB!=="undefi
     OB.v.tier="free";const b=$("obBody");if(!b||$("ob90"))return r;
     const s=store.get("imSrv",{})||{},st=s.ok&&s.k===srvKh(settings.aiKey)?(s.stufe==="team"?"max":s.stufe):"",n={plus:"Plus",max:"Max",free:"Free"}[st];
     [...b.children].forEach(e=>{if(!e.classList.contains("obback")&&!e.classList.contains("obdots"))e.remove()});
-    b.insertAdjacentHTML("beforeend",`<div id="ob90"><h3>Dein Zugang</h3><p class="hint">${n?`Mit deinem Zugangscode vom Team hast du <b>${n}</b>${st!=="free"?" mit KI-Coach":""}.`:"Mit deinem Zugangscode vom Team ist dein Zugang schon freigeschaltet."} Du musst hier nichts auswählen. In der Testphase der App wird nichts berechnet.</p>
+    b.insertAdjacentHTML("beforeend",`<div id="ob90"><h3>Dein Zugang</h3><p class="hint">${n?`Mit deinem Konto hast du <b>${n}</b>${st!=="free"?" mit KI-Coach":""}.`:"Du bist angemeldet, dein Zugang ist schon freigeschaltet."} Du musst hier nichts auswählen. In der Testphase der App wird nichts berechnet.</p>
       <button class="btn blue wide" data-ob="next" style="margin-top:12px">Weiter</button></div>`)}}catch(e){}return r})(obDraw);
 /* 5.18 Reparatur ohne KI: Einheiten an freien Tagen verlegen oder herausnehmen, zu lange Läufe kürzen */
 function v90Kuerzen(desc,f){return String(desc||"").replace(/(^|[\s-])(\d+)m(?=\s|$)/gm,(a,p,m)=>p+Math.max(1,Math.round(+m*f))+"m")}
@@ -6335,8 +6341,8 @@ ki91Marken=(f=>function(){f.apply(this,arguments);q91()})(ki91Marken);q91();
 try{TIERF.forEach(f=>{f[0]=f[0].replace(/, Wiki$/,"")})}catch(e){}
 drawTier=(f=>function(){const r=f.apply(this,arguments);try{if(!srvOn()||settings.tier)return r;const c=$("cTier");if(!c)return r;
   c.querySelectorAll("[data-trial]").forEach(b=>b.remove());const em=c.querySelector(".tiercur em"),cur=c.querySelector(".tiercur");
-  if(em)em.textContent="über deinen Zugangscode";else if(cur)cur.insertAdjacentHTML("beforeend","<em>über deinen Zugangscode</em>");
-  const h=[...c.children].find(x=>x.classList.contains("hint"));if(h)h.textContent="Deine Stufe kommt von deinem Zugangscode. Abos sind in der Testphase der App noch nicht buchbar."}catch(e){}return r})(drawTier);
+  if(em)em.textContent="über dein Konto";else if(cur)cur.insertAdjacentHTML("beforeend","<em>über dein Konto</em>");
+  const h=[...c.children].find(x=>x.classList.contains("hint"));if(h)h.textContent="Deine Stufe hängt an deinem Konto. Abos sind in der Testphase der App noch nicht buchbar."}catch(e){}return r})(drawTier);
 /* 6.11 Einstellungen: mit Sicherung nicht „nur auf diesem Gerät“ */
 openSettings=(f=>function(){const r=f.apply(this,arguments);try{const s=[...document.querySelectorAll("#mSet .sub")].find(x=>/Gespeichert nur auf diesem Gerät|verschlüsselt gesichert/.test(x.textContent));
   if(s)s.textContent=syncAn()?"Auf diesem Gerät gespeichert und verschlüsselt gesichert.":"Gespeichert nur auf diesem Gerät.";if($("cTier"))drawTier()}catch(e){}return r})(openSettings);
@@ -6615,7 +6621,7 @@ function hardTxt(txt,k){const z=((DATA&&DATA.zones)||{})[k]||{},pc=p=>Math.round
    Einstellungen: Abmelden, Auf allen Geräten abmelden, Konto löschen (a6: Knopf zweimal tippen, dann Dialog, DELETE /konto, danach alles auf dem Gerät). */
 const SITZ_FORM=/^s1\.[A-Za-z0-9_-]{43}$/,SITZ={laeuft:false};
 function sitzAn(){return SITZ_FORM.test((settings&&settings.aiKey)||"")}
-SRVT.zugang="Dein Zugangscode stimmt nicht oder deine Anmeldung ist abgelaufen. Bitte trag ihn unter Einstellungen neu ein.";
+SRVT.zugang="Dein Zugangscode stimmt nicht oder deine Anmeldung ist abgelaufen. Bitte melde dich unter Einstellungen neu an.";SRVT.sitzung="Deine Anmeldung ist abgelaufen. Bitte melde dich unter Einstellungen neu an.";
 async function konto114Start(){const code=settings.aiKey;
   if(SITZ.laeuft||!srvOn()||!srvUrl()||sitzAn()||(typeof TPRUN!=="undefined"&&TPRUN))return;
   if(SYNC.laeuft){setTimeout(konto114Start,3000);return}
@@ -6644,7 +6650,7 @@ store.set=(f=>function(k){const r=f.apply(this,arguments);try{if(k==="imSettings
 window.fetch=(f=>async function(u,o){const r=await f.apply(this,arguments);
   try{const t=o&&o.headers&&!(o.headers instanceof Headers)?o.headers["x-zugang"]:null;
     if(r.status===401&&t&&SITZ_FORM.test(t)&&t===settings.aiKey&&((await r.clone().json()).error||{}).code==="sitzung"&&t===settings.aiKey)
-      kontoLokalAbmelden(false,"Deine Anmeldung ist abgelaufen. Trag deinen Zugangscode unter Einstellungen neu ein.")}catch(e){}
+      kontoLokalAbmelden(false,SRVT.sitzung)}catch(e){}
   return r})(window.fetch);
 function kontoLokalAbmelden(ganz,msg){settings.aiKey="";store.set("imSettings",settings);if(ganz)store.set("imSyncOk",0);
   if($("cAi"))$("cAi").value="";try{k114Zeigen();s87Zeigen()}catch(e){}if(msg)toast(msg)}
@@ -6654,7 +6660,7 @@ async function kontoAbmelden(alle){let r=null;try{r=await fetch(srvUrl()+"/abmel
 function geraetLeeren(){try{Object.keys(localStorage).filter(k=>/^im[A-Z]/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}location.replace(location.pathname)}
 async function kontoLoeschenJetzt(){const r=await fetch(srvUrl()+"/konto",{method:"DELETE",headers:syncKopf(settings.aiKey)});if(!r.ok)throw new Error(String(r.status));geraetLeeren()}
 function m114Del(){if(!$("m114Del")){document.body.insertAdjacentHTML("beforeend",`<div class="modal" id="m114Del"><div class="sheet">
-  <h3>Konto löschen</h3><p class="hint">Das löscht dein Konto auf unserem Server mit Sicherung, Feedback und allen Anmeldungen. Danach löscht die App alles auf diesem Gerät. Das lässt sich nicht rückgängig machen. Deine Daten in intervals.icu bleiben. Mit deinem Zugangscode legst du später ein neues, leeres Konto an.</p>
+  <h3>Konto löschen</h3><p class="hint">Das löscht dein Konto auf unserem Server mit Sicherung, Feedback und allen Anmeldungen. Danach löscht die App alles auf diesem Gerät. Das lässt sich nicht rückgängig machen. Deine Daten in intervals.icu bleiben. Meldest du dich später wieder an, entsteht ein neues, leeres Konto.</p>
   <div class="err" id="m114Err"></div><div class="actions"><button class="btn" type="button" id="m114Ab">Abbrechen</button><button class="btn red" type="button" id="m114Los">Endgültig löschen</button></div></div></div>`);
     const m=$("m114Del");m.addEventListener("click",e=>{if(e.target===m)close("m114Del")});$("m114Ab").onclick=()=>close("m114Del");
     $("m114Los").onclick=async()=>{const b=$("m114Los");b.disabled=true;b.textContent="Wird gelöscht …";$("m114Err").textContent="";
@@ -6668,15 +6674,15 @@ function k114Zeigen(){const an=srvOn(),z=$("k114");if(z)z.style.display=an?"":"n
   const d=$("d93Del");if(d){d.dataset.n=an?"Konto löschen":"Alle Daten löschen";if(!d.dataset.scharf)d.textContent=d.dataset.n}
   const i=$("cAi");if(!i)return;i.placeholder=sitzAn()?"Angemeldet":"Code vom Team";if(sitzAn())i.value="";
   const h=(i.closest(".eyew")||i).nextElementSibling;
-  if(h&&h.classList.contains("hint"))h.textContent=sitzAn()?"Du bist angemeldet. Dein Code ist nicht auf diesem Gerät gespeichert. Für ein anderes Konto trag hier dessen Zugangscode ein.":"Bekommst du vom Team. Damit nutzt du die KI und sicherst deine Daten."}
+  if(h&&h.classList.contains("hint"))h.textContent=sitzAn()?"Du bist angemeldet. Auf diesem Gerät ist kein Code gespeichert. Für ein anderes Konto trag hier dessen Zugangscode ein.":"Bekommst du vom Team. Damit nutzt du die KI und sicherst deine Daten."}
 (function(){try{const s=$("s87Jetzt"),l=s&&s.closest(".setlinks");if(!l||$("k114"))return;
   l.insertAdjacentHTML("afterend",'<div class="setlinks" id="k114"><button class="lnk" type="button" id="k114Ab">Abmelden</button><button class="lnk" type="button" id="k114Alle">Auf allen Geräten abmelden</button></div>');
   const ab=async(alle,b)=>{b.textContent="Wird abgemeldet …";const ok=await kontoAbmelden(alle);b.textContent=b.dataset.n;if(!ok)toast("Server nicht erreichbar. Du bist noch angemeldet.")};
-  zweimal($("k114Ab"),"Wirklich? Danach brauchst du deinen Code. Nochmal tippen",()=>ab(false,$("k114Ab")));
+  zweimal($("k114Ab"),"Wirklich? Danach musst du dich neu anmelden. Nochmal tippen",()=>ab(false,$("k114Ab")));
   zweimal($("k114Alle"),"Alle Geräte abmelden? Nochmal tippen",()=>ab(true,$("k114Alle")));
   const d=$("d93Del");if(d)zweimal(d,"Wirklich? Nochmal tippen",()=>{if(srvOn())m114Del();else geraetLeeren()});
   if($("d93Hint"))$("d93Hint").textContent="Konto löschen entfernt dein Konto mit Sicherung, Feedback und allen Anmeldungen auf unserem Server und danach alles in dieser App auf diesem Gerät. Ohne Konto löscht es nur die Daten auf diesem Gerät. Deine Daten in intervals.icu bleiben.";
-  if($("s87Text"))$("s87Text").textContent="Deine Einträge in der App (Check-ins, Rückmeldungen, eigene Einheiten, Ziele und Einstellungen) liegen dann auf unserem Server, verschlüsselt mit einem eigenen Schlüssel für dein Konto. So holst du sie auf einem neuen Gerät mit deinem Zugangscode zurück. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht. Dein intervals.icu-Schlüssel wird nicht gesichert.";
+  if($("s87Text"))$("s87Text").textContent="Deine Einträge in der App (Check-ins, Rückmeldungen, eigene Einheiten, Ziele und Einstellungen) liegen dann auf unserem Server, verschlüsselt mit einem eigenen Schlüssel für dein Konto. Meldest du dich auf einem neuen Gerät an, holst du sie dort zurück. Das Team könnte die Sicherung technisch öffnen. Wir tun das nicht. Dein intervals.icu-Schlüssel wird nicht gesichert.";
   k114Zeigen()}catch(e){}})();
 openSettings=(f=>function(){const r=f.apply(this,arguments);try{k114Zeigen()}catch(e){}return r})(openSettings);
 if($("btnSettings"))$("btnSettings").onclick=openSettings;
@@ -6684,6 +6690,63 @@ if($("btnSettings"))$("btnSettings").onclick=openSettings;
 /* ---------- v115 ---------- */
 /* 6.3 (a) Nachtrag: Satz zu „Konto löschen“ in der Datenschutzerklärung genau gemacht (Text in v88). Protokolle mit Namen laufen nach 35 oder 90 Tagen ab,
    das Protokoll der Stufe behält den Eintrag ohne Namen (Server 13). */
+
+/* ---------- v116 ---------- */
+/* 6.3 (b) „Mit Google anmelden“ (Server 14). Weiterleitung zu Google und zurück, ohne Skript von Google: Laut Google geht auf iPhones nur der Weg
+   mit Weiterleitung, das Popup scheitert in der App vom Home-Bildschirm. Google schickt das ID-Token im Teil hinter # zurück, die App nimmt es
+   gleich aus der Adresse und gibt es dem Server. Die Adresse der App muss in der Google Cloud Console als Weiterleitungs-URI stehen (genau, mit / am Ende).
+   imGoogle merkt sich den Versuch: state (Antwort gehört zu diesem Gerät), nonce (Zufallswert, bei Google nur als Prüfsumme) und den Zweck. */
+const G116={cid:"11941221491-1uo5ei1grogr3qus123p1t31dvfhfask.apps.googleusercontent.com",msg:"",konto:null};
+SYNC_AUS.add("imGoogle");
+const G116T={google_belegt:"Dieses Google-Konto gehört schon zu einem anderen Konto. Willst du es hier nutzen, melde dich zuerst damit an und lösche das andere Konto. Danach kannst du es hier verbinden.",
+  google_anders:"Mit deinem Konto ist schon ein anderes Google-Konto verbunden.",google_weg:"Google ist gerade nicht erreichbar. Bitte versuch es später nochmal.",
+  gesperrt:"Zu viele falsche Versuche. Bitte in einer Stunde nochmal versuchen.",sitzung:"Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",netz:"Server nicht erreichbar. Bitte prüfe deine Verbindung."};
+async function googleStart(zweck){const z=n=>syncHex(crypto.getRandomValues(new Uint8Array(n))),state=z(16),nonce=z(32);
+  store.set("imGoogle",{state,nonce,zweck,t:Date.now()});
+  const summe=syncHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(nonce))));
+  location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:G116.cid,redirect_uri:new URL("./",location.href).href,response_type:"id_token",scope:"openid email",prompt:"select_account",state,nonce:summe}))}
+async function googleFertig(m,token){const verb=m.zweck==="verbinden";let T=null;
+  SITZ.laeuft=true; /* solange lädt checkUpdate nicht neu */
+  try{const r=await fetch(srvUrl()+(verb?"/konto/google":"/anmelden/google"),{method:"POST",headers:Object.assign({"content-type":"application/json"},verb?syncKopf(settings.aiKey):{"x-geraet":devId()}),body:JSON.stringify({token,nonce:m.nonce})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)return G116T[(j.error||{}).code]||"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.";
+    if(verb){toast("Mit Google verbunden.");return""}
+    T=j.token;store.set("imSrv",{k:srvKh(T),ok:true,stufe:j.konto.stufe,anteil:0}); /* vor dem Token, sonst gilt kurz „Max“. Ohne d prüft srvCheck gleich nach */
+    if(!store.get("imOnb",false)){const h=await syncHolen(T);if(h.ok){location.reload();return""}
+      if(h.f){fetch(srvUrl()+"/abmelden",{method:"POST",headers:syncKopf(T)}).catch(()=>{});return h.f}}
+    else{settings.aiKey=T;store.set("imSettings",settings)}
+    toast(j.neu?"Dein Konto ist angelegt.":"Angemeldet.");srvCheck();if(DATA)render();return""}
+  catch(e){return G116T.netz}
+  finally{SITZ.laeuft=false}}
+/* Zurück von Google. Der Teil hinter # verschwindet sofort aus Adresse und Verlauf */
+(function(){const h=new URLSearchParams(location.hash.slice(1));if(!h.has("state")||!(h.has("id_token")||h.has("error")))return;
+  history.replaceState(null,"",location.pathname+location.search);
+  const m=store.get("imGoogle",null);try{localStorage.removeItem("imGoogle")}catch(e){}
+  const zeigen=t=>{G116.msg=t;G116.konto=null;if(store.get("imOnb",false)){openSettings();const g=$("sgAcc");if(g)g.scrollIntoView()}else if($("mOnb").classList.contains("open"))obDraw();
+    setTimeout(()=>{G116.msg=""},10000)}; /* steht noch da, kommt aber beim nächsten Öffnen nicht wieder */
+  setTimeout(async()=>{
+    if(!m||m.state!==h.get("state")||Date.now()-m.t>15*60000)return zeigen("Die Anmeldung mit Google ist abgelaufen. Bitte versuch es nochmal.");
+    if(!h.has("id_token"))return zeigen(h.get("error")==="access_denied"?"":"Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.");
+    zeigen(await googleFertig(m,h.get("id_token")))},0)})();
+/* Kasten für Einstellungen und Einstieg */
+function g116Html(){const an=srvOn(),K=G116.konto,verb=K&&K.wege.includes("google");
+  return(!an?`<button class="g116" type="button" data-g116="anmelden"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Mit Google anmelden</span></button>
+    <div class="hint">Beim ersten Mal entsteht dein Konto. Hast du schon einen Zugangscode vom Team? Dann trag zuerst den Code ein und verbinde Google danach in den Einstellungen.</div>`
+    :K?`<div class="s87st">Dein Konto: ${esc(K.name)}${verb?", mit Google verbunden":""}</div>${verb?"":'<button class="g116" type="button" data-g116="verbinden"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Mit Google verbinden</span></button><div class="hint">Danach meldest du dich auf neuen Geräten mit Google an und brauchst keinen Code mehr.</div>'}`:"")
+    +(!an||K&&!verb?'<div class="hint">Von Google speichern wir nur eine Prüfsumme deiner Kennung, nicht deinen Namen oder deine E-Mail-Adresse. <button class="lnk" type="button" data-g116="ds">Datenschutz</button></div>':"")
+    +`<div class="err" role="status">${esc(G116.msg)}</div>`}
+function k116Zeigen(){const b=$("k116");if(!b)return;b.innerHTML=g116Html();if(!srvOn()||!srvUrl())return;
+  const kh=srvKh(settings.aiKey);if(G116.konto&&G116.konto.k===kh)return;
+  G116.konto=null;b.innerHTML=g116Html();
+  fetch(srvUrl()+"/konto",{headers:syncKopf(settings.aiKey)}).then(r=>r.ok?r.json():null).then(j=>{if(j&&srvKh(settings.aiKey)===kh){G116.konto={k:kh,name:j.name,wege:j.wege||[]};b.innerHTML=g116Html()}}).catch(()=>{})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-g116]");if(!b)return;
+  if(b.dataset.g116==="ds"){dsZeigen();return}
+  G116.msg="";b.disabled=true;googleStart(b.dataset.g116).catch(()=>{b.disabled=false})});
+window.addEventListener("pageshow",e=>{if(e.persisted)document.querySelectorAll("[data-g116]").forEach(b=>b.disabled=false)}); /* mit „Zurück“ von der Seite von Google */
+(function(){const h=document.querySelector("#sgAcc .sgh");if(h)h.insertAdjacentHTML("afterend",'<div id="k116"></div>')})();
+k114Zeigen=(f=>function(){const r=f.apply(this,arguments);try{k116Zeigen()}catch(e){}return r})(k114Zeigen);
+obDraw=(f=>function(){const r=f.apply(this,arguments);try{const l=$("obRest");if(l&&!$("ob116")){
+    if(srvOn())l.remove();else l.insertAdjacentHTML("beforebegin",'<div id="ob116">'+g116Html()+"</div>")}}catch(e){}return r})(obDraw);
 
 /* ---------- Wettkämpfe ---------- */
 function openRace(pre){$("rSport").value=pre&&pre.sport?pre.sport:"Triathlon";$("rName").value=pre?pre.name:"";$("rDate").value=pre?pre.date:"";$("rPrio").value=pre?pre.prio:"A";$("rErr").textContent="";open("mRace")}
@@ -6724,7 +6787,7 @@ let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)close(m.id)}));
 setTab("heute");window.scrollTo(0,0);
 load();
-async function checkUpdate(){if(!/^http/.test(location.protocol))return;try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION&&new URLSearchParams(location.search).get("v")!==String(j.version))location.replace(location.pathname+"?v="+j.version)}catch(e){}}
+async function checkUpdate(){if(!/^http/.test(location.protocol))return;try{/* v108: kleine version.json statt der ganzen Seite, ?c= lässt sw.js vorbei */const j=await (await fetch("version.json?c="+Date.now(),{cache:"no-store"})).json();if(+j.version>+VERSION&&new URLSearchParams(location.search).get("v")!==String(j.version)&&!SITZ.laeuft)location.replace(location.pathname+"?v="+j.version)}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;checkUpdate();if(Date.now()-lastLoad>5*6e4)load()});
 setInterval(()=>{if(!document.hidden){checkUpdate();load()}},15*6e4);
 checkUpdate(); /* v109: die Startseite kommt aus dem Speicher des Geräts, neue Fassung über version.json */
